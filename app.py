@@ -6403,12 +6403,14 @@ with st.sidebar:
             unsafe_allow_html=True
         )
     with header_signal_col:
-        try:
-            header_master_bytes = get_cached_header_master_bytes()
-            header_signal_cards = build_compact_header_signal_cards(header_master_bytes)
-            render_compact_header_signal_deck(header_signal_cards)
-        except Exception:
-            pass
+        # Stock of the Day compact Buy/Sell cards belong only to that dashboard.
+        if st.session_state.get("main_dashboard_default_index_v2") == "Stock of the Day":
+            try:
+                header_master_bytes = get_cached_header_master_bytes()
+                header_signal_cards = build_compact_header_signal_cards(header_master_bytes)
+                render_compact_header_signal_deck(header_signal_cards)
+            except Exception:
+                pass
 
     st.markdown(
         f"""
