@@ -1573,7 +1573,7 @@ def render_stock_of_the_day():
           <div style="display:grid;grid-template-columns:repeat({grid_columns},minmax(0,1fr));
                       align-items:center;gap:10px;position:relative;z-index:1;">
             <div style="min-width:0;">
-              <div style="font-size:.66rem;font-weight:850;letter-spacing:.8px;color:{shimmer_colour};">ENTRY PRICE</div>
+              <div style="font-size:.66rem;font-weight:850;letter-spacing:.8px;color:{shimmer_colour};">OPEN PRICE</div>
               <div style="font-size:1.25rem;line-height:1.25;font-weight:950;color:{shimmer_colour};
                           margin-top:7px;white-space:nowrap;">{entry_display}</div>
             </div>
@@ -2068,7 +2068,7 @@ html,body { margin:0; padding:0; overflow:hidden; background:transparent; font-f
     </div>
     <div class="price-row">
       <div class="price-cell">
-        <div class="price-label">ENTRY PRICE</div>
+        <div class="price-label">OPEN PRICE</div>
         <div class="price-value" id="entryPrice">—</div>
       </div>
       <div class="price-cell">
@@ -3594,7 +3594,7 @@ def render_stock_day_signal_card(symbol, signal_type, entry_price, target_price)
         f'<div class="index-topper-pill">{"Buy Signal" if is_buy else "Sell Signal"}</div>'
         '</div>'
         '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;">'
-        '<div><div class="index-topper-metric-label">ENTRY PRICE</div>'
+        '<div><div class="index-topper-metric-label">OPEN PRICE</div>'
         f'<div class="index-topper-metric-value">₹{entry_price:,.2f}</div></div>'
         '<div><div class="index-topper-metric-label">TARGET PRICE</div>'
         f'<div class="index-topper-metric-value index-topper-target">₹{target_price:,.2f}</div></div>'
@@ -4284,7 +4284,7 @@ def render_index_toppers_dashboard():
               </div>
               <div style="height:0;margin:20px 0 17px;"></div>
               <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;">
-                <div><div class="index-topper-metric-label">ENTRY PRICE</div>
+                <div><div class="index-topper-metric-label">OPEN PRICE</div>
                   <div class="index-topper-metric-value">₹{entry:,.2f}</div></div>
                 <div><div class="index-topper-metric-label">TARGET PRICE</div>
                   <div class="index-topper-metric-value index-topper-target">₹{target:,.2f}</div></div>
@@ -5121,8 +5121,8 @@ def render_autogreen_dashboard():
             rank_value = item.get("Sum O2L.10 Rank")
             rank_text = f"{rank_value:g}" if isinstance(rank_value, (int, float)) else "—"
             rank_label = "Stock of the Day- Next Session" if is_next_session_stock else f"RANK {rank_text}"
-            entry_display = "Open Price" if is_next_session_stock else (f"₹{entry:,.2f}" if entry is not None else "Unavailable")
-            target_display = "Open Price +0.50%" if is_next_session_stock else (f"₹{target:,.2f}" if target is not None else "Unavailable")
+            entry_display = "Open Price"
+            target_display = "Open +0.50%"
             role_text = "BUY CONFIRMATION" if is_confirmation else "BUY SIGNAL"
             palette = {
                 "Green": ("#062d20", "#087447", "#063d2b", "#E6C76A", "#CFFFE4", "#8FFFF0"),
@@ -5175,7 +5175,7 @@ def render_autogreen_dashboard():
               <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
                           align-items:center;gap:18px;position:relative;z-index:1;">
                 <div style="min-width:0;">
-                  <div style="font-size:.70rem;font-weight:850;letter-spacing:1.15px;opacity:.84;">ENTRY PRICE</div>
+                  <div style="font-size:.70rem;font-weight:850;letter-spacing:1.15px;opacity:.84;">OPEN PRICE</div>
                   <div style="font-size:1.48rem;line-height:1.25;font-weight:950;color:#fff;margin-top:7px;
                               white-space:nowrap;text-shadow:0 2px 10px rgba(0,0,0,.22);">
                     {entry_display}
