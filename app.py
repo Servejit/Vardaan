@@ -1921,8 +1921,6 @@ def get_white_font_master_column_a_symbols(workbook_bytes):
         workbook.close()
 
 
-@st.cache_data(ttl=300, max_entries=2, show_spinner=False)
-
 def _excel_font_color_rgb(color, workbook=None):
     """Resolve RGB, indexed, and workbook-theme Excel font colours to RGB."""
     if color is None:
