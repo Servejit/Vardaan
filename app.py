@@ -1945,8 +1945,15 @@ def is_red_font_color(color):
 
 @st.cache_data(ttl=60, max_entries=1, show_spinner=False)
 def get_cached_header_master_bytes():
-    """Cache the Master workbook briefly for the compact sidebar signal deck."""
-    return get_autogreen_master_bytes()
+    """Fetch a fresh-enough Master workbook for Stock of the Day and its mirrored sidebar.
+
+    Do not call get_master() here: that general-purpose helper caches the Vardaan
+    workbook for 15 minutes, which delays recognition of updated Excel font colours.
+    """
+    workbook_bytes = admin.storage.from_(BUCKET).download(MASTER_FILE)
+    if not workbook_bytes:
+        raise RuntimeError("Supabase Storage returned an empty Master workbook.")
+    return workbook_bytes
 
 
 @st.cache_data(ttl=300, max_entries=2, show_spinner=False)
