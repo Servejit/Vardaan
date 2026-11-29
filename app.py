@@ -3017,6 +3017,24 @@ def render_trstar_dashboard():
         target_label = "HIGH LIMIT" if is_buy else "LOW LIMIT"
         target_value = signal_row.get("High Limit") if is_buy else signal_row.get("Low Limit")
         entry_value = signal_row.get("Price", "—")
+        current_price_number = signal_price_number(entry_value)
+        limit_price_number = signal_price_number(target_value)
+        limit_hit = (
+            current_price_number is not None
+            and limit_price_number is not None
+            and (
+                current_price_number >= limit_price_number
+                if is_buy
+                else current_price_number <= limit_price_number
+            )
+        )
+        hit_status = ("HIGH LIMIT HIT" if is_buy else "LOW LIMIT HIT") if limit_hit else ""
+        hit_status_html = (
+            f'<div style="display:inline-block;margin-top:7px;padding:4px 9px;'
+            f'border-radius:999px;background:#D7F2D5;color:#176B2C;'
+            f'font-size:11px;font-weight:900;letter-spacing:.45px;">{hit_status}</div>'
+            if limit_hit else ""
+        )
         stock_base = _TRSTAR_ALPHABET_COLORS.get(
             str(signal_row.get("Stock", "")).strip()[:1].upper(), "#485765"
         )
@@ -3062,7 +3080,7 @@ def render_trstar_dashboard():
             '<div><div class="index-topper-metric-label">ENTREY PRICE</div>'
             f'<div class="index-topper-metric-value">₹{html.escape(str(entry_value))}</div></div>'
             f'<div><div class="index-topper-metric-label">TARGET PRICE</div>'
-            f'<div class="index-topper-metric-value index-topper-target">₹{html.escape(str(target_value))}</div></div>'
+            f'<div class="index-topper-metric-value index-topper-target">₹{html.escape(str(target_value))}</div>{hit_status_html}</div>'
             '</div>'
             '<div style="font-size:11px;color:var(--trstar-muted);margin-top:14px;letter-spacing:.4px;">'
             f'D-B {html.escape(str(signal_row.get("16< D-B / Avg.4 (c)", "—")))}'
