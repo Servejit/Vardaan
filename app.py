@@ -6432,11 +6432,9 @@ with st.sidebar:
         )
     except Exception:
         stock_day_nav_buy_symbols, stock_day_nav_sell_symbols = [], []
-    stock_day_nav_visible = bool(stock_day_nav_buy_symbols or stock_day_nav_sell_symbols)
-    dashboard_options = ["Index Toppers", "TR.Star"]
-    if stock_day_nav_visible:
-        dashboard_options.append("Stock of the Day")
-    dashboard_options.append("Master Excel")
+    # Keep Stock of the Day reachable even when Master Excel colour parsing
+    # temporarily returns no symbols; the dashboard itself reports the reason.
+    dashboard_options = ["Index Toppers", "TR.Star", "Stock of the Day", "Master Excel"]
     allowed_dashboards = set(dashboard_options)
     for nav_key in ("main_dashboard_default_index_v2", "sidebar_dashboard_nav_v1", "bottom_dashboard_nav_v1"):
         if st.session_state.get(nav_key) not in allowed_dashboards:
