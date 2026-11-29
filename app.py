@@ -1998,9 +1998,9 @@ def render_compact_header_signal_deck(cards):
 <style>
 * { box-sizing:border-box; }
 html,body { margin:0; padding:0; overflow:hidden; background:transparent; font-family:Arial,sans-serif; }
-.deck { width:100%; height:53px; padding:0; perspective:700px; }
+.deck { width:calc(100% + 14px); height:48px; margin-left:-7px; padding:0; perspective:700px; }
 .signal-card {
-  width:100%; height:51px; overflow:hidden; position:relative;
+  width:100%; height:46px; overflow:hidden; position:relative;
   border:2px solid var(--base); border-radius:11px;
   background:linear-gradient(135deg,var(--light) 0%,var(--lighter) 52%,var(--soft) 100%);
   box-shadow:0 2px 8px rgba(25,35,50,.14), inset 0 1px 0 rgba(255,255,255,.8);
@@ -2123,7 +2123,7 @@ pillEl.addEventListener("click", () => {
 </html>
 """
     component_html = component_html.replace("__CARDS__", cards_json)
-    components.html(component_html, height=55, scrolling=False)
+    components.html(component_html, height=50, scrolling=False)
 
 
 def build_compact_header_signal_cards(workbook_bytes):
