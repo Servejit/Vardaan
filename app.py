@@ -128,15 +128,15 @@ def render_master_missing_no_signal_card():
     .stApp { --brand-flower-color:#27B7A8 !important; }
     /* Compact sidebar width, consistent across every dashboard. */
     [data-testid="stSidebar"] {
-        width:250px !important;
-        min-width:250px !important;
-        max-width:250px !important;
+        width:220px !important;
+        min-width:220px !important;
+        max-width:220px !important;
     }
     @media (max-width: 640px) {
         [data-testid="stSidebar"] {
-            width: min(82vw, 270px) !important;
+            width: min(78vw, 230px) !important;
             min-width: 0 !important;
-            max-width: 270px !important;
+            max-width: 230px !important;
         }
     }
     [data-testid="stSidebar"] { --brand-flower-color:#27B7A8 !important; }
@@ -5169,12 +5169,6 @@ def render_autogreen_dashboard():
                             text-shadow:0 2px 12px rgba(0,0,0,.24);">
                   {symbol}
                 </div>
-                <div style="font-size:.72rem;font-weight:950;letter-spacing:1.15px;padding:8px 12px;
-                            border:1px solid {border_colour};border-radius:999px;color:{accent_colour};
-                            background:rgba(0,0,0,.20);white-space:nowrap;
-                            box-shadow:0 0 13px {c2}66;">
-                  {role_text}
-                </div>
               </div>
               <div style="font-size:.72rem;font-weight:900;letter-spacing:1.25px;color:{accent_colour};
                           margin-top:9px;position:relative;z-index:1;text-shadow:0 1px 8px rgba(0,0,0,.25);">
@@ -5193,6 +5187,10 @@ def render_autogreen_dashboard():
                   </div>
                 </div>
                 <div style="min-width:0;text-align:left;">
+                  <div style="display:inline-block;font-size:.66rem;font-weight:950;letter-spacing:1px;
+                              padding:6px 9px;margin:0 0 9px;border:1px solid {border_colour};
+                              border-radius:999px;color:{accent_colour};background:rgba(0,0,0,.20);
+                              box-shadow:0 0 13px {c2}66;">{role_text}</div>
                   <div style="font-size:.70rem;font-weight:850;letter-spacing:1.15px;opacity:.84;">TARGET PRICE</div>
                   <div style="font-size:1.48rem;line-height:1.25;font-weight:950;color:{accent_colour};margin-top:7px;
                               white-space:nowrap;text-shadow:0 0 12px {c2}88;">
@@ -6279,9 +6277,9 @@ hr {
 }
 @media (max-width: 767px) {
     [data-testid="stSidebar"] {
-        width: min(82vw, 260px) !important;
-        min-width: min(82vw, 260px) !important;
-        max-width: min(82vw, 260px) !important;
+        width: min(78vw, 230px) !important;
+        min-width: min(78vw, 230px) !important;
+        max-width: min(78vw, 230px) !important;
     }
 }
 [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] h2 {
