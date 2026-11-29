@@ -3086,7 +3086,7 @@ def render_trstar_dashboard():
             f'<div class="index-topper-pill" style="background:{badge_background};">{"Buy Signal" if is_buy else "Sell Signal"}</div>'
             '</div>'
             '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;">'
-            '<div><div class="index-topper-metric-label">ENTREY PRICE</div>'
+            '<div><div class="index-topper-metric-label">ENTRY PRICE</div>'
             f'<div class="index-topper-metric-value">₹{html.escape(str(entry_value))}</div></div>'
             f'<div><div class="index-topper-metric-label">TARGET PRICE</div>'
             f'<div class="index-topper-metric-value index-topper-target">₹{html.escape(str(target_value))}</div>{hit_status_html}</div>'
