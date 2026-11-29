@@ -2117,7 +2117,7 @@ function renderCard() {
   cardEl.style.setProperty("--soft",mixWithWhite(base,.25));
   flowerStops.forEach(stop => stop.setAttribute("stop-color",base));
   symbolEl.textContent = item.symbol;
-  pillEl.textContent = item.side === "BUY" ? "BUY SIGNAL" : "SELL SIGNAL";
+  pillEl.textContent = (item.side === "BUY" ? "BUY SIGNAL" : "SELL SIGNAL") + (item.next_session ? " · NEXT SESSION" : "");
   entryEl.textContent = "Open Price";
   targetEl.textContent = item.achieved ? "Target Hit" : (item.side === "BUY" ? "Open +0.50%" : "Open -0.50%");
 }
@@ -2140,7 +2140,7 @@ pillEl.addEventListener("click", () => {
 
 
 def _stock_day_target_was_achieved(quote, side, target_price):
-    """Check today's High for BUY or Low for SELL against the Open-based target."""
+    """Check the current NSE session High/Low against the Open-based target."""
     if not isinstance(quote, dict) or target_price is None:
         return False
     try:
@@ -2150,6 +2150,13 @@ def _stock_day_target_was_achieved(quote, side, target_price):
         return False
 
 
+def _stock_day_market_is_open():
+    """Return whether the NSE cash market is currently in its weekday trading window."""
+    market_now = datetime.now(ZoneInfo("Asia/Kolkata"))
+    market_minutes = market_now.hour * 60 + market_now.minute
+    return market_now.weekday() < 5 and 9 * 60 + 15 <= market_minutes <= 15 * 60 + 30
+
+
 def build_compact_header_signal_cards(workbook_bytes):
     """Create Buy-first then Sell cards using the same session Open for entry."""
     buy_symbols, sell_symbols = get_header_font_signal_symbols(workbook_bytes)
@@ -2157,6 +2164,7 @@ def build_compact_header_signal_cards(workbook_bytes):
     if not ordered_symbols:
         return []
 
+    market_open = _stock_day_market_is_open()
     quotes = get_autogreen_live_prices(tuple(ordered_symbols))
     cards = []
     for side, symbols in (("BUY", buy_symbols), ("SELL", sell_symbols)):
@@ -2173,7 +2181,8 @@ def build_compact_header_signal_cards(workbook_bytes):
                 "side": side,
                 "entry": round(open_price, 2),
                 "target": round(target_price, 2),
-                "achieved": _stock_day_target_was_achieved(quote, side, target_price),
+                "achieved": market_open and _stock_day_target_was_achieved(quote, side, target_price),
+                "next_session": not market_open,
                 "base": base_color,
             })
     return cards
@@ -3585,9 +3594,12 @@ def _stock_day_card_style(stock_name):
     )
 
 
-def render_stock_day_signal_card(symbol, signal_type, entry_price, target_price, target_achieved=False):
-    """Render a Stock of the Day card in the same TR.Star design with a shimmering flower."""
+def render_stock_day_signal_card(symbol, signal_type, entry_price, target_price, target_achieved=False, next_session=False):
+    """Render a Stock of the Day card; preserve its dimensions across market/off-market states."""
     is_buy = signal_type == "BUY"
+    signal_label = "Buy Signal" if is_buy else "Sell Signal"
+    if next_session:
+        signal_label += " · Next Session"
     stock_base = _TRSTAR_ALPHABET_COLORS.get(
         str(symbol or "").strip()[:1].upper(), "#485765"
     )
@@ -3623,7 +3635,7 @@ def render_stock_day_signal_card(symbol, signal_type, entry_price, target_price,
         '<path d="M71 59 C90 60 104 52 110 40 C92 38 77 45 71 59Z"/>'
         '<path d="M34 64 Q60 69 86 64"/></g></svg>'
         '</div>'
-        f'<div class="index-topper-pill">{"Buy Signal" if is_buy else "Sell Signal"}</div>'
+        f'<div class="index-topper-pill">{html.escape(signal_label)}</div>'
         '</div>'
         '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;">'
         '<div><div class="index-topper-metric-label">ENTRY PRICE</div>'
@@ -3747,7 +3759,8 @@ def render_stock_of_the_day_dashboard():
             cards.append(
                 render_stock_day_signal_card(
                     symbol, signal_type, open_price, target_price,
-                    _stock_day_target_was_achieved(quote, signal_type, target_price)
+                    market_open and _stock_day_target_was_achieved(quote, signal_type, target_price),
+                    next_session=not market_open
                 )
             )
         return cards
