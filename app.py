@@ -1998,13 +1998,13 @@ def render_compact_header_signal_deck(cards):
 <style>
 * { box-sizing:border-box; }
 html,body { margin:0; padding:0; overflow:hidden; background:transparent; font-family:Arial,sans-serif; }
-.deck { width:100%; height:58px; padding:1px; perspective:700px; }
+.deck { width:100%; height:94px; padding:1px; perspective:700px; }
 .signal-card {
-  width:100%; height:56px; overflow:hidden; position:relative;
+  width:100%; height:92px; overflow:hidden; position:relative;
   border:2px solid var(--base); border-radius:11px;
   background:linear-gradient(135deg,var(--light) 0%,var(--lighter) 52%,var(--soft) 100%);
   box-shadow:0 2px 8px rgba(25,35,50,.14), inset 0 1px 0 rgba(255,255,255,.8);
-  padding:3px 5px; color:#263342;
+  padding:6px 7px; color:#263342;
   transition:transform .28s ease, opacity .18s ease;
   transform-style:preserve-3d;
 }
@@ -2020,50 +2020,52 @@ html,body { margin:0; padding:0; overflow:hidden; background:transparent; font-f
   78%,100% { transform:translateX(70%) rotate(12deg); opacity:0; }
 }
 .signal-card.turn { transform:rotateY(78deg) scale(.97); opacity:.45; }
-.topline { display:flex; align-items:center; gap:4px; min-width:0; height:13px; position:relative; z-index:1; }
-.flower { width:18px; height:11px; flex:0 0 18px; overflow:visible; }
-.brand { font-size:6px; line-height:1; font-weight:900; letter-spacing:.35px; white-space:nowrap; overflow:hidden; text-overflow:clip; }
-.stockline { display:flex; align-items:center; justify-content:space-between; gap:4px; margin-top:2px; position:relative; z-index:1; min-width:0; }
-.symbol { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:9px; line-height:1.05; font-weight:950; letter-spacing:.1px; color:#243247; }
+.topline { display:flex; align-items:center; justify-content:center; min-width:0; height:12px; position:relative; z-index:1; }
+.flower { width:36px; height:22px; flex:0 0 36px; overflow:visible; margin-top:2px; }
+.brand { font-size:7px; line-height:1; font-weight:900; letter-spacing:.7px; white-space:nowrap; overflow:hidden; text-overflow:clip; }
+.stockline { display:flex; align-items:flex-start; justify-content:space-between; gap:4px; margin-top:6px; position:relative; z-index:1; min-width:0; }
+.symbol-wrap { min-width:0; display:flex; flex-direction:column; align-items:flex-start; }\n.symbol { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:15px; line-height:1.05; font-weight:950; letter-spacing:.1px; color:#243247; }
 .signal-pill {
   flex:0 0 auto; border:1px solid var(--base); border-radius:999px;
-  padding:2px 4px; font-size:6px; line-height:1; font-weight:950;
+  padding:4px 6px; font-size:7px; line-height:1; font-weight:950;
   letter-spacing:.25px; color:#263342; background:rgba(255,255,255,.58);
   white-space:nowrap; cursor:pointer; font-family:inherit;
 }
-.price-row { display:flex; justify-content:space-between; gap:3px; margin-top:3px; position:relative; z-index:1; }
+.price-row { display:flex; justify-content:space-between; gap:4px; margin-top:7px; position:relative; z-index:1; }
 .price-cell { min-width:0; width:50%; }
-.price-label { font-size:5.5px; line-height:1; letter-spacing:.25px; font-weight:850; color:#526174; white-space:nowrap; }
-.price-value { font-size:7px; line-height:1.08; font-weight:950; color:#243247; white-space:nowrap; margin-top:1px; }
+.price-label { font-size:6px; line-height:1; letter-spacing:.35px; font-weight:850; color:#526174; white-space:nowrap; }
+.price-value { font-size:8px; line-height:1.08; font-weight:950; color:#243247; white-space:nowrap; margin-top:2px; }
 </style>
 </head>
 <body>
 <div class="deck">
   <div class="signal-card" id="signalCard">
     <div class="topline">
-      <svg class="flower" viewBox="0 0 120 72" aria-hidden="true">
-        <defs><linearGradient id="headerFlowerShimmer" x1="-100%" y1="0%" x2="0%" y2="0%">
-          <stop id="flowerStop1" offset="0%" stop-color="#1769AA"/>
-          <stop id="flowerStop2" offset="38%" stop-color="#1769AA"/>
-          <stop offset="50%" stop-color="#FFFFFF"/>
-          <stop id="flowerStop3" offset="62%" stop-color="#1769AA"/>
-          <stop id="flowerStop4" offset="100%" stop-color="#1769AA"/>
-          <animate attributeName="x1" values="-100%;100%;-100%" dur="4.2s" repeatCount="indefinite"/>
-          <animate attributeName="x2" values="0%;200%;0%" dur="4.2s" repeatCount="indefinite"/>
-        </linearGradient></defs>
-        <g fill="none" stroke="url(#headerFlowerShimmer)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M60 58 C43 43 43 24 60 8 C77 24 77 43 60 58Z"/>
-          <path d="M55 58 C34 51 22 35 27 20 C43 26 54 40 55 58Z"/>
-          <path d="M65 58 C86 51 98 35 93 20 C77 26 66 40 65 58Z"/>
-          <path d="M49 59 C30 60 16 52 10 40 C28 38 43 45 49 59Z"/>
-          <path d="M71 59 C90 60 104 52 110 40 C92 38 77 45 71 59Z"/>
-          <path d="M34 64 Q60 69 86 64"/>
-        </g>
-      </svg>
       <div class="brand">6THSENSE-VARDAAN</div>
     </div>
     <div class="stockline">
-      <div class="symbol" id="stockSymbol">—</div>
+      <div class="symbol-wrap">
+        <div class="symbol" id="stockSymbol">—</div>
+        <svg class="flower" viewBox="0 0 120 72" aria-hidden="true">
+          <defs><linearGradient id="headerFlowerShimmer" x1="-100%" y1="0%" x2="0%" y2="0%">
+            <stop id="flowerStop1" offset="0%" stop-color="#1769AA"/>
+            <stop id="flowerStop2" offset="38%" stop-color="#1769AA"/>
+            <stop offset="50%" stop-color="#FFFFFF"/>
+            <stop id="flowerStop3" offset="62%" stop-color="#1769AA"/>
+            <stop id="flowerStop4" offset="100%" stop-color="#1769AA"/>
+            <animate attributeName="x1" values="-100%;100%;-100%" dur="4.2s" repeatCount="indefinite"/>
+            <animate attributeName="x2" values="0%;200%;0%" dur="4.2s" repeatCount="indefinite"/>
+          </linearGradient></defs>
+          <g fill="none" stroke="url(#headerFlowerShimmer)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M60 58 C43 43 43 24 60 8 C77 24 77 43 60 58Z"/>
+            <path d="M55 58 C34 51 22 35 27 20 C43 26 54 40 55 58Z"/>
+            <path d="M65 58 C86 51 98 35 93 20 C77 26 66 40 65 58Z"/>
+            <path d="M49 59 C30 60 16 52 10 40 C28 38 43 45 49 59Z"/>
+            <path d="M71 59 C90 60 104 52 110 40 C92 38 77 45 71 59Z"/>
+            <path d="M34 64 Q60 69 86 64"/>
+          </g>
+        </svg>
+      </div>
       <button class="signal-pill" id="signalPill" type="button">BUY SIGNAL</button>
     </div>
     <div class="price-row">
@@ -2106,7 +2108,7 @@ function renderCard() {
   symbolEl.textContent = item.symbol;
   pillEl.textContent = item.side === "BUY" ? "BUY SIGNAL" : "SELL SIGNAL";
   entryEl.textContent = "Open Price";
-  targetEl.textContent = "Open +0.50%";
+  targetEl.textContent = item.side === "BUY" ? "Open +0.50%" : "Open -0.50%";
 }
 renderCard();
 pillEl.addEventListener("click", () => {
