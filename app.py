@@ -1573,7 +1573,7 @@ def render_stock_of_the_day():
           <div style="display:grid;grid-template-columns:repeat({grid_columns},minmax(0,1fr));
                       align-items:center;gap:10px;position:relative;z-index:1;">
             <div style="min-width:0;">
-              <div style="font-size:.66rem;font-weight:850;letter-spacing:.8px;color:{shimmer_colour};">OPEN PRICE</div>
+              <div style="font-size:.66rem;font-weight:850;letter-spacing:.8px;color:{shimmer_colour};">ENTRY PRICE</div>
               <div style="font-size:1.25rem;line-height:1.25;font-weight:950;color:{shimmer_colour};
                           margin-top:7px;white-space:nowrap;">{entry_display}</div>
             </div>
@@ -5175,7 +5175,7 @@ def render_autogreen_dashboard():
               <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
                           align-items:center;gap:18px;position:relative;z-index:1;">
                 <div style="min-width:0;">
-                  <div style="font-size:.70rem;font-weight:850;letter-spacing:1.15px;opacity:.84;">OPEN PRICE</div>
+                  <div style="font-size:.70rem;font-weight:850;letter-spacing:1.15px;opacity:.84;">ENTRY PRICE</div>
                   <div style="font-size:1.48rem;line-height:1.25;font-weight:950;color:#fff;margin-top:7px;
                               white-space:nowrap;text-shadow:0 2px 10px rgba(0,0,0,.22);">
                     {entry_display}
