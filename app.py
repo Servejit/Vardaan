@@ -3600,8 +3600,7 @@ def render_stock_day_signal_card(symbol, signal_type, entry_price, target_price,
     # Keep the original Buy/Sell pill text and position unchanged.
     signal_label = "Buy Signal" if is_buy else "Sell Signal"
     next_session_note = (
-        '<div style="font-size:10px;line-height:1.1;font-weight:800;'
-        'letter-spacing:.04em;text-align:left;margin-top:4px;">Next Session</div>'
+        f'<div class="index-topper-pill" style="color:{stock_base} !important;margin-top:6px;">Next Session</div>'
         if next_session else ""
     )
     stock_base = _TRSTAR_ALPHABET_COLORS.get(
@@ -3642,6 +3641,7 @@ def render_stock_day_signal_card(symbol, signal_type, entry_price, target_price,
         '</div>'
         '<div style="display:flex;flex-direction:column;align-items:flex-end;flex:0 0 auto;">'
         f'<div class="index-topper-pill">{html.escape(signal_label)}</div>'
+        f'{next_session_note}'
         '</div>'
         '</div>'
         '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;">'
