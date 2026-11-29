@@ -3597,9 +3597,13 @@ def _stock_day_card_style(stock_name):
 def render_stock_day_signal_card(symbol, signal_type, entry_price, target_price, target_achieved=False, next_session=False):
     """Render a Stock of the Day card; preserve its dimensions across market/off-market states."""
     is_buy = signal_type == "BUY"
+    # Keep the original Buy/Sell pill text and position unchanged.
     signal_label = "Buy Signal" if is_buy else "Sell Signal"
-    if next_session:
-        signal_label += " · Next Session"
+    next_session_note = (
+        '<div style="font-size:10px;line-height:1.1;font-weight:800;'
+        'letter-spacing:.04em;text-align:right;margin-top:4px;">Next Session</div>'
+        if next_session else ""
+    )
     stock_base = _TRSTAR_ALPHABET_COLORS.get(
         str(symbol or "").strip()[:1].upper(), "#485765"
     )
@@ -3635,7 +3639,10 @@ def render_stock_day_signal_card(symbol, signal_type, entry_price, target_price,
         '<path d="M71 59 C90 60 104 52 110 40 C92 38 77 45 71 59Z"/>'
         '<path d="M34 64 Q60 69 86 64"/></g></svg>'
         '</div>'
+        '<div style="display:flex;flex-direction:column;align-items:flex-end;flex:0 0 auto;">'
         f'<div class="index-topper-pill">{html.escape(signal_label)}</div>'
+        f'{next_session_note}'
+        '</div>'
         '</div>'
         '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;">'
         '<div><div class="index-topper-metric-label">ENTRY PRICE</div>'
