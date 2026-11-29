@@ -1916,13 +1916,20 @@ def get_white_font_master_column_a_symbols(workbook_bytes):
 @st.cache_data(ttl=300, max_entries=2, show_spinner=False)
 
 def is_red_font_color(color):
-    """Recognise explicit red font colours used to mark Sell stocks in Excel."""
+    """Recognise red Excel font colours across RGB and indexed formats."""
     if color is None:
         return False
     if color.type == "rgb":
-        return str(color.rgb or "").upper()[-6:] in {
-            "FF0000", "C00000", "ED1C24", "E60000", "FF1F1F"
-        }
+        raw_rgb = str(color.rgb or "").upper()
+        hex_rgb = raw_rgb[-6:]
+        if len(hex_rgb) == 6:
+            try:
+                red = int(hex_rgb[0:2], 16)
+                green = int(hex_rgb[2:4], 16)
+                blue = int(hex_rgb[4:6], 16)
+                return red >= 100 and red > green * 1.20 and red > blue * 1.15
+            except ValueError:
+                return False
     if color.type == "indexed":
         return color.indexed == 2
     return False
@@ -1936,7 +1943,7 @@ def get_cached_header_master_bytes():
 
 @st.cache_data(ttl=300, max_entries=2, show_spinner=False)
 def get_header_font_signal_symbols(workbook_bytes):
-    """Read Buy (white font) and Sell (red font) symbols from AutoGreen Column A."""
+    """Read Buy (green font) and Sell (red font) symbols from AutoGreen Column A."""
     workbook = load_workbook(io.BytesIO(workbook_bytes), data_only=False, read_only=False)
     try:
         ws = next(
@@ -1959,7 +1966,7 @@ def get_header_font_signal_symbols(workbook_bytes):
             symbol = normalize_stock_symbol(cell.value)
             if not symbol or symbol in ignored_labels or len(symbol) > 30:
                 continue
-            if is_white_font_color(cell.font.color):
+            if is_green_font_color(cell.font.color):
                 buy_symbols.append(symbol)
             elif is_red_font_color(cell.font.color):
                 sell_symbols.append(symbol)
@@ -3435,14 +3442,21 @@ _TRSTAR_ALPHABET_COLORS = {
 
 
 def is_green_font_color(color):
-    """Recognise common explicit green font colours used for Buy stocks in Excel."""
+    """Recognise green Excel font colours across RGB, indexed and theme formats."""
     if color is None:
         return False
     if color.type == "rgb":
-        return str(color.rgb or "").upper()[-6:] in {
-            "008000", "00B050", "00FF00", "70AD47", "548235",
-            "92D050", "006100", "00A000", "00B000",
-        }
+        raw_rgb = str(color.rgb or "").upper()
+        hex_rgb = raw_rgb[-6:]
+        if len(hex_rgb) == 6:
+            try:
+                red = int(hex_rgb[0:2], 16)
+                green = int(hex_rgb[2:4], 16)
+                blue = int(hex_rgb[4:6], 16)
+                # Green-dominant shades, including custom Excel greens.
+                return green >= 70 and green > red * 1.12 and green > blue * 1.08
+            except ValueError:
+                return False
     if color.type == "indexed":
         return color.indexed in (3, 10)
     if color.type == "theme":
