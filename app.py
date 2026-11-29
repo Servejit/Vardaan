@@ -3431,6 +3431,298 @@ def get_index_toppers_master_values(symbols):
         if workbook is not None:
             workbook.close()
 
+
+def is_green_font_color(color):
+    """Recognise common explicit green font colours used for Buy stocks in Excel."""
+    if color is None:
+        return False
+    if color.type == "rgb":
+        return str(color.rgb or "").upper()[-6:] in {
+            "008000", "00B050", "00FF00", "70AD47", "548235",
+            "92D050", "006100", "00A000", "00B000",
+        }
+    if color.type == "indexed":
+        return color.indexed in (3, 10)
+    if color.type == "theme":
+        return color.theme == 9
+    return False
+
+
+@st.cache_data(ttl=60, max_entries=2, show_spinner=False)
+def get_stock_day_font_signal_symbols(workbook_bytes):
+    """Read green Buy and red Sell stock symbols from AutoGreen column A."""
+    if not workbook_bytes:
+        return [], []
+    workbook = load_workbook(
+        io.BytesIO(workbook_bytes),
+        data_only=False,
+        read_only=False,
+    )
+    try:
+        ws = next(
+            (sheet for sheet in workbook.worksheets
+             if sheet.title.strip().casefold() == "autogreen"),
+            None,
+        )
+        if ws is None:
+            return [], []
+
+        ignored_labels = {
+            "SYMBOL", "STOCK", "STOCKNAME", "STOCK_NAME", "NAME",
+            "SCRIP", "NSE", "TICKER", "COMPANY",
+        }
+        buy_symbols = []
+        sell_symbols = []
+        for row_number in range(1, (ws.max_row or 0) + 1):
+            cell = ws.cell(row=row_number, column=1)
+            if not isinstance(cell.value, str):
+                continue
+            symbol = normalize_stock_symbol(cell.value)
+            if not symbol or symbol in ignored_labels or len(symbol) > 30:
+                continue
+            if is_green_font_color(cell.font.color):
+                buy_symbols.append(symbol)
+            elif is_red_font_color(cell.font.color):
+                sell_symbols.append(symbol)
+
+        return list(dict.fromkeys(buy_symbols)), list(dict.fromkeys(sell_symbols))
+    finally:
+        workbook.close()
+
+
+def _stock_day_card_style(stock_name):
+    """Use the same alphabet-colour background and border palette as TR.Star cards."""
+    first_letter = str(stock_name or "").strip()[:1].upper()
+    base_color = _TRSTAR_ALPHABET_COLORS.get(first_letter, "#485765")
+    rgb = tuple(int(base_color[i:i + 2], 16) for i in (1, 3, 5))
+
+    def blend_with_white(amount):
+        blended = tuple(round(channel + (255 - channel) * amount) for channel in rgb)
+        return "#{:02X}{:02X}{:02X}".format(*blended)
+
+    def blend_with_black(amount):
+        blended = tuple(round(channel * (1 - amount)) for channel in rgb)
+        return "#{:02X}{:02X}{:02X}".format(*blended)
+
+    light_color = blend_with_white(0.72)
+    lighter_color = blend_with_white(0.82)
+    card_light = blend_with_white(0.35)
+    card_lighter = blend_with_white(0.45)
+    card_soft = blend_with_white(0.25)
+    ink_color = blend_with_black(0.38)
+    muted_color = blend_with_black(0.22)
+    return (
+        "background:linear-gradient(135deg,"
+        + card_light + " 0%,"
+        + card_lighter + " 52%,"
+        + card_soft + " 100%) !important;"
+        + "background-color:" + card_light + " !important;"
+        + "border:1px solid " + base_color + " !important;"
+        + "--trstar-base:" + base_color + ";"
+        + "--trstar-ink:" + ink_color + ";"
+        + "--trstar-muted:" + muted_color + ";"
+        + "--trstar-light:" + light_color + ";"
+        + "--trstar-lighter:" + lighter_color + ";"
+        + "--trstar-card-light:" + card_light + ";"
+        + "--trstar-card-lighter:" + card_lighter + ";"
+        + "--trstar-card-soft:" + card_soft + ";"
+    )
+
+
+def render_stock_day_signal_card(symbol, signal_type, entry_price, target_price):
+    """Render a Stock of the Day card in the same TR.Star design with a shimmering flower."""
+    is_buy = signal_type == "BUY"
+    stock_base = _TRSTAR_ALPHABET_COLORS.get(
+        str(symbol or "").strip()[:1].upper(), "#485765"
+    )
+    flower_gradient_id = (
+        "stockDayFlower_"
+        + re.sub(r"[^A-Za-z0-9_-]", "_", str(symbol))
+        + "_" + signal_type.lower()
+    )
+    return (
+        f'<div class="index-topper-card" style="{_stock_day_card_style(symbol)}">'
+        '<div class="index-topper-card-label">6THSENSE-VARDAAN</div>'
+        '<div style="display:flex;align-items:flex-start;justify-content:space-between;'
+        'gap:12px;margin-top:16px;flex-wrap:wrap;">'
+        '<div style="display:flex;flex-direction:column;align-items:flex-start;">'
+        f'<div class="index-topper-symbol">{html.escape(str(symbol))}</div>'
+        '<svg aria-hidden="true" viewBox="0 0 120 72" width="76" height="52" '
+        'style="display:block;width:76px;height:52px;margin:7px 0 0;overflow:visible;" '
+        'xmlns="http://www.w3.org/2000/svg">'
+        f'<defs><linearGradient id="{flower_gradient_id}" x1="-100%" y1="0%" x2="0%" y2="0%">'
+        f'<stop offset="0%" stop-color="{stock_base}"/><stop offset="38%" stop-color="{stock_base}"/>'
+        '<stop offset="50%" stop-color="#FFFFFF"/>'
+        f'<stop offset="62%" stop-color="{stock_base}"/>'
+        f'<stop offset="100%" stop-color="{stock_base}"/>'
+        '<animate attributeName="x1" values="-100%;100%;-100%" dur="4.2s" repeatCount="indefinite"/>'
+        '<animate attributeName="x2" values="0%;200%;0%" dur="4.2s" repeatCount="indefinite"/>'
+        '</linearGradient></defs>'
+        f'<g fill="none" stroke="url(#{flower_gradient_id})" stroke-width="3.2" '
+        'stroke-linecap="round" stroke-linejoin="round">'
+        '<path d="M60 58 C43 43 43 24 60 8 C77 24 77 43 60 58Z"/>'
+        '<path d="M55 58 C34 51 22 35 27 20 C43 26 54 40 55 58Z"/>'
+        '<path d="M65 58 C86 51 98 35 93 20 C77 26 66 40 65 58Z"/>'
+        '<path d="M49 59 C30 60 16 52 10 40 C28 38 43 45 49 59Z"/>'
+        '<path d="M71 59 C90 60 104 52 110 40 C92 38 77 45 71 59Z"/>'
+        '<path d="M34 64 Q60 69 86 64"/></g></svg>'
+        '</div>'
+        f'<div class="index-topper-pill">{"Buy Signal" if is_buy else "Sell Signal"}</div>'
+        '</div>'
+        '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;">'
+        '<div><div class="index-topper-metric-label">ENTRY PRICE</div>'
+        f'<div class="index-topper-metric-value">₹{entry_price:,.2f}</div></div>'
+        '<div><div class="index-topper-metric-label">TARGET PRICE</div>'
+        f'<div class="index-topper-metric-value index-topper-target">₹{target_price:,.2f}</div></div>'
+        '</div></div>'
+    )
+
+
+def render_stock_of_the_day_dashboard():
+    """Show green-font Buy and red-font Sell stocks at Open +/- 0.50 percent."""
+    st.markdown(
+        """
+        <style>
+        [data-testid="stMainBlockContainer"] { padding-top:3.5rem !important; }
+        .block-container { padding-top:3.5rem !important; }
+        h1 { position:relative; color:#B7D7A8 !important; }
+        h1::before {
+            content:""; position:absolute; left:50%; top:0; width:76px; height:52px;
+            transform:translate(-50%,-50%); z-index:2;
+            background:linear-gradient(110deg,var(--brand-flower-color,#658B4E) 0%,
+                var(--brand-flower-color,#658B4E) 30%,rgba(255,255,255,.96) 48%,
+                var(--brand-flower-color,#658B4E) 66%,var(--brand-flower-color,#658B4E) 100%);
+            background-size:300% 300%;
+            animation:stockDayTitleShimmer 4.2s linear infinite;
+            -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 72' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M60 58 C43 43 43 24 60 8 C77 24 77 43 60 58Z'/%3E%3Cpath d='M55 58 C34 51 22 35 27 20 C43 26 54 40 55 58Z'/%3E%3Cpath d='M65 58 C86 51 98 35 93 20 C77 26 66 40 65 58Z'/%3E%3Cpath d='M49 59 C30 60 16 52 10 40 C28 38 43 45 49 59Z'/%3E%3Cpath d='M71 59 C90 60 104 52 110 40 C92 38 77 45 71 59Z'/%3E%3Cpath d='M34 64 Q60 69 86 64'/%3E%3C/svg%3E") center / contain no-repeat;
+            mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 72' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M60 58 C43 43 43 24 60 8 C77 24 77 43 60 58Z'/%3E%3Cpath d='M55 58 C34 51 22 35 27 20 C43 26 54 40 55 58Z'/%3E%3Cpath d='M65 58 C86 51 98 35 93 20 C77 26 66 40 65 58Z'/%3E%3Cpath d='M49 59 C30 60 16 52 10 40 C28 38 43 45 49 59Z'/%3E%3Cpath d='M71 59 C90 60 104 52 110 40 C92 38 77 45 71 59Z'/%3E%3Cpath d='M34 64 Q60 69 86 64'/%3E%3C/svg%3E") center / contain no-repeat;
+        }
+        @keyframes stockDayTitleShimmer {
+            0% { background-position:0% 50%; filter:brightness(1); }
+            50% { background-position:100% 50%; filter:brightness(1.12); }
+            100% { background-position:0% 50%; filter:brightness(1); }
+        }
+        .index-topper-card {
+            position:relative; overflow:hidden; margin:12px 0 20px; padding:23px 24px;
+            border-radius:20px; color:#365B3B; border:1px solid #8FAF72;
+            background:linear-gradient(135deg,#FBFDF7 0%,#F4F8EF 42%,#DDEBCF 100%);
+            box-shadow:0 10px 28px rgba(101,139,78,.18),0 0 18px rgba(183,215,168,.24);
+        }
+        .index-topper-card[style*="--trstar-card-light"] {
+            background-image:linear-gradient(135deg,var(--trstar-card-light) 0%,
+                var(--trstar-card-lighter) 52%,var(--trstar-card-soft) 100%) !important;
+            background-color:var(--trstar-card-light) !important;
+        }
+        .index-topper-card[style*="--trstar-base"] {
+            border:1px solid var(--trstar-base) !important;
+            border-color:var(--trstar-base) !important; position:relative !important;
+        }
+        .index-topper-card-label {
+            font-size:11px; font-weight:950; letter-spacing:2.4px;
+            color:var(--trstar-ink,#365B3B); text-align:center;
+        }
+        .index-topper-symbol {
+            font-size:clamp(26px,4vw,35px); font-weight:950;
+            color:var(--trstar-ink,#365B3B); letter-spacing:.7px;
+        }
+        .index-topper-pill {
+            font-size:11px; font-weight:950; letter-spacing:1.1px;
+            color:var(--trstar-ink,#365B3B);
+            background:linear-gradient(110deg,var(--trstar-light,#B7D7A8),
+                var(--trstar-lighter,#DDEBCF)) !important;
+            border:1px solid var(--trstar-base,#8FAF72);
+            padding:8px 13px; border-radius:999px;
+        }
+        .index-topper-metric-label {
+            font-size:10px; font-weight:850; letter-spacing:1.3px;
+            color:var(--trstar-muted,#658B4E);
+        }
+        .index-topper-metric-value {
+            font-size:clamp(21px,3vw,28px); font-weight:950;
+            color:var(--trstar-ink,#365B3B); margin-top:5px;
+        }
+        .index-topper-target { color:var(--trstar-base,#658B4E) !important; }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    st.title("6thSense-Vardaan")
+    st.subheader("Stock of the Day")
+
+    market_now = datetime.now(ZoneInfo("Asia/Kolkata"))
+    market_open = (
+        market_now.weekday() < 5
+        and market_now.hour * 60 + market_now.minute >= 9 * 60 + 15
+        and market_now.hour * 60 + market_now.minute <= 15 * 60 + 30
+    )
+    st_autorefresh(
+        interval=15_000 if market_open else 60_000,
+        limit=None,
+        key="stock_of_the_day_font_cards_refresh",
+    )
+
+    try:
+        master_bytes = get_cached_header_master_bytes()
+        buy_symbols, sell_symbols = get_stock_day_font_signal_symbols(master_bytes)
+    except Exception as error:
+        st.error(f"Could not read Buy/Sell font colours from Master Excel: {error}")
+        return
+
+    if not buy_symbols and not sell_symbols:
+        st.info("Stock of the Day is hidden because no green-font or red-font stocks are marked in Master Excel.")
+        return
+
+    symbols = list(dict.fromkeys(buy_symbols + sell_symbols))
+    with st.spinner(f"Loading Open Prices for {len(symbols)} marked stocks..."):
+        quotes = get_trstar_live_prices(symbols)
+
+    def build_cards(marked_symbols, signal_type):
+        cards = []
+        for symbol in marked_symbols:
+            quote = quotes.get(symbol, {})
+            try:
+                open_price = float(quote.get("open"))
+            except (TypeError, ValueError):
+                continue
+            if not (open_price > 0):
+                continue
+            target_price = open_price * (1.005 if signal_type == "BUY" else 0.995)
+            cards.append(
+                render_stock_day_signal_card(
+                    symbol, signal_type, open_price, target_price
+                )
+            )
+        return cards
+
+    buy_cards = build_cards(buy_symbols, "BUY")
+    sell_cards = build_cards(sell_symbols, "SELL")
+
+    def render_signal_group(title, cards):
+        st.markdown(
+            "<div style='background:#B7D7A8;color:#365B3B;padding:10px 14px;"
+            "border-radius:8px;font-size:1.15rem;font-weight:800;margin:8px 0 10px 0;'>"
+            + title + "</div>",
+            unsafe_allow_html=True,
+        )
+        for card in cards:
+            st.markdown(card, unsafe_allow_html=True)
+
+    if buy_cards and sell_cards:
+        buy_col, sell_col = st.columns(2)
+        with buy_col:
+            render_signal_group("Buy Signal", buy_cards)
+        with sell_col:
+            render_signal_group("Sell Signal", sell_cards)
+    elif buy_cards:
+        render_signal_group("Buy Signal", buy_cards)
+    elif sell_cards:
+        render_signal_group("Sell Signal", sell_cards)
+    else:
+        st.warning("Marked stocks were found, but their Open Prices are not currently available.")
+
+
+
 def render_index_toppers_dashboard():
     """Rank the three requested NSE indices and build the live Top Choice card."""
     from zoneinfo import ZoneInfo
@@ -6094,7 +6386,19 @@ with st.sidebar:
             "main_dashboard_default_index_v2", "Index Toppers"
         )
 
-    allowed_dashboards = {"Index Toppers", "TR.Star", "Master Excel"}
+    try:
+        _stock_day_nav_bytes = get_cached_header_master_bytes()
+        stock_day_nav_buy_symbols, stock_day_nav_sell_symbols = (
+            get_stock_day_font_signal_symbols(_stock_day_nav_bytes)
+        )
+    except Exception:
+        stock_day_nav_buy_symbols, stock_day_nav_sell_symbols = [], []
+    stock_day_nav_visible = bool(stock_day_nav_buy_symbols or stock_day_nav_sell_symbols)
+    dashboard_options = ["Index Toppers", "TR.Star"]
+    if stock_day_nav_visible:
+        dashboard_options.append("Stock of the Day")
+    dashboard_options.append("Master Excel")
+    allowed_dashboards = set(dashboard_options)
     for nav_key in ("main_dashboard_default_index_v2", "sidebar_dashboard_nav_v1", "bottom_dashboard_nav_v1"):
         if st.session_state.get(nav_key) not in allowed_dashboards:
             st.session_state[nav_key] = "Index Toppers"
@@ -6111,10 +6415,11 @@ with st.sidebar:
 
     st.radio(
         "Sidebar dashboard navigation",
-        ["Index Toppers", "TR.Star", "Master Excel"],
+        dashboard_options,
         format_func=lambda item: {
             "Index Toppers": "🏆  Index Toppers",
             "TR.Star": "⭐  TR.Star",
+            "Stock of the Day": "📅  Stock of the Day",
             "Master Excel": "📊  Master Excel",
         }[item],
         key="sidebar_dashboard_nav_v1",
@@ -6139,6 +6444,9 @@ if page == "Index Toppers":
 
 elif page == "TR.Star":
     render_trstar_dashboard()
+
+elif page == "Stock of the Day":
+    render_stock_of_the_day_dashboard()
 
 elif page == "Master Excel":
 
@@ -6979,10 +7287,11 @@ with st.container(key="vardaan-bottom-nav"):
     )
     st.radio(
         "Dashboard shortcuts",
-        ["Index Toppers", "TR.Star", "Master Excel"],
+        dashboard_options,
         format_func=lambda item: {
             "Index Toppers": "🏆  Index Toppers",
             "TR.Star": "⭐  TR.Star",
+            "Stock of the Day": "📅  Stock of the Day",
             "Master Excel": "📊  Master Excel",
         }[item],
         key="bottom_dashboard_nav_v1",
