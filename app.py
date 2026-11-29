@@ -3601,7 +3601,7 @@ def render_stock_day_signal_card(symbol, signal_type, entry_price, target_price,
     signal_label = "Buy Signal" if is_buy else "Sell Signal"
     next_session_note = (
         '<div style="font-size:10px;line-height:1.1;font-weight:800;'
-        'letter-spacing:.04em;text-align:right;margin-top:4px;">Next Session</div>'
+        'letter-spacing:.04em;text-align:left;margin-top:4px;">Next Session</div>'
         if next_session else ""
     )
     stock_base = _TRSTAR_ALPHABET_COLORS.get(
@@ -3638,10 +3638,10 @@ def render_stock_day_signal_card(symbol, signal_type, entry_price, target_price,
         '<path d="M49 59 C30 60 16 52 10 40 C28 38 43 45 49 59Z"/>'
         '<path d="M71 59 C90 60 104 52 110 40 C92 38 77 45 71 59Z"/>'
         '<path d="M34 64 Q60 69 86 64"/></g></svg>'
+        f'{next_session_note}'
         '</div>'
         '<div style="display:flex;flex-direction:column;align-items:flex-end;flex:0 0 auto;">'
         f'<div class="index-topper-pill">{html.escape(signal_label)}</div>'
-        f'{next_session_note}'
         '</div>'
         '</div>'
         '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;">'
