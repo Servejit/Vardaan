@@ -2068,7 +2068,7 @@ html,body { margin:0; padding:0; overflow:hidden; background:transparent; font-f
     </div>
     <div class="price-row">
       <div class="price-cell">
-        <div class="price-label">OPEN PRICE</div>
+        <div class="price-label">ENTRY PRICE</div>
         <div class="price-value" id="entryPrice">—</div>
       </div>
       <div class="price-cell">
@@ -2105,8 +2105,8 @@ function renderCard() {
   flowerStops.forEach(stop => stop.setAttribute("stop-color",base));
   symbolEl.textContent = item.symbol;
   pillEl.textContent = item.side === "BUY" ? "BUY SIGNAL" : "SELL SIGNAL";
-  entryEl.textContent = formatPrice(item.entry);
-  targetEl.textContent = formatPrice(item.target);
+  entryEl.textContent = "Open Price";
+  targetEl.textContent = "Open +0.50%";
 }
 renderCard();
 pillEl.addEventListener("click", () => {
