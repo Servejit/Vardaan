@@ -1923,24 +1923,61 @@ def get_white_font_master_column_a_symbols(workbook_bytes):
 
 @st.cache_data(ttl=300, max_entries=2, show_spinner=False)
 
-def is_red_font_color(color):
-    """Recognise red Excel font colours across RGB and indexed formats."""
+def _excel_font_color_rgb(color, workbook=None):
+    """Resolve RGB, indexed, and workbook-theme Excel font colours to RGB."""
     if color is None:
-        return False
+        return None
     if color.type == "rgb":
-        raw_rgb = str(color.rgb or "").upper()
-        hex_rgb = raw_rgb[-6:]
-        if len(hex_rgb) == 6:
-            try:
-                red = int(hex_rgb[0:2], 16)
-                green = int(hex_rgb[2:4], 16)
-                blue = int(hex_rgb[4:6], 16)
-                return red >= 100 and red > green * 1.20 and red > blue * 1.15
-            except ValueError:
-                return False
+        raw = str(color.rgb or "").upper()[-6:]
+        return raw if len(raw) == 6 else None
     if color.type == "indexed":
-        return color.indexed == 2
-    return False
+        try:
+            from openpyxl.styles.colors import COLOR_INDEX
+            raw = str(COLOR_INDEX[int(color.indexed)]).upper()[-6:]
+            return raw if len(raw) == 6 else None
+        except Exception:
+            return None
+    if color.type == "theme" and workbook is not None:
+        try:
+            from xml.etree import ElementTree as ET
+            import colorsys
+            root = ET.fromstring(workbook.loaded_theme)
+            ns = "{http://schemas.openxmlformats.org/drawingml/2006/main}"
+            scheme = root.find(".//" + ns + "clrScheme")
+            theme_names = ["lt1", "dk1", "lt2", "dk2", "accent1", "accent2", "accent3", "accent4", "accent5", "accent6", "hlink", "folHlink"]
+            index = int(color.theme)
+            if scheme is None or index < 0 or index >= len(theme_names):
+                return None
+            entry = scheme.find(ns + theme_names[index])
+            if entry is None or len(entry) == 0:
+                return None
+            node = entry[0]
+            raw = (node.attrib.get("lastClr") or node.attrib.get("val") or "").upper()[-6:]
+            if len(raw) != 6:
+                return None
+            rgb = [int(raw[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+            tint = float(color.tint or 0)
+            if tint:
+                hue, lightness, saturation = colorsys.rgb_to_hls(*rgb)
+                lightness = lightness * (1 + tint) if tint < 0 else lightness * (1 - tint) + tint
+                rgb = colorsys.hls_to_rgb(hue, max(0, min(1, lightness)), saturation)
+                raw = "".join(f"{round(channel * 255):02X}" for channel in rgb)
+            return raw
+        except Exception:
+            return None
+    return None
+
+
+def is_red_font_color(color, workbook=None):
+    """Recognise red Excel font colours, including workbook theme colours."""
+    raw = _excel_font_color_rgb(color, workbook)
+    if raw:
+        try:
+            red, green, blue = (int(raw[i:i + 2], 16) for i in (0, 2, 4))
+            return red >= 100 and red > green * 1.20 and red > blue * 1.15
+        except ValueError:
+            return False
+    return color is not None and color.type == "indexed" and color.indexed == 2
 
 
 @st.cache_data(ttl=60, max_entries=1, show_spinner=False)
@@ -1956,39 +1993,10 @@ def get_cached_header_master_bytes():
     return workbook_bytes
 
 
-@st.cache_data(ttl=300, max_entries=2, show_spinner=False)
+@st.cache_data(ttl=60, max_entries=2, show_spinner=False)
 def get_header_font_signal_symbols(workbook_bytes):
-    """Read Buy (green font) and Sell (red font) symbols from AutoGreen Column A."""
-    workbook = load_workbook(io.BytesIO(workbook_bytes), data_only=False, read_only=False)
-    try:
-        ws = next(
-            (sheet for sheet in workbook.worksheets if sheet.title.strip().casefold() == "autogreen"),
-            None,
-        )
-        if ws is None:
-            return [], []
-
-        ignored_labels = {
-            "SYMBOL", "STOCK", "STOCKNAME", "STOCK_NAME", "NAME",
-            "SCRIP", "NSE", "TICKER", "COMPANY",
-        }
-        buy_symbols = []
-        sell_symbols = []
-        for row_number in range(1, (ws.max_row or 0) + 1):
-            cell = ws.cell(row=row_number, column=1)
-            if not isinstance(cell.value, str):
-                continue
-            symbol = normalize_stock_symbol(cell.value)
-            if not symbol or symbol in ignored_labels or len(symbol) > 30:
-                continue
-            if is_green_font_color(cell.font.color):
-                buy_symbols.append(symbol)
-            elif is_red_font_color(cell.font.color):
-                sell_symbols.append(symbol)
-
-        return list(dict.fromkeys(buy_symbols)), list(dict.fromkeys(sell_symbols))
-    finally:
-        workbook.close()
+    """Use exactly the same font-colour reader as the Stock of the Day dashboard."""
+    return get_stock_day_font_signal_symbols(workbook_bytes)
 
 
 def render_compact_header_signal_deck(cards):
@@ -3468,27 +3476,16 @@ _TRSTAR_ALPHABET_COLORS = {
 }
 
 
-def is_green_font_color(color):
-    """Recognise green Excel font colours across RGB, indexed and theme formats."""
-    if color is None:
-        return False
-    if color.type == "rgb":
-        raw_rgb = str(color.rgb or "").upper()
-        hex_rgb = raw_rgb[-6:]
-        if len(hex_rgb) == 6:
-            try:
-                red = int(hex_rgb[0:2], 16)
-                green = int(hex_rgb[2:4], 16)
-                blue = int(hex_rgb[4:6], 16)
-                # Green-dominant shades, including custom Excel greens.
-                return green >= 70 and green > red * 1.12 and green > blue * 1.08
-            except ValueError:
-                return False
-    if color.type == "indexed":
-        return color.indexed in (3, 10)
-    if color.type == "theme":
-        return color.theme == 9
-    return False
+def is_green_font_color(color, workbook=None):
+    """Recognise green Excel font colours, including workbook theme colours."""
+    raw = _excel_font_color_rgb(color, workbook)
+    if raw:
+        try:
+            red, green, blue = (int(raw[i:i + 2], 16) for i in (0, 2, 4))
+            return green >= 70 and green > red * 1.12 and green > blue * 1.08
+        except ValueError:
+            return False
+    return color is not None and color.type == "indexed" and color.indexed in (3, 10)
 
 
 @st.cache_data(ttl=60, max_entries=2, show_spinner=False)
@@ -3523,9 +3520,9 @@ def get_stock_day_font_signal_symbols(workbook_bytes):
             symbol = normalize_stock_symbol(cell.value)
             if not symbol or symbol in ignored_labels or len(symbol) > 30:
                 continue
-            if is_green_font_color(cell.font.color):
+            if is_green_font_color(cell.font.color, workbook):
                 buy_symbols.append(symbol)
-            elif is_red_font_color(cell.font.color):
+            elif is_red_font_color(cell.font.color, workbook):
                 sell_symbols.append(symbol)
 
         return list(dict.fromkeys(buy_symbols)), list(dict.fromkeys(sell_symbols))
