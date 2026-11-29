@@ -3603,22 +3603,7 @@ def render_stock_day_signal_card(symbol, signal_type, entry_price, target_price,
         str(symbol or "").strip()[:1].upper(), "#485765"
     )
     next_session_note = (
-        '<style>@keyframes nextSessionRainbowShimmer {'
-        '0% {background-position:0% 50%;}'
-        '100% {background-position:300% 50%;}'
-        '}</style>'
-        f'<div style="display:inline-block;margin-top:6px;padding:6px 13px;'
-        'border:1px solid transparent;border-radius:999px;'
-        'background:linear-gradient(#FFFFFF,#FFFFFF) padding-box,'
-        'linear-gradient(100deg,#FF3B30,#FF9500,#FFD60A,#30D158,#00C7BE,#0A84FF,#BF5AF2,#FF3B30) border-box;'
-        'background-size:100% 100%,300% 100%;'
-        'animation:nextSessionRainbowShimmer 2.8s linear infinite;'
-        'font-size:.72rem;font-weight:950;letter-spacing:1.1px;'
-        'background-clip:padding-box,border-box;">'
-        '<span style="background:linear-gradient(100deg,#FF3B30,#FF9500,#FFD60A,#30D158,#00C7BE,#0A84FF,#BF5AF2,#FF3B30);'
-        'background-size:300% 100%;animation:nextSessionRainbowShimmer 2.8s linear infinite;'
-        '-webkit-background-clip:text;background-clip:text;color:transparent;'
-        '-webkit-text-fill-color:transparent;">Next Session</span></div>'
+        f'<div class="index-topper-pill" style="color:{stock_base} !important;margin-top:6px;">Next Session</div>'
         if next_session else ""
     )
     flower_gradient_id = (
