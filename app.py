@@ -2106,7 +2106,7 @@ function renderCard() {
   symbolEl.textContent = item.symbol;
   pillEl.textContent = item.side === "BUY" ? "BUY SIGNAL" : "SELL SIGNAL";
   entryEl.textContent = "Open Price";
-  targetEl.textContent = item.side === "BUY" ? "Open +0.50%" : "Open -0.50%";
+  targetEl.textContent = item.achieved ? "Target Achieved" : (item.side === "BUY" ? "Open +0.50%" : "Open -0.50%");
 }
 renderCard();
 pillEl.addEventListener("click", () => {
@@ -2124,6 +2124,17 @@ pillEl.addEventListener("click", () => {
 """
     component_html = component_html.replace("__CARDS__", cards_json)
     components.html(component_html, height=55, scrolling=False)
+
+
+def _stock_day_target_was_achieved(quote, side, target_price):
+    """Check today's High for BUY or Low for SELL against the Open-based target."""
+    if not isinstance(quote, dict) or target_price is None:
+        return False
+    try:
+        session_extreme = float(quote.get("high" if side == "BUY" else "low"))
+        return session_extreme >= float(target_price) if side == "BUY" else session_extreme <= float(target_price)
+    except (TypeError, ValueError):
+        return False
 
 
 def build_compact_header_signal_cards(workbook_bytes):
@@ -2149,6 +2160,7 @@ def build_compact_header_signal_cards(workbook_bytes):
                 "side": side,
                 "entry": round(open_price, 2),
                 "target": round(target_price, 2),
+                "achieved": _stock_day_target_was_achieved(quote, side, target_price),
                 "base": base_color,
             })
     return cards
@@ -3553,7 +3565,7 @@ def _stock_day_card_style(stock_name):
     )
 
 
-def render_stock_day_signal_card(symbol, signal_type, entry_price, target_price):
+def render_stock_day_signal_card(symbol, signal_type, entry_price, target_price, target_achieved=False):
     """Render a Stock of the Day card in the same TR.Star design with a shimmering flower."""
     is_buy = signal_type == "BUY"
     stock_base = _TRSTAR_ALPHABET_COLORS.get(
@@ -3597,7 +3609,7 @@ def render_stock_day_signal_card(symbol, signal_type, entry_price, target_price)
         '<div><div class="index-topper-metric-label">ENTRY PRICE</div>'
         '<div class="index-topper-metric-value">Open Price</div></div>'
         '<div><div class="index-topper-metric-label">TARGET PRICE</div>'
-        f'<div class="index-topper-metric-value index-topper-target">{"Open +0.50%" if is_buy else "Open -0.50%"}</div></div>'
+        f'<div class="index-topper-metric-value index-topper-target">{"Target Achieved" if target_achieved else ("Open +0.50%" if is_buy else "Open -0.50%")}</div></div>'
         '</div></div>'
     )
 
@@ -3714,7 +3726,8 @@ def render_stock_of_the_day_dashboard():
             target_price = open_price * (1.005 if signal_type == "BUY" else 0.995)
             cards.append(
                 render_stock_day_signal_card(
-                    symbol, signal_type, open_price, target_price
+                    symbol, signal_type, open_price, target_price,
+                    _stock_day_target_was_achieved(quote, signal_type, target_price)
                 )
             )
         return cards
