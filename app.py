@@ -1998,13 +1998,13 @@ def render_compact_header_signal_deck(cards):
 <style>
 * { box-sizing:border-box; }
 html,body { margin:0; padding:0; overflow:hidden; background:transparent; font-family:Arial,sans-serif; }
-.deck { width:100%; height:58px; padding:1px; perspective:700px; }
+.deck { width:100%; height:53px; padding:0; perspective:700px; }
 .signal-card {
-  width:100%; height:56px; overflow:hidden; position:relative;
+  width:100%; height:51px; overflow:hidden; position:relative;
   border:2px solid var(--base); border-radius:11px;
   background:linear-gradient(135deg,var(--light) 0%,var(--lighter) 52%,var(--soft) 100%);
   box-shadow:0 2px 8px rgba(25,35,50,.14), inset 0 1px 0 rgba(255,255,255,.8);
-  padding:3px 5px; color:#263342;
+  padding:2px 5px; color:#263342;
   transition:transform .28s ease, opacity .18s ease;
   transform-style:preserve-3d;
 }
@@ -2023,7 +2023,7 @@ html,body { margin:0; padding:0; overflow:hidden; background:transparent; font-f
 .topline { display:flex; align-items:center; gap:4px; min-width:0; height:13px; position:relative; z-index:1; }
 .flower { width:18px; height:11px; flex:0 0 18px; overflow:visible; }
 .brand { font-size:6px; line-height:1; font-weight:900; letter-spacing:.35px; white-space:nowrap; overflow:hidden; text-overflow:clip; }
-.stockline { display:flex; align-items:center; justify-content:space-between; gap:4px; margin-top:2px; position:relative; z-index:1; min-width:0; }
+.stockline { display:flex; align-items:center; justify-content:space-between; gap:4px; margin-top:1px; position:relative; z-index:1; min-width:0; }
 .symbol { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:9px; line-height:1.05; font-weight:950; letter-spacing:.1px; color:#243247; }
 .signal-pill {
   flex:0 0 auto; border:1px solid var(--base); border-radius:999px;
@@ -2031,7 +2031,7 @@ html,body { margin:0; padding:0; overflow:hidden; background:transparent; font-f
   letter-spacing:.25px; color:#263342; background:rgba(255,255,255,.58);
   white-space:nowrap; cursor:pointer; font-family:inherit;
 }
-.price-row { display:flex; justify-content:space-between; gap:3px; margin-top:3px; position:relative; z-index:1; }
+.price-row { display:flex; justify-content:space-between; gap:3px; margin-top:2px; position:relative; z-index:1; }
 .price-cell { min-width:0; width:50%; }
 .price-label { font-size:5.5px; line-height:1; letter-spacing:.25px; font-weight:850; color:#526174; white-space:nowrap; }
 .price-value { font-size:7px; line-height:1.08; font-weight:950; color:#243247; white-space:nowrap; margin-top:1px; }
@@ -2123,7 +2123,7 @@ pillEl.addEventListener("click", () => {
 </html>
 """
     component_html = component_html.replace("__CARDS__", cards_json)
-    components.html(component_html, height=60, scrolling=False)
+    components.html(component_html, height=55, scrolling=False)
 
 
 def build_compact_header_signal_cards(workbook_bytes):
