@@ -2106,7 +2106,7 @@ function renderCard() {
   symbolEl.textContent = item.symbol;
   pillEl.textContent = item.side === "BUY" ? "BUY SIGNAL" : "SELL SIGNAL";
   entryEl.textContent = "Open Price";
-  targetEl.textContent = item.achieved ? "Target Achieved" : (item.side === "BUY" ? "Open +0.50%" : "Open -0.50%");
+  targetEl.textContent = item.achieved ? "Target Hit" : (item.side === "BUY" ? "Open +0.50%" : "Open -0.50%");
 }
 renderCard();
 pillEl.addEventListener("click", () => {
@@ -3609,7 +3609,7 @@ def render_stock_day_signal_card(symbol, signal_type, entry_price, target_price,
         '<div><div class="index-topper-metric-label">ENTRY PRICE</div>'
         '<div class="index-topper-metric-value">Open Price</div></div>'
         '<div><div class="index-topper-metric-label">TARGET PRICE</div>'
-        f'<div class="index-topper-metric-value index-topper-target">{"Target Achieved" if target_achieved else ("Open +0.50%" if is_buy else "Open -0.50%")}</div></div>'
+        f'<div class="index-topper-metric-value index-topper-target">{"Target Hit" if target_achieved else ("Open +0.50%" if is_buy else "Open -0.50%")}</div></div>'
         '</div></div>'
     )
 
