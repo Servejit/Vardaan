@@ -3039,9 +3039,9 @@ def render_trstar_dashboard():
         )
         hit_status = ("HIGH LIMIT HIT" if is_buy else "LOW LIMIT HIT") if limit_hit else ""
         hit_status_html = (
-            f'<div style="display:inline-block;margin-top:7px;padding:4px 9px;'
+            f'<div style="display:inline-block;margin-top:4px;padding:3px 8px;'
             f'border-radius:999px;background:#D7F2D5;color:#176B2C;'
-            f'font-size:11px;font-weight:900;letter-spacing:.45px;">{hit_status}</div>'
+            f'font-size:10px;font-weight:900;letter-spacing:.35px;">{hit_status}</div>'
             if limit_hit else ""
         )
         stock_base = _TRSTAR_ALPHABET_COLORS.get(
@@ -3061,11 +3061,11 @@ def render_trstar_dashboard():
             f'<div class="index-topper-card" style="{trstar_stock_card_style(signal_row.get("Stock", ""))}">'
             '<div class="index-topper-card-label">6THSENSE-VARDAAN</div>'
             '<div style="display:flex;align-items:flex-start;justify-content:space-between;'
-            'gap:12px;margin-top:16px;flex-wrap:wrap;">'
+            'gap:10px;margin-top:12px;flex-wrap:wrap;">'
             '<div style="display:flex;flex-direction:column;align-items:flex-start;">'
             f'<div class="index-topper-symbol">{html.escape(str(signal_row.get("Stock", "—")))}</div>'
-            '<svg aria-hidden="true" viewBox="0 0 120 72" width="76" height="52" '
-            'style="display:block;width:76px;height:52px;margin:7px 0 0;overflow:visible;" '
+            '<svg aria-hidden="true" viewBox="0 0 120 72" width="70" height="46" '
+            'style="display:block;width:70px;height:46px;margin:4px 0 0;overflow:visible;" '
             'xmlns="http://www.w3.org/2000/svg">'
             f'<defs><linearGradient id="{flower_gradient_id}" x1="-100%" y1="0%" x2="0%" y2="0%">'
             f'<stop offset="0%" stop-color="{stock_base}"/><stop offset="38%" stop-color="{stock_base}"/>'
@@ -3085,13 +3085,13 @@ def render_trstar_dashboard():
             '</div>'
             f'<div class="index-topper-pill" style="background:{badge_background};">{"Buy Signal" if is_buy else "Sell Signal"}</div>'
             '</div>'
-            '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;">'
+            '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;">'
             '<div><div class="index-topper-metric-label">ENTREY PRICE</div>'
             f'<div class="index-topper-metric-value">₹{html.escape(str(entry_value))}</div></div>'
             f'<div><div class="index-topper-metric-label">TARGET PRICE</div>'
             f'<div class="index-topper-metric-value index-topper-target">₹{html.escape(str(target_value))}</div>{hit_status_html}</div>'
             '</div>'
-            '<div style="font-size:11px;color:var(--trstar-muted);margin-top:14px;letter-spacing:.4px;">'
+            '<div style="font-size:10px;line-height:1.25;color:var(--trstar-muted);margin-top:8px;letter-spacing:.25px;">'
             f'D-B {html.escape(str(signal_row.get("16< D-B / Avg.4 (c)", "—")))}'
             f' · C-B {html.escape(str(signal_row.get("16> C-B / Avg.4 (c)", "—")))}'
             f' · O2L {html.escape(str(signal_row.get("O2L%", "—")))}'
