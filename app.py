@@ -126,6 +126,19 @@ def render_master_missing_no_signal_card():
     </div>
     <style>
     .stApp { --brand-flower-color:#27B7A8 !important; }
+    /* Compact sidebar width, consistent across every dashboard. */
+    [data-testid="stSidebar"] {
+        width:250px !important;
+        min-width:250px !important;
+        max-width:250px !important;
+    }
+    @media (max-width: 640px) {
+        [data-testid="stSidebar"] {
+            width: min(82vw, 270px) !important;
+            min-width: 0 !important;
+            max-width: 270px !important;
+        }
+    }
     [data-testid="stSidebar"] { --brand-flower-color:#27B7A8 !important; }
     
     /* Full dashboard theme: teal replaces the Rose-Cherry palette. */
