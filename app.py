@@ -3594,10 +3594,10 @@ def render_stock_day_signal_card(symbol, signal_type, entry_price, target_price)
         f'<div class="index-topper-pill">{"Buy Signal" if is_buy else "Sell Signal"}</div>'
         '</div>'
         '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;">'
-        '<div><div class="index-topper-metric-label">OPEN PRICE</div>'
-        f'<div class="index-topper-metric-value">₹{entry_price:,.2f}</div></div>'
+        '<div><div class="index-topper-metric-label">ENTRY PRICE</div>'
+        '<div class="index-topper-metric-value">Open Price</div></div>'
         '<div><div class="index-topper-metric-label">TARGET PRICE</div>'
-        f'<div class="index-topper-metric-value index-topper-target">₹{target_price:,.2f}</div></div>'
+        '<div class="index-topper-metric-value index-topper-target">Open +0.50%</div></div>'
         '</div></div>'
     )
 
