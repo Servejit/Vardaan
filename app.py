@@ -2931,34 +2931,6 @@ def render_trstar_dashboard():
     buy_signal_rows.sort(key=trstar_tr_t_sort_key)
     sell_signal_rows.sort(key=trstar_tr_t_sort_key)
 
-    _TRSTAR_ALPHABET_COLORS = {
-        "A": "#E63946",
-        "B": "#1769AA",
-        "C": "#7B2CBF",
-        "D": "#168B45",
-        "E": "#F28C18",
-        "F": "#D633A6",
-        "G": "#526B16",
-        "H": "#00A6C7",
-        "I": "#343A9B",
-        "J": "#F05A28",
-        "K": "#A2B51C",
-        "L": "#087F8C",
-        "M": "#8B4513",
-        "N": "#C2185B",
-        "O": "#6B8E23",
-        "P": "#49306B",
-        "Q": "#C49A00",
-        "R": "#8B0000",
-        "S": "#4F7942",
-        "T": "#005F73",
-        "U": "#5967D8",
-        "V": "#A0522D",
-        "W": "#365A7A",
-        "X": "#9C27B0",
-        "Y": "#B8860B",
-        "Z": "#36454F"
-    }
 
     def trstar_stock_card_style(stock_name):
         first_letter = str(stock_name or "").strip()[:1].upper()
@@ -3430,6 +3402,36 @@ def get_index_toppers_master_values(symbols):
     finally:
         if workbook is not None:
             workbook.close()
+
+
+_TRSTAR_ALPHABET_COLORS = {
+    "A": "#E63946",
+    "B": "#1769AA",
+    "C": "#7B2CBF",
+    "D": "#168B45",
+    "E": "#F28C18",
+    "F": "#D633A6",
+    "G": "#526B16",
+    "H": "#00A6C7",
+    "I": "#343A9B",
+    "J": "#F05A28",
+    "K": "#A2B51C",
+    "L": "#087F8C",
+    "M": "#8B4513",
+    "N": "#C2185B",
+    "O": "#6B8E23",
+    "P": "#49306B",
+    "Q": "#C49A00",
+    "R": "#8B0000",
+    "S": "#4F7942",
+    "T": "#005F73",
+    "U": "#5967D8",
+    "V": "#A0522D",
+    "W": "#365A7A",
+    "X": "#9C27B0",
+    "Y": "#B8860B",
+    "Z": "#36454F"
+}
 
 
 def is_green_font_color(color):
