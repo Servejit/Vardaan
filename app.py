@@ -1498,7 +1498,7 @@ def render_stock_of_the_day():
             rank_label = "Stock of the Day- Next Session"
             entry_display = "Open Price"
             target1_label = "TARGET PRICE"
-            target1_display = "Open Price +0.50%"
+            target1_display = "Open +0.50%"
             target2_html = ""
             grid_columns = 2
         else:
@@ -1519,16 +1519,11 @@ def render_stock_of_the_day():
             rank_value = ranks.get(symbol)
             rank_text = f"{rank_value:g}" if isinstance(rank_value, (int, float)) else "—"
             rank_label = f"RANK {rank_text}"
-            entry_display = f"₹{entry:,.2f}"
-            target1_label = "TARGET 1"
-            target1_display = f"₹{target1:,.2f}"
-            target2_html = (
-                f'<div style="min-width:0;">'
-                f'<div style="font-size:.66rem;font-weight:850;letter-spacing:.8px;color:{shimmer_colour};">TARGET 2</div>'
-                f'<div style="font-size:1.25rem;line-height:1.25;font-weight:950;color:{shimmer_colour};margin-top:7px;white-space:nowrap;">₹{target2:,.2f}</div>'
-                f'</div>'
-            )
-            grid_columns = 3
+            entry_display = "Open Price"
+            target1_label = "TARGET PRICE"
+            target1_display = "Open +0.50%"
+            target2_html = ""
+            grid_columns = 2
 
         card_html = f"""
         <div class="stock-day-buy-card" style="
