@@ -1914,6 +1914,243 @@ def get_white_font_master_column_a_symbols(workbook_bytes):
 
 
 @st.cache_data(ttl=300, max_entries=2, show_spinner=False)
+
+def is_red_font_color(color):
+    """Recognise explicit red font colours used to mark Sell stocks in Excel."""
+    if color is None:
+        return False
+    if color.type == "rgb":
+        return str(color.rgb or "").upper()[-6:] in {
+            "FF0000", "C00000", "ED1C24", "E60000", "FF1F1F"
+        }
+    if color.type == "indexed":
+        return color.indexed == 2
+    return False
+
+
+@st.cache_data(ttl=60, max_entries=1, show_spinner=False)
+def get_cached_header_master_bytes():
+    """Cache the Master workbook briefly for the compact sidebar signal deck."""
+    return get_autogreen_master_bytes()
+
+
+@st.cache_data(ttl=300, max_entries=2, show_spinner=False)
+def get_header_font_signal_symbols(workbook_bytes):
+    """Read Buy (white font) and Sell (red font) symbols from AutoGreen Column A."""
+    workbook = load_workbook(io.BytesIO(workbook_bytes), data_only=False, read_only=False)
+    try:
+        ws = next(
+            (sheet for sheet in workbook.worksheets if sheet.title.strip().casefold() == "autogreen"),
+            None,
+        )
+        if ws is None:
+            return [], []
+
+        ignored_labels = {
+            "SYMBOL", "STOCK", "STOCKNAME", "STOCK_NAME", "NAME",
+            "SCRIP", "NSE", "TICKER", "COMPANY",
+        }
+        buy_symbols = []
+        sell_symbols = []
+        for row_number in range(1, (ws.max_row or 0) + 1):
+            cell = ws.cell(row=row_number, column=1)
+            if not isinstance(cell.value, str):
+                continue
+            symbol = normalize_stock_symbol(cell.value)
+            if not symbol or symbol in ignored_labels or len(symbol) > 30:
+                continue
+            if is_white_font_color(cell.font.color):
+                buy_symbols.append(symbol)
+            elif is_red_font_color(cell.font.color):
+                sell_symbols.append(symbol)
+
+        return list(dict.fromkeys(buy_symbols)), list(dict.fromkeys(sell_symbols))
+    finally:
+        workbook.close()
+
+
+def render_compact_header_signal_deck(cards):
+    """Render a compact, TR-style alphabet-coloured Buy-first/Sell-second flip deck."""
+    if not cards:
+        return
+
+    cards_json = json.dumps(cards, ensure_ascii=False).replace("</", "<\\/")
+    component_html = r"""
+<!doctype html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+* { box-sizing:border-box; }
+html,body { margin:0; padding:0; overflow:hidden; background:transparent; font-family:Arial,sans-serif; }
+.deck { width:100%; height:94px; padding:1px; perspective:700px; }
+.signal-card {
+  width:100%; height:92px; overflow:hidden; position:relative;
+  border:2px solid var(--base); border-radius:11px;
+  background:linear-gradient(135deg,var(--light) 0%,var(--lighter) 52%,var(--soft) 100%);
+  box-shadow:0 2px 8px rgba(25,35,50,.14), inset 0 1px 0 rgba(255,255,255,.8);
+  padding:5px 6px; color:#263342;
+  transition:transform .28s ease, opacity .18s ease;
+  transform-style:preserve-3d;
+}
+.signal-card::after {
+  content:""; position:absolute; inset:-40% -65%; pointer-events:none;
+  background:linear-gradient(110deg,transparent 40%,rgba(255,255,255,.58) 49%,transparent 58%);
+  transform:translateX(-70%) rotate(12deg);
+  animation:headerCardSweep 4.2s ease-in-out infinite;
+}
+@keyframes headerCardSweep {
+  0%,12% { transform:translateX(-70%) rotate(12deg); opacity:0; }
+  42% { opacity:.72; }
+  78%,100% { transform:translateX(70%) rotate(12deg); opacity:0; }
+}
+.signal-card.turn { transform:rotateY(78deg) scale(.97); opacity:.45; }
+.topline { display:flex; align-items:center; gap:4px; min-width:0; height:18px; position:relative; z-index:1; }
+.flower { width:22px; height:15px; flex:0 0 22px; overflow:visible; }
+.brand { font-size:7px; line-height:1; font-weight:900; letter-spacing:.35px; white-space:nowrap; overflow:hidden; text-overflow:clip; }
+.stockline { display:flex; align-items:center; justify-content:space-between; gap:4px; margin-top:3px; position:relative; z-index:1; min-width:0; }
+.symbol { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:10px; line-height:1.05; font-weight:950; letter-spacing:.1px; color:#243247; }
+.signal-pill {
+  flex:0 0 auto; border:1px solid var(--base); border-radius:999px;
+  padding:3px 5px; font-size:6.5px; line-height:1; font-weight:950;
+  letter-spacing:.25px; color:#263342; background:rgba(255,255,255,.58);
+  white-space:nowrap; cursor:pointer; font-family:inherit;
+}
+.price-row { display:flex; justify-content:space-between; gap:3px; margin-top:5px; position:relative; z-index:1; }
+.price-cell { min-width:0; width:50%; }
+.price-label { font-size:6px; line-height:1; letter-spacing:.35px; font-weight:850; color:#526174; white-space:nowrap; }
+.price-value { font-size:8px; line-height:1.12; font-weight:950; color:#243247; white-space:nowrap; margin-top:2px; }
+</style>
+</head>
+<body>
+<div class="deck">
+  <div class="signal-card" id="signalCard">
+    <div class="topline">
+      <svg class="flower" viewBox="0 0 120 72" aria-hidden="true">
+        <defs><linearGradient id="headerFlowerShimmer" x1="-100%" y1="0%" x2="0%" y2="0%">
+          <stop id="flowerStop1" offset="0%" stop-color="#1769AA"/>
+          <stop id="flowerStop2" offset="38%" stop-color="#1769AA"/>
+          <stop offset="50%" stop-color="#FFFFFF"/>
+          <stop id="flowerStop3" offset="62%" stop-color="#1769AA"/>
+          <stop id="flowerStop4" offset="100%" stop-color="#1769AA"/>
+          <animate attributeName="x1" values="-100%;100%;-100%" dur="4.2s" repeatCount="indefinite"/>
+          <animate attributeName="x2" values="0%;200%;0%" dur="4.2s" repeatCount="indefinite"/>
+        </linearGradient></defs>
+        <g fill="none" stroke="url(#headerFlowerShimmer)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M60 58 C43 43 43 24 60 8 C77 24 77 43 60 58Z"/>
+          <path d="M55 58 C34 51 22 35 27 20 C43 26 54 40 55 58Z"/>
+          <path d="M65 58 C86 51 98 35 93 20 C77 26 66 40 65 58Z"/>
+          <path d="M49 59 C30 60 16 52 10 40 C28 38 43 45 49 59Z"/>
+          <path d="M71 59 C90 60 104 52 110 40 C92 38 77 45 71 59Z"/>
+          <path d="M34 64 Q60 69 86 64"/>
+        </g>
+      </svg>
+      <div class="brand">6THSENSE-VARDAAN</div>
+    </div>
+    <div class="stockline">
+      <div class="symbol" id="stockSymbol">—</div>
+      <button class="signal-pill" id="signalPill" type="button">BUY SIGNAL</button>
+    </div>
+    <div class="price-row">
+      <div class="price-cell">
+        <div class="price-label">ENTRY PRICE</div>
+        <div class="price-value" id="entryPrice">—</div>
+      </div>
+      <div class="price-cell">
+        <div class="price-label">TARGET PRICE</div>
+        <div class="price-value" id="targetPrice">—</div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+const cards = __CARDS__;
+let cardIndex = 0;
+const cardEl = document.getElementById("signalCard");
+const symbolEl = document.getElementById("stockSymbol");
+const pillEl = document.getElementById("signalPill");
+const entryEl = document.getElementById("entryPrice");
+const targetEl = document.getElementById("targetPrice");
+const flowerStops = ["flowerStop1","flowerStop2","flowerStop3","flowerStop4"].map(id => document.getElementById(id));
+function mixWithWhite(hex, amount) {
+  const raw = hex.replace("#","");
+  const rgb = [0,2,4].map(i => parseInt(raw.slice(i,i+2),16));
+  return "#" + rgb.map(v => Math.round(v + (255-v)*amount).toString(16).padStart(2,"0")).join("");
+}
+function formatPrice(value) {
+  return "₹" + Number(value).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+function renderCard() {
+  const item = cards[cardIndex];
+  const base = item.base;
+  cardEl.style.setProperty("--base",base);
+  cardEl.style.setProperty("--light",mixWithWhite(base,.35));
+  cardEl.style.setProperty("--lighter",mixWithWhite(base,.45));
+  cardEl.style.setProperty("--soft",mixWithWhite(base,.25));
+  flowerStops.forEach(stop => stop.setAttribute("stop-color",base));
+  symbolEl.textContent = item.symbol;
+  pillEl.textContent = item.side === "BUY" ? "BUY SIGNAL" : "SELL SIGNAL";
+  entryEl.textContent = formatPrice(item.entry);
+  targetEl.textContent = formatPrice(item.target);
+}
+renderCard();
+pillEl.addEventListener("click", () => {
+  if (cards.length < 2) return;
+  cardEl.classList.add("turn");
+  window.setTimeout(() => {
+    cardIndex = (cardIndex + 1) % cards.length;
+    renderCard();
+    cardEl.classList.remove("turn");
+  },180);
+});
+</script>
+</body>
+</html>
+"""
+    component_html = component_html.replace("__CARDS__", cards_json)
+    components.html(component_html, height=96, scrolling=False)
+
+
+def build_compact_header_signal_cards(workbook_bytes):
+    """Create Buy-first then Sell cards using the same session Open for entry."""
+    buy_symbols, sell_symbols = get_header_font_signal_symbols(workbook_bytes)
+    ordered_symbols = list(dict.fromkeys(buy_symbols + sell_symbols))
+    if not ordered_symbols:
+        return []
+
+    quotes = get_autogreen_live_prices(tuple(ordered_symbols))
+    cards = []
+    for side, symbols in (("BUY", buy_symbols), ("SELL", sell_symbols)):
+        for symbol in symbols:
+            quote = quotes.get(symbol, {}) if isinstance(quotes, dict) else {}
+            open_price = _autogreen_number(quote.get("open"))
+            if open_price is None or open_price <= 0:
+                continue
+            target_price = open_price * (1.005 if side == "BUY" else 0.995)
+            first_letter = symbol[:1].upper()
+            base_color = _HEADER_SIGNAL_ALPHABET_COLORS.get(first_letter, "#485765")
+            cards.append({
+                "symbol": symbol,
+                "side": side,
+                "entry": round(open_price, 2),
+                "target": round(target_price, 2),
+                "base": base_color,
+            })
+    return cards
+
+
+_HEADER_SIGNAL_ALPHABET_COLORS = {
+    "A": "#E63946", "B": "#1769AA", "C": "#7B2CBF", "D": "#168B45",
+    "E": "#F28C18", "F": "#D633A6", "G": "#526B16", "H": "#00A6C7",
+    "I": "#343A9B", "J": "#F05A28", "K": "#A2B51C", "L": "#087F8C",
+    "M": "#8B4513", "N": "#C2185B", "O": "#6B8E23", "P": "#49306B",
+    "Q": "#C49A00", "R": "#8B0000", "S": "#4F7942", "T": "#005F73",
+    "U": "#5967D8", "V": "#A0522D", "W": "#365A7A", "X": "#9C27B0",
+    "Y": "#B8860B", "Z": "#36454F",
+}
+
+
+
 def get_autogreen_sum_o2l_ranks(workbook_bytes):
     """Rank all Master stocks by Sum O2L.10; lowest value receives rank 1."""
     workbook = load_workbook(io.BytesIO(workbook_bytes), data_only=True, read_only=True)
@@ -5793,26 +6030,25 @@ hr {
 
 with st.sidebar:
 
-    st.markdown(
-        """
-        <div style="
-            padding: 0.55rem 0 0.9rem;
-            border: 0 !important;
-            background: transparent !important;
-            box-shadow: none !important;
-            margin-bottom: 0.9rem;
-        ">
-            <div style="color:#71849a;font-size:0.68rem;font-weight:800;
-                        letter-spacing:0.18em;">6THSENSE</div>
-            <div style="color:#173e68;font-size:1.35rem;font-weight:850;
-                        letter-spacing:-0.04em;line-height:1.25;">VARDAAN</div>
-            <div style="color:#71849a;font-size:0.76rem;margin-top:0.2rem;">
-                Your market workspace
+    header_brand_col, header_signal_col = st.columns([1.0, 1.25], gap="small")
+    with header_brand_col:
+        st.markdown(
+            """
+            <div style="padding:0.10rem 0 0.15rem;margin:0;line-height:1;">
+              <div style="color:#71849a;font-size:0.68rem;font-weight:800;letter-spacing:0.18em;line-height:0.98;margin:0;">6THSENSE</div>
+              <div style="color:#173e68;font-size:1.35rem;font-weight:850;letter-spacing:-0.04em;line-height:0.98;margin:0;">VARDAAN</div>
+              <div style="color:#71849a;font-size:0.76rem;line-height:1;margin:0;">Your market workspace</div>
             </div>
-        </div>
-        """,
-        unsafe_allow_html=True
-    )
+            """.replace("VARDAAN", "VARDAAN"),
+            unsafe_allow_html=True
+        )
+    with header_signal_col:
+        try:
+            header_master_bytes = get_cached_header_master_bytes()
+            header_signal_cards = build_compact_header_signal_cards(header_master_bytes)
+            render_compact_header_signal_deck(header_signal_cards)
+        except Exception:
+            pass
 
     st.markdown(
         f"""
