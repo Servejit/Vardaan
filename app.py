@@ -2038,11 +2038,16 @@ html,body { margin:0; padding:0; overflow:hidden; background:transparent; font-f
 .brand { font-size:6px; line-height:1; font-weight:900; letter-spacing:.35px; white-space:nowrap; overflow:hidden; text-overflow:clip; }
 .stockline { display:flex; align-items:center; justify-content:space-between; gap:4px; margin-top:1px; position:relative; z-index:1; min-width:0; }
 .symbol { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:9px; line-height:1.05; font-weight:950; letter-spacing:.1px; color:#243247; }
+.signal-stack { display:flex; flex-direction:column; align-items:flex-end; justify-content:center; gap:1px; flex:0 0 auto; }
 .signal-pill {
   flex:0 0 auto; border:1px solid var(--base); border-radius:999px;
   padding:2px 4px; font-size:6px; line-height:1; font-weight:950;
   letter-spacing:.25px; color:#263342; background:rgba(255,255,255,.58);
   white-space:nowrap; cursor:pointer; font-family:inherit;
+}
+.next-session-note {
+  font-size:5px; line-height:1; font-weight:950; letter-spacing:.2px;
+  color:var(--base); white-space:nowrap; text-transform:uppercase;
 }
 .price-row { display:flex; justify-content:space-between; gap:3px; margin-top:2px; position:relative; z-index:1; }
 .price-cell { min-width:0; width:50%; }
@@ -2077,7 +2082,10 @@ html,body { margin:0; padding:0; overflow:hidden; background:transparent; font-f
     </div>
     <div class="stockline">
       <div class="symbol" id="stockSymbol">—</div>
-      <button class="signal-pill" id="signalPill" type="button">BUY SIGNAL</button>
+      <div class="signal-stack">
+        <button class="signal-pill" id="signalPill" type="button">BUY SIGNAL</button>
+        <div class="next-session-note" id="nextSessionNote" style="display:none;">Next Session</div>
+      </div>
     </div>
     <div class="price-row">
       <div class="price-cell">
@@ -2117,7 +2125,9 @@ function renderCard() {
   cardEl.style.setProperty("--soft",mixWithWhite(base,.25));
   flowerStops.forEach(stop => stop.setAttribute("stop-color",base));
   symbolEl.textContent = item.symbol;
-  pillEl.textContent = (item.side === "BUY" ? "BUY SIGNAL" : "SELL SIGNAL") + (item.next_session ? " · NEXT SESSION" : "");
+  pillEl.textContent = item.side === "BUY" ? "BUY SIGNAL" : "SELL SIGNAL";
+  const nextSessionEl = document.getElementById("nextSessionNote");
+  nextSessionEl.style.display = item.next_session ? "block" : "none";
   entryEl.textContent = "Open Price";
   targetEl.textContent = item.achieved ? "Target Hit" : (item.side === "BUY" ? "Open +0.50%" : "Open -0.50%");
 }
