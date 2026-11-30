@@ -7028,74 +7028,95 @@ elif page == "Master Excel":
                         "Invalid cell address."
                     )
 
-                # Apply a font colour to every used cell in a selected column.
+                # Change font colour only for matching values in the selected sheet and column.
                 st.divider()
-                st.markdown("**Change Column Font Colour**")
+                st.markdown("**Change Matching Cell Font Colour**")
                 st.caption(
-                    "Choose a column and apply Green, Red or White font colour "
-                    "to all used rows in that column. Existing bold, size and "
-                    "other cell formatting are preserved."
+                    f"Only cells matching the entered value in the selected sheet ({sheet}) "
+                    "and column will change. All matching cells are updated; other sheets "
+                    "and cells remain unchanged."
                 )
-                font_col1, font_col2 = st.columns(2)
-                with font_col1:
-                    font_column_letter = st.text_input(
+                match_col1, match_col2 = st.columns(2)
+                with match_col1:
+                    match_column_letter = st.text_input(
                         "Column Letter",
                         value="A",
-                        key="master_font_column_letter",
+                        key="master_match_font_column_letter",
                     ).strip().upper()
-                with font_col2:
-                    font_colour_name = st.selectbox(
+                    match_cell_value = st.text_input(
+                        "Cell Value to Find",
+                        value="",
+                        key="master_match_font_cell_value",
+                        placeholder="e.g. VEDL",
+                    ).strip()
+                with match_col2:
+                    match_font_colour_name = st.selectbox(
                         "Font Colour",
                         ["Green", "Red", "White"],
-                        key="master_font_colour_name",
+                        key="master_match_font_colour_name",
                     )
 
-                font_colour_hex = {
+                match_font_colour_hex = {
                     "Green": "FF008000",
                     "Red": "FFFF0000",
                     "White": "FFFFFFFF",
-                }[font_colour_name]
+                }[match_font_colour_name]
 
                 if st.button(
-                    "Apply Column Font Colour",
+                    "Apply Font Colour to Matching Cells",
                     use_container_width=True,
-                    key="apply_master_column_font_colour",
+                    key="apply_master_matching_cell_font_colour",
                 ):
-                    if not re.fullmatch(r"[A-Z]{1,3}", font_column_letter):
+                    if not re.fullmatch(r"[A-Z]{1,3}", match_column_letter):
                         st.error("Enter a valid Excel column letter, such as A or U.")
+                    elif not match_cell_value:
+                        st.error("Enter the cell value to find, such as VEDL.")
                     else:
                         try:
                             from openpyxl.utils.cell import column_index_from_string
-                            column_index = column_index_from_string(font_column_letter)
-                            if column_index > ws.max_column:
+                            match_column_index = column_index_from_string(match_column_letter)
+                            if match_column_index > ws.max_column:
                                 st.warning(
-                                    f"Column {font_column_letter} has no used cells "
-                                    "in the selected sheet."
+                                    f"Column {match_column_letter} has no matching cells "
+                                    f"in the selected sheet ({sheet})."
                                 )
                             else:
-                                changed_cells = 0
+                                changed_cells = []
                                 for row_number in range(1, ws.max_row + 1):
                                     target_cell = ws.cell(
                                         row=row_number,
-                                        column=column_index,
+                                        column=match_column_index,
                                     )
-                                    updated_font = copy.copy(target_cell.font)
-                                    updated_font.color = font_colour_hex
-                                    target_cell.font = updated_font
-                                    changed_cells += 1
+                                    cell_value = target_cell.value
+                                    if (
+                                        cell_value is not None
+                                        and str(cell_value).strip().casefold()
+                                        == match_cell_value.casefold()
+                                    ):
+                                        updated_font = copy.copy(target_cell.font)
+                                        updated_font.color = match_font_colour_hex
+                                        target_cell.font = updated_font
+                                        changed_cells.append(target_cell.coordinate)
 
-                                output = io.BytesIO()
-                                wb.save(output)
-                                save_master(output.getvalue())
-                                st.success(
-                                    f"{font_colour_name} font colour applied to "
-                                    f"column {font_column_letter} "
-                                    f"({changed_cells} rows)."
-                                )
-                                st.rerun()
+                                if not changed_cells:
+                                    st.warning(
+                                        f"No exact match for '{match_cell_value}' was found "
+                                        f"in column {match_column_letter} of sheet '{sheet}'. "
+                                        "No changes were saved."
+                                    )
+                                else:
+                                    output = io.BytesIO()
+                                    wb.save(output)
+                                    save_master(output.getvalue())
+                                    st.success(
+                                        f"{match_font_colour_name} font colour applied to "
+                                        f"{len(changed_cells)} matching cell(s) in "
+                                        f"'{sheet}' column {match_column_letter}."
+                                    )
+                                    st.rerun()
                         except Exception as colour_error:
                             st.error(
-                                f"Could not update column font colour: {colour_error}"
+                                f"Could not update matching cell font colour: {colour_error}"
                             )
 
             except Exception as e:
