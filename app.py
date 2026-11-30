@@ -3419,8 +3419,7 @@ def render_trstar_dashboard():
             scrolling=False,
         )
 
-@st.cache_data(ttl=300, max_entries=2, show_spinner=False)
-@st.cache_data(ttl=300, max_entries=2, show_spinner=False)
+@st.cache_data(ttl=60, max_entries=2, show_spinner=False)
 def get_trstar_dated_o2l_values(workbook_bytes, symbols):
     """Read the three newest date-labelled O2L columns from Master Excel, newest first."""
     wanted_symbols = {
@@ -3436,9 +3435,16 @@ def get_trstar_dated_o2l_values(workbook_bytes, symbols):
         workbook = load_workbook(
             io.BytesIO(workbook_bytes), data_only=True, read_only=True
         )
+        # TR.Star dated O2L history is sourced from the live AutoGreen data sheet.
+        # Prefer it over Summary so an old/stale summary header cannot pin the date.
         sheets = sorted(
             workbook.worksheets,
-            key=lambda ws: (ws.title.casefold() != "summary", ws.title.casefold()),
+            key=lambda ws: (
+                ws.title.casefold() not in {"autogreen", "auto green"},
+                ws.title.casefold() != "master",
+                ws.title.casefold() != "summary",
+                ws.title.casefold(),
+            ),
         )
 
         def clean_text(value):
