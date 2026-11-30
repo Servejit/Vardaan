@@ -3218,9 +3218,10 @@ def render_trstar_dashboard():
             "16> C-B / Avg.4", "—"
         ).lstrip("+")
     all_stock_value_columns = ["16< D-B / Avg.4 (c)", "16> C-B / Avg.4 (c)"]
-    table = pd.DataFrame(
-        rows, columns=list(table.columns) + all_stock_value_columns + dated_o2l_columns
-    )
+    # The dated O2L columns are already present in table from the stock rows.
+    # Append only the two c-value fields here to avoid duplicating U:W.
+    all_stock_columns = list(dict.fromkeys(list(table.columns) + all_stock_value_columns))
+    table = pd.DataFrame(rows).reindex(columns=all_stock_columns)
 
     styled_table = (
         table.style
@@ -3422,7 +3423,7 @@ def render_trstar_dashboard():
 
 @st.cache_data(ttl=60, max_entries=2, show_spinner=False)
 def get_trstar_dated_o2l_values(workbook_bytes, symbols):
-    """Read the three newest date-labelled O2L columns from Master Excel, newest first."""
+    """Read TR.Star dated O2L values directly from Master Excel columns U, V and W."""
     wanted_symbols = {
         normalize_stock_symbol(symbol)
         for symbol in symbols
@@ -3436,154 +3437,47 @@ def get_trstar_dated_o2l_values(workbook_bytes, symbols):
         workbook = load_workbook(
             io.BytesIO(workbook_bytes), data_only=True, read_only=True
         )
-        # TR.Star dated O2L history is sourced from the live AutoGreen data sheet.
-        # Prefer it over Summary so an old/stale summary header cannot pin the date.
-        sheets = sorted(
-            workbook.worksheets,
-            key=lambda ws: (
-                ws.title.casefold() not in {"autogreen", "auto green"},
-                ws.title.casefold() != "master",
-                ws.title.casefold() != "summary",
-                ws.title.casefold(),
-            ),
+
+        # The Master workbook stores dated O2L history in U:W.
+        # Prefer AutoGreen; the uploaded workbook also contains duplicate/alternate
+        # AutoGreen and AutoBlue sheets with the same U:W layout.
+        preferred_names = ("autogreen", "autogreen (2)", "auto green", "autoblue")
+        sheets_by_name = {sheet.title.casefold(): sheet for sheet in workbook.worksheets}
+        selected_sheet = next(
+            (sheets_by_name[name] for name in preferred_names if name in sheets_by_name),
+            None,
         )
-
-        def clean_text(value):
-            return " ".join(str(value or "").strip().split())
-
-        def date_from_heading(value):
-            if isinstance(value, datetime):
-                return value.date()
-            text_value = clean_text(value)
-            # Excel headers commonly look like "27 Nov O2L", "O2L 27-Nov",
-            # or simply contain the date in a separate heading row.
-            match = re.search(
-                r"(?<!\d)(\d{1,2})[\s./-]+([A-Za-z]{3,9})(?:[\s,/-]+(\d{2,4}))?(?!\d)",
-                text_value,
-            )
-            if not match:
-                return None
-            day = int(match.group(1))
-            month_text = match.group(2)[:3].title()
-            year_text = match.group(3)
-            try:
-                month = datetime.strptime(month_text, "%b").month
-                year = int(year_text) if year_text else datetime.now().year
-                if year < 100:
-                    year += 2000
-                return datetime(year, month, day).date()
-            except (ValueError, TypeError):
-                return None
-
-        selected_sheet = None
-        selected_header_row = None
-        selected_symbol_col = 0
-        dated_columns = []
-
-        for sheet in sheets:
-            scan = list(sheet.iter_rows(
-                min_row=1, max_row=min(sheet.max_row or 1, 30), values_only=True
-            ))
-            # First handle conventional one-row headers such as "27 Nov O2L".
-            for row_index, row in enumerate(scan):
-                texts = [clean_text(value) for value in row]
-                symbol_column = next(
-                    (idx for idx, value in enumerate(texts)
-                     if value.casefold() in {
-                         "symbol", "nse symbol", "ticker", "stock", "stock name"
-                     }),
-                    None,
-                )
-                if symbol_column is None:
-                    continue
-                found = []
-                for col_index, heading in enumerate(texts):
-                    if "o2l" not in heading.casefold():
-                        continue
-                    date_value = date_from_heading(heading)
-                    if date_value:
-                        found.append((date_value, col_index, heading))
-                if found:
-                    selected_sheet = sheet
-                    selected_header_row = row_index + 1
-                    selected_symbol_col = symbol_column
-                    dated_columns = found
-                    break
-            if selected_sheet is not None:
-                break
-
-            # Handle two-row headers: a date (e.g. 27 Nov) above the O2L label.
-            for row_index in range(len(scan) - 1):
-                date_row = scan[row_index]
-                metric_row = scan[row_index + 1]
-                date_texts = [clean_text(value) for value in date_row]
-                metric_texts = [clean_text(value) for value in metric_row]
-                symbol_column = next(
-                    (idx for idx, value in enumerate(date_texts)
-                     if value.casefold() in {
-                         "symbol", "nse symbol", "ticker", "stock", "stock name"
-                     }),
-                    next(
-                        (idx for idx, value in enumerate(metric_texts)
-                         if value.casefold() in {
-                             "symbol", "nse symbol", "ticker", "stock", "stock name"
-                         }),
-                        None,
-                    ),
-                )
-                if symbol_column is None:
-                    continue
-                found = []
-                for col_index, metric in enumerate(metric_texts):
-                    if "o2l" not in metric.casefold():
-                        continue
-                    date_value = date_from_heading(
-                        date_row[col_index] if col_index < len(date_row) else None
-                    )
-                    if date_value:
-                        label = f"{date_texts[col_index]} O2L"
-                        found.append((date_value, col_index, label))
-                if found:
-                    selected_sheet = sheet
-                    selected_header_row = row_index + 2
-                    selected_symbol_col = symbol_column
-                    dated_columns = found
-                    break
-            if selected_sheet is not None:
-                break
-
-        if selected_sheet is None or not dated_columns:
+        if selected_sheet is None:
             return [], {}
 
-        # Explicit calendar ordering (not worksheet left/right position):
-        # newest date first, so 27 Nov precedes 26 Nov, then 25 Nov, etc.
-        dated_columns.sort(key=lambda item: item[0], reverse=True)
-        dated_columns = dated_columns[:3]
-        column_names = []
-        for date_value, _, original_heading in dated_columns:
-            label = f"{date_value.day:02d} {date_value.strftime('%b')} O2L"
-            if label in column_names:
-                label = f"{label} ({original_heading})"
-            column_names.append(label)
+        source_columns = (21, 22, 23)  # U, V, W
+        headers = [
+            str(selected_sheet.cell(1, column).value or "").strip()
+            for column in source_columns
+        ]
+        if not all("o2l" in header.casefold() for header in headers):
+            return [], {}
 
+        # Keep the workbook's exact date-labelled headings and their U, V, W order.
+        column_names = headers
         values_by_symbol = {}
-        for row in selected_sheet.iter_rows(
-            min_row=selected_header_row + 1, values_only=True
-        ):
-            if not row or selected_symbol_col >= len(row):
+        for row in selected_sheet.iter_rows(min_row=2, values_only=True):
+            if not row:
                 continue
-            symbol = normalize_stock_symbol(row[selected_symbol_col])
-            if symbol not in wanted_symbols:
+            symbol = normalize_stock_symbol(row[0] if len(row) > 0 else None)
+            if not symbol or symbol not in wanted_symbols:
                 continue
+
             record = {}
-            for label, (_, col_index, _) in zip(column_names, dated_columns):
-                value = row[col_index] if col_index < len(row) else None
+            for label, column in zip(column_names, source_columns):
+                value = row[column - 1] if len(row) >= column else None
                 if value is None or str(value).strip() == "":
                     record[label] = "—"
                     continue
                 try:
                     numeric = float(
-                        str(value).replace(",", "").replace("%", "").replace("−", "-").strip()
+                        str(value).replace(",", "").replace("%", "")
+                        .replace("−", "-").strip()
                     )
                     record[label] = f"{numeric:+.2f}"
                 except (TypeError, ValueError):
