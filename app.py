@@ -7052,7 +7052,7 @@ elif page == "Master Excel":
                 with match_col2:
                     match_font_colour_name = st.selectbox(
                         "Font Colour",
-                        ["Green", "Red", "White"],
+                        ["Green", "Red", "White", "Black"],
                         key="master_match_font_colour_name",
                     )
 
@@ -7060,6 +7060,7 @@ elif page == "Master Excel":
                     "Green": "FF008000",
                     "Red": "FFFF0000",
                     "White": "FFFFFFFF",
+                    "Black": "FF000000",
                 }[match_font_colour_name]
 
                 if st.button(
