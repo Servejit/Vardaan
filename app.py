@@ -6580,14 +6580,24 @@ with st.sidebar:
             """.replace("VARDAAN", "VARDAAN"),
             unsafe_allow_html=True
         )
+    # Match Signal: show Stock of the Day cards only when marked stocks exist.
+    try:
+        _stock_day_nav_bytes = get_cached_header_master_bytes()
+        stock_day_nav_buy_symbols, stock_day_nav_sell_symbols = (
+            get_stock_day_font_signal_symbols(_stock_day_nav_bytes)
+        )
+    except Exception:
+        stock_day_nav_buy_symbols, stock_day_nav_sell_symbols = [], []
+    stock_day_nav_visible = bool(stock_day_nav_buy_symbols or stock_day_nav_sell_symbols)
+
     with header_signal_col:
-        # Keep Stock of the Day compact Buy/Sell cards visible on every dashboard.
-        try:
-            header_master_bytes = get_cached_header_master_bytes()
-            header_signal_cards = build_compact_header_signal_cards(header_master_bytes)
-            render_compact_header_signal_deck(header_signal_cards)
-        except Exception:
-            pass
+        if stock_day_nav_visible:
+            try:
+                header_master_bytes = get_cached_header_master_bytes()
+                header_signal_cards = build_compact_header_signal_cards(header_master_bytes)
+                render_compact_header_signal_deck(header_signal_cards)
+            except Exception:
+                pass
 
     st.markdown(
         f"""
@@ -6633,16 +6643,12 @@ with st.sidebar:
             "main_dashboard_default_index_v2", "Index Toppers"
         )
 
-    try:
-        _stock_day_nav_bytes = get_cached_header_master_bytes()
-        stock_day_nav_buy_symbols, stock_day_nav_sell_symbols = (
-            get_stock_day_font_signal_symbols(_stock_day_nav_bytes)
-        )
-    except Exception:
-        stock_day_nav_buy_symbols, stock_day_nav_sell_symbols = [], []
-    # Keep Stock of the Day reachable even when Master Excel colour parsing
-    # temporarily returns no symbols; the dashboard itself reports the reason.
-    dashboard_options = ["Index Toppers", "TR.Star", "Stock of the Day", "Master Excel"]
+    # Match Signal: Stock of the Day is a navigation option only when
+    # at least one green-font Buy or red-font Sell stock is marked in AutoGreen.
+    dashboard_options = ["Index Toppers", "TR.Star"]
+    if stock_day_nav_visible:
+        dashboard_options.append("Stock of the Day")
+    dashboard_options.append("Master Excel")
     allowed_dashboards = set(dashboard_options)
     for nav_key in ("main_dashboard_default_index_v2", "sidebar_dashboard_nav_v1", "bottom_dashboard_nav_v1"):
         if st.session_state.get(nav_key) not in allowed_dashboards:
