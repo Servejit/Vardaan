@@ -2952,6 +2952,16 @@ def render_trstar_dashboard():
                 "16> C-B / Avg.4 (c)": st.column_config.Column(width="small"),
             },
         )
+        # Download the same complete Target Stocks table shown above.
+        target_csv = target_table.to_csv(index=False).encode("utf-8-sig")
+        st.download_button(
+            label="⬇ Download Target Stock List (CSV)",
+            data=target_csv,
+            file_name="TR_Star_Target_Stock_List.csv",
+            mime="text/csv",
+            key="trstar_target_stock_list_download",
+            use_container_width=True,
+        )
     else:
         st.info("No stocks currently meet all six TR conditions.")
 
