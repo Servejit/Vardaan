@@ -3951,6 +3951,21 @@ def render_index_toppers_dashboard():
         border:1px solid var(--trstar-base) !important;
         position:relative;
     }
+    /* Index Toppers signal card: make the stock's A-Z colour visible throughout the card. */
+    .index-topper-card[style*="--trstar-base"] .index-topper-symbol,
+    .index-topper-card[style*="--trstar-base"] .index-topper-metric-value,
+    .index-topper-card[style*="--trstar-base"] .index-topper-target {
+        color:var(--trstar-base) !important;
+    }
+    .index-topper-card[style*="--trstar-base"] .index-topper-metric-label {
+        color:var(--trstar-base) !important;
+        opacity:0.88;
+    }
+    .index-topper-card[style*="--trstar-base"] .index-topper-pill {
+        color:var(--trstar-ink,#365B3B) !important;
+        background:linear-gradient(110deg,var(--trstar-light),var(--trstar-lighter)) !important;
+        border-color:var(--trstar-base) !important;
+    }
     .index-topper-card[style*="--trstar-base"]::after {
         content:"";
         position:absolute;
