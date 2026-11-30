@@ -2886,6 +2886,15 @@ def render_trstar_dashboard():
             "O2L%": o2l_pct,
         })
 
+    # Attach the latest three dated O2L fields from Master Excel to every TR stock row.
+    dated_o2l_columns, dated_o2l_values = get_trstar_dated_o2l_values(
+        master_bytes, [row["Stock"] for row in rows]
+    )
+    for stock_row in rows:
+        stock_row.update(
+            dated_o2l_values.get(normalize_stock_symbol(stock_row["Stock"]), {})
+        )
+
     table = pd.DataFrame(rows, columns=["Stock", "Open", "High", "Low", "% Chg", "Price", "H2L%", "L2H%", "TR.t", "TR.y", "TR.py", "TR7", "TR20", "High Limit", "Low Limit", "O2H%", "O2L%"])
 
     # Show only stocks that pass all six TR conditions in a separate target table.
@@ -2917,7 +2926,7 @@ def render_trstar_dashboard():
         target_table_columns = list(table.columns) + [
             "16< D-B / Avg.4 (c)",
             "16> C-B / Avg.4 (c)",
-        ]
+        ] + dated_o2l_columns
         target_table = pd.DataFrame(target_rows).reindex(columns=target_table_columns)
         target_styled_table = (
             target_table.style
@@ -3208,7 +3217,9 @@ def render_trstar_dashboard():
             "16> C-B / Avg.4", "—"
         ).lstrip("+")
     all_stock_value_columns = ["16< D-B / Avg.4 (c)", "16> C-B / Avg.4 (c)"]
-    table = pd.DataFrame(rows, columns=list(table.columns) + all_stock_value_columns)
+    table = pd.DataFrame(
+        rows, columns=list(table.columns) + all_stock_value_columns + dated_o2l_columns
+    )
 
     styled_table = (
         table.style
@@ -3407,6 +3418,120 @@ def render_trstar_dashboard():
             height=520,
             scrolling=False,
         )
+
+@st.cache_data(ttl=300, max_entries=2, show_spinner=False)
+def get_trstar_dated_o2l_values(workbook_bytes, symbols):
+    """Return the latest three dated O2L columns from the Master Excel table."""
+    wanted_symbols = {
+        normalize_stock_symbol(symbol)
+        for symbol in symbols
+        if normalize_stock_symbol(symbol)
+    }
+    if not workbook_bytes or not wanted_symbols:
+        return [], {}
+
+    workbook = None
+    try:
+        workbook = load_workbook(
+            io.BytesIO(workbook_bytes), data_only=True, read_only=True
+        )
+        sheets = sorted(
+            workbook.worksheets,
+            key=lambda ws: (ws.title.casefold() != "summary", ws.title.casefold()),
+        )
+
+        def header_text(value):
+            if value is None:
+                return ""
+            if isinstance(value, (datetime,)):
+                return value.strftime("%d-%b-%Y")
+            return " ".join(str(value).strip().split())
+
+        selected = None
+        header_row_number = None
+        symbol_col = 0
+        o2l_columns = []
+
+        for sheet in sheets:
+            scan_rows = list(sheet.iter_rows(
+                min_row=1, max_row=min(sheet.max_row or 1, 30), values_only=True
+            ))
+            for row_index, row in enumerate(scan_rows):
+                headers = [header_text(value) for value in row]
+                found_symbol = next(
+                    (i for i, value in enumerate(headers)
+                     if value.casefold() in {"symbol", "nse symbol", "ticker", "stock", "stock name"}),
+                    0,
+                )
+                candidates = [
+                    (i, heading) for i, heading in enumerate(headers)
+                    if "o2l" in heading.casefold()
+                ]
+
+                # Some Master sheets use a date row above a separate O2L label row.
+                if not candidates and row_index + 1 < len(scan_rows):
+                    next_headers = [header_text(value) for value in scan_rows[row_index + 1]]
+                    candidates = []
+                    for i, metric_heading in enumerate(next_headers):
+                        if "o2l" not in metric_heading.casefold():
+                            continue
+                        date_heading = headers[i] if i < len(headers) else ""
+                        combined = "O2L · " + (date_heading or metric_heading)
+                        candidates.append((i, combined))
+                    if candidates:
+                        header_row_number = row_index + 2
+                else:
+                    header_row_number = row_index + 1 if candidates else None
+
+                if candidates:
+                    selected = sheet
+                    symbol_col = found_symbol
+                    o2l_columns = candidates
+                    break
+            if selected is not None:
+                break
+
+        if selected is None or not o2l_columns or header_row_number is None:
+            return [], {}
+
+        # Keep the three rightmost dated O2L fields from the workbook.
+        o2l_columns = o2l_columns[-3:]
+        column_names = []
+        for position, (column_index, heading) in enumerate(o2l_columns, start=1):
+            label = heading if "o2l" in heading.casefold() else f"O2L · {heading}"
+            label = label or f"O2L {position}"
+            # Ensure column names remain unique when Excel repeats a heading.
+            if label in column_names:
+                label = f"{label} ({position})"
+            column_names.append(label)
+
+        values_by_symbol = {}
+        for row in selected.iter_rows(min_row=header_row_number + 1, values_only=True):
+            if not row or symbol_col >= len(row):
+                continue
+            symbol = normalize_stock_symbol(row[symbol_col])
+            if symbol not in wanted_symbols:
+                continue
+            record = {}
+            for label, (column_index, _) in zip(column_names, o2l_columns):
+                value = row[column_index] if column_index < len(row) else None
+                if value is None or str(value).strip() == "":
+                    record[label] = "—"
+                    continue
+                try:
+                    numeric = float(str(value).replace(",", "").replace("%", "").replace("−", "-").strip())
+                    record[label] = f"{numeric:+.2f}"
+                except (TypeError, ValueError):
+                    record[label] = str(value).strip()
+            values_by_symbol[symbol] = record
+
+        return column_names, values_by_symbol
+    except Exception:
+        return [], {}
+    finally:
+        if workbook is not None:
+            workbook.close()
+
 
 def get_index_toppers_master_values(symbols):
     """Read the two Index Toppers metrics from the same Master sheet and symbol column used by the Master dashboard."""
