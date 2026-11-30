@@ -2599,6 +2599,41 @@ def get_trstar_live_prices(symbols):
     return results
 
 
+@st.cache_data(ttl=20, max_entries=1, show_spinner=False)
+def get_stock_day_open_price_fallback(symbols):
+    """Read latest daily candle Open independently of High/Low validation."""
+    import yfinance as yf
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+
+    def fetch_open(symbol):
+        try:
+            history = yf.Ticker(f"{symbol}.NS").history(
+                period="10d", interval="1d", auto_adjust=False,
+                actions=False, prepost=False, timeout=20
+            )
+            if history is None or history.empty or "Open" not in history.columns:
+                return symbol, None
+            for value in reversed(history["Open"].dropna().tolist()):
+                price = _autogreen_number(value)
+                if price is not None and price > 0:
+                    return symbol, price
+        except Exception:
+            pass
+        return symbol, None
+
+    results = {}
+    unique_symbols = list(dict.fromkeys(symbols))
+    if not unique_symbols:
+        return results
+    with ThreadPoolExecutor(max_workers=min(5, len(unique_symbols))) as pool:
+        futures = [pool.submit(fetch_open, symbol) for symbol in unique_symbols]
+        for future in as_completed(futures):
+            symbol, price = future.result()
+            results[symbol] = price
+    return results
+
+
+
 def render_trstar_dashboard():
 
     st.markdown(
@@ -3751,6 +3786,23 @@ def render_stock_of_the_day_dashboard():
     with st.spinner(f"Loading Open Prices for {len(symbols)} marked stocks..."):
         quotes = get_trstar_live_prices(symbols)
 
+    # Recover Open even when the quote routine rejects incomplete High/Low.
+    missing_open_symbols = []
+    for symbol in symbols:
+        quote = quotes.get(symbol, {})
+        try:
+            if float(quote.get("open")) > 0:
+                continue
+        except (TypeError, ValueError):
+            pass
+        missing_open_symbols.append(symbol)
+
+    if missing_open_symbols:
+        fallback_opens = get_stock_day_open_price_fallback(missing_open_symbols)
+        for symbol, fallback_open in fallback_opens.items():
+            if fallback_open is not None and fallback_open > 0:
+                quotes.setdefault(symbol, {})["open"] = fallback_open
+
     def build_cards(marked_symbols, signal_type):
         cards = []
         for symbol in marked_symbols:
@@ -3795,7 +3847,18 @@ def render_stock_of_the_day_dashboard():
     elif sell_cards:
         render_signal_group("Sell Signal", sell_cards)
     else:
-        st.warning("Marked stocks were found, but their Open Prices are not currently available.")
+        unavailable = [
+            symbol for symbol in symbols
+            if not (
+                isinstance(quotes.get(symbol, {}).get("open"), (int, float))
+                and quotes.get(symbol, {}).get("open") > 0
+            )
+        ]
+        st.warning(
+            "Marked stocks were found, but Open Prices could not be retrieved for: "
+            + ", ".join(unavailable)
+            + ". Please refresh after the next market data update."
+        )
 
 
 
