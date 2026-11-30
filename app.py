@@ -3420,8 +3420,9 @@ def render_trstar_dashboard():
         )
 
 @st.cache_data(ttl=300, max_entries=2, show_spinner=False)
+@st.cache_data(ttl=300, max_entries=2, show_spinner=False)
 def get_trstar_dated_o2l_values(workbook_bytes, symbols):
-    """Return the latest three dated O2L columns from the Master Excel table."""
+    """Read the three newest date-labelled O2L columns from Master Excel, newest first."""
     wanted_symbols = {
         normalize_stock_symbol(symbol)
         for symbol in symbols
@@ -3440,86 +3441,143 @@ def get_trstar_dated_o2l_values(workbook_bytes, symbols):
             key=lambda ws: (ws.title.casefold() != "summary", ws.title.casefold()),
         )
 
-        def header_text(value):
-            if value is None:
-                return ""
-            if isinstance(value, (datetime,)):
-                return value.strftime("%d-%b-%Y")
-            return " ".join(str(value).strip().split())
+        def clean_text(value):
+            return " ".join(str(value or "").strip().split())
 
-        selected = None
-        header_row_number = None
-        symbol_col = 0
-        o2l_columns = []
+        def date_from_heading(value):
+            if isinstance(value, datetime):
+                return value.date()
+            text_value = clean_text(value)
+            # Excel headers commonly look like "27 Nov O2L", "O2L 27-Nov",
+            # or simply contain the date in a separate heading row.
+            match = re.search(
+                r"(?<!\\d)(\\d{1,2})[\\s./-]+([A-Za-z]{3,9})(?:[\\s,/-]+(\\d{2,4}))?(?!\\d)",
+                text_value,
+            )
+            if not match:
+                return None
+            day = int(match.group(1))
+            month_text = match.group(2)[:3].title()
+            year_text = match.group(3)
+            try:
+                month = datetime.strptime(month_text, "%b").month
+                year = int(year_text) if year_text else datetime.now().year
+                if year < 100:
+                    year += 2000
+                return datetime(year, month, day).date()
+            except (ValueError, TypeError):
+                return None
+
+        selected_sheet = None
+        selected_header_row = None
+        selected_symbol_col = 0
+        dated_columns = []
 
         for sheet in sheets:
-            scan_rows = list(sheet.iter_rows(
+            scan = list(sheet.iter_rows(
                 min_row=1, max_row=min(sheet.max_row or 1, 30), values_only=True
             ))
-            for row_index, row in enumerate(scan_rows):
-                headers = [header_text(value) for value in row]
-                found_symbol = next(
-                    (i for i, value in enumerate(headers)
-                     if value.casefold() in {"symbol", "nse symbol", "ticker", "stock", "stock name"}),
-                    0,
+            # First handle conventional one-row headers such as "27 Nov O2L".
+            for row_index, row in enumerate(scan):
+                texts = [clean_text(value) for value in row]
+                symbol_column = next(
+                    (idx for idx, value in enumerate(texts)
+                     if value.casefold() in {
+                         "symbol", "nse symbol", "ticker", "stock", "stock name"
+                     }),
+                    None,
                 )
-                candidates = [
-                    (i, heading) for i, heading in enumerate(headers)
-                    if "o2l" in heading.casefold()
-                ]
-
-                # Some Master sheets use a date row above a separate O2L label row.
-                if not candidates and row_index + 1 < len(scan_rows):
-                    next_headers = [header_text(value) for value in scan_rows[row_index + 1]]
-                    candidates = []
-                    for i, metric_heading in enumerate(next_headers):
-                        if "o2l" not in metric_heading.casefold():
-                            continue
-                        date_heading = headers[i] if i < len(headers) else ""
-                        combined = "O2L · " + (date_heading or metric_heading)
-                        candidates.append((i, combined))
-                    if candidates:
-                        header_row_number = row_index + 2
-                else:
-                    header_row_number = row_index + 1 if candidates else None
-
-                if candidates:
-                    selected = sheet
-                    symbol_col = found_symbol
-                    o2l_columns = candidates
+                if symbol_column is None:
+                    continue
+                found = []
+                for col_index, heading in enumerate(texts):
+                    if "o2l" not in heading.casefold():
+                        continue
+                    date_value = date_from_heading(heading)
+                    if date_value:
+                        found.append((date_value, col_index, heading))
+                if found:
+                    selected_sheet = sheet
+                    selected_header_row = row_index + 1
+                    selected_symbol_col = symbol_column
+                    dated_columns = found
                     break
-            if selected is not None:
+            if selected_sheet is not None:
                 break
 
-        if selected is None or not o2l_columns or header_row_number is None:
+            # Handle two-row headers: a date (e.g. 27 Nov) above the O2L label.
+            for row_index in range(len(scan) - 1):
+                date_row = scan[row_index]
+                metric_row = scan[row_index + 1]
+                date_texts = [clean_text(value) for value in date_row]
+                metric_texts = [clean_text(value) for value in metric_row]
+                symbol_column = next(
+                    (idx for idx, value in enumerate(date_texts)
+                     if value.casefold() in {
+                         "symbol", "nse symbol", "ticker", "stock", "stock name"
+                     }),
+                    next(
+                        (idx for idx, value in enumerate(metric_texts)
+                         if value.casefold() in {
+                             "symbol", "nse symbol", "ticker", "stock", "stock name"
+                         }),
+                        None,
+                    ),
+                )
+                if symbol_column is None:
+                    continue
+                found = []
+                for col_index, metric in enumerate(metric_texts):
+                    if "o2l" not in metric.casefold():
+                        continue
+                    date_value = date_from_heading(
+                        date_row[col_index] if col_index < len(date_row) else None
+                    )
+                    if date_value:
+                        label = f"{date_texts[col_index]} O2L"
+                        found.append((date_value, col_index, label))
+                if found:
+                    selected_sheet = sheet
+                    selected_header_row = row_index + 2
+                    selected_symbol_col = symbol_column
+                    dated_columns = found
+                    break
+            if selected_sheet is not None:
+                break
+
+        if selected_sheet is None or not dated_columns:
             return [], {}
 
-        # Keep the three rightmost dated O2L fields from the workbook.
-        o2l_columns = o2l_columns[-3:]
+        # Explicit calendar ordering (not worksheet left/right position):
+        # newest date first, so 27 Nov precedes 26 Nov, then 25 Nov, etc.
+        dated_columns.sort(key=lambda item: item[0], reverse=True)
+        dated_columns = dated_columns[:3]
         column_names = []
-        for position, (column_index, heading) in enumerate(o2l_columns, start=1):
-            label = heading if "o2l" in heading.casefold() else f"O2L · {heading}"
-            label = label or f"O2L {position}"
-            # Ensure column names remain unique when Excel repeats a heading.
+        for date_value, _, original_heading in dated_columns:
+            label = f"{date_value.day:02d} {date_value.strftime('%b')} O2L"
             if label in column_names:
-                label = f"{label} ({position})"
+                label = f"{label} ({original_heading})"
             column_names.append(label)
 
         values_by_symbol = {}
-        for row in selected.iter_rows(min_row=header_row_number + 1, values_only=True):
-            if not row or symbol_col >= len(row):
+        for row in selected_sheet.iter_rows(
+            min_row=selected_header_row + 1, values_only=True
+        ):
+            if not row or selected_symbol_col >= len(row):
                 continue
-            symbol = normalize_stock_symbol(row[symbol_col])
+            symbol = normalize_stock_symbol(row[selected_symbol_col])
             if symbol not in wanted_symbols:
                 continue
             record = {}
-            for label, (column_index, _) in zip(column_names, o2l_columns):
-                value = row[column_index] if column_index < len(row) else None
+            for label, (_, col_index, _) in zip(column_names, dated_columns):
+                value = row[col_index] if col_index < len(row) else None
                 if value is None or str(value).strip() == "":
                     record[label] = "—"
                     continue
                 try:
-                    numeric = float(str(value).replace(",", "").replace("%", "").replace("−", "-").strip())
+                    numeric = float(
+                        str(value).replace(",", "").replace("%", "").replace("−", "-").strip()
+                    )
                     record[label] = f"{numeric:+.2f}"
                 except (TypeError, ValueError):
                     record[label] = str(value).strip()
