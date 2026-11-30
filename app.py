@@ -1,5 +1,6 @@
 import io
 import re
+import copy
 import json
 import time
 import base64
@@ -7026,6 +7027,76 @@ elif page == "Master Excel":
                     st.error(
                         "Invalid cell address."
                     )
+
+                # Apply a font colour to every used cell in a selected column.
+                st.divider()
+                st.markdown("**Change Column Font Colour**")
+                st.caption(
+                    "Choose a column and apply Green, Red or White font colour "
+                    "to all used rows in that column. Existing bold, size and "
+                    "other cell formatting are preserved."
+                )
+                font_col1, font_col2 = st.columns(2)
+                with font_col1:
+                    font_column_letter = st.text_input(
+                        "Column Letter",
+                        value="A",
+                        key="master_font_column_letter",
+                    ).strip().upper()
+                with font_col2:
+                    font_colour_name = st.selectbox(
+                        "Font Colour",
+                        ["Green", "Red", "White"],
+                        key="master_font_colour_name",
+                    )
+
+                font_colour_hex = {
+                    "Green": "FF008000",
+                    "Red": "FFFF0000",
+                    "White": "FFFFFFFF",
+                }[font_colour_name]
+
+                if st.button(
+                    "Apply Column Font Colour",
+                    use_container_width=True,
+                    key="apply_master_column_font_colour",
+                ):
+                    if not re.fullmatch(r"[A-Z]{1,3}", font_column_letter):
+                        st.error("Enter a valid Excel column letter, such as A or U.")
+                    else:
+                        try:
+                            from openpyxl.utils.cell import column_index_from_string
+                            column_index = column_index_from_string(font_column_letter)
+                            if column_index > ws.max_column:
+                                st.warning(
+                                    f"Column {font_column_letter} has no used cells "
+                                    "in the selected sheet."
+                                )
+                            else:
+                                changed_cells = 0
+                                for row_number in range(1, ws.max_row + 1):
+                                    target_cell = ws.cell(
+                                        row=row_number,
+                                        column=column_index,
+                                    )
+                                    updated_font = copy.copy(target_cell.font)
+                                    updated_font.color = font_colour_hex
+                                    target_cell.font = updated_font
+                                    changed_cells += 1
+
+                                output = io.BytesIO()
+                                wb.save(output)
+                                save_master(output.getvalue())
+                                st.success(
+                                    f"{font_colour_name} font colour applied to "
+                                    f"column {font_column_letter} "
+                                    f"({changed_cells} rows)."
+                                )
+                                st.rerun()
+                        except Exception as colour_error:
+                            st.error(
+                                f"Could not update column font colour: {colour_error}"
+                            )
 
             except Exception as e:
                 st.error(
