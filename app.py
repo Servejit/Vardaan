@@ -2895,7 +2895,8 @@ def render_trstar_dashboard():
             dated_o2l_values.get(normalize_stock_symbol(stock_row["Stock"]), {})
         )
 
-    table = pd.DataFrame(rows, columns=["Stock", "Open", "High", "Low", "% Chg", "Price", "H2L%", "L2H%", "TR.t", "TR.y", "TR.py", "TR7", "TR20", "High Limit", "Low Limit", "O2H%", "O2L%"])
+    # Keep the dynamically attached dated O2L columns in the All Stocks table too.
+    table = pd.DataFrame(rows)
 
     # Show only stocks that pass all six TR conditions in a separate target table.
     target_rows = [
@@ -2926,7 +2927,7 @@ def render_trstar_dashboard():
         target_table_columns = list(table.columns) + [
             "16< D-B / Avg.4 (c)",
             "16> C-B / Avg.4 (c)",
-        ] + dated_o2l_columns
+        ]
         target_table = pd.DataFrame(target_rows).reindex(columns=target_table_columns)
         target_styled_table = (
             target_table.style
