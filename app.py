@@ -3423,7 +3423,7 @@ def render_trstar_dashboard():
 
 @st.cache_data(ttl=60, max_entries=2, show_spinner=False)
 def get_trstar_dated_o2l_values(workbook_bytes, symbols):
-    """Read TR.Star dated O2L values directly from Master Excel columns U, V and W."""
+    """Read TR.Star values from Master Excel columns K:M and U:W."""
     wanted_symbols = {
         normalize_stock_symbol(symbol)
         for symbol in symbols
@@ -3438,9 +3438,9 @@ def get_trstar_dated_o2l_values(workbook_bytes, symbols):
             io.BytesIO(workbook_bytes), data_only=True, read_only=True
         )
 
-        # The Master workbook stores dated O2L history in U:W.
-        # Prefer AutoGreen; the uploaded workbook also contains duplicate/alternate
-        # AutoGreen and AutoBlue sheets with the same U:W layout.
+        # Read the three additional Master fields from K:M and dated O2L
+        # history from U:W. Preserve the exact headings and source-column order.
+        # Prefer AutoGreen; alternate AutoGreen/AutoBlue sheets use the same layout.
         preferred_names = ("autogreen", "autogreen (2)", "auto green", "autoblue")
         sheets_by_name = {sheet.title.casefold(): sheet for sheet in workbook.worksheets}
         selected_sheet = next(
@@ -3450,15 +3450,18 @@ def get_trstar_dated_o2l_values(workbook_bytes, symbols):
         if selected_sheet is None:
             return [], {}
 
-        source_columns = (21, 22, 23)  # U, V, W
+        source_columns = (11, 12, 13, 21, 22, 23)  # K, L, M, U, V, W
         headers = [
             str(selected_sheet.cell(1, column).value or "").strip()
             for column in source_columns
         ]
-        if not all("o2l" in header.casefold() for header in headers):
+        # K:M may contain non-O2L metrics, so require their headings to exist
+        # but only validate the O2L headings in U:W.
+        if not all(headers[:3]) or not all(
+            "o2l" in header.casefold() for header in headers[3:]
+        ):
             return [], {}
 
-        # Keep the workbook's exact date-labelled headings and their U, V, W order.
         column_names = headers
         values_by_symbol = {}
         for row in selected_sheet.iter_rows(min_row=2, values_only=True):
