@@ -3451,7 +3451,7 @@ def get_trstar_dated_o2l_values(workbook_bytes, symbols):
             # Excel headers commonly look like "27 Nov O2L", "O2L 27-Nov",
             # or simply contain the date in a separate heading row.
             match = re.search(
-                r"(?<!\\d)(\\d{1,2})[\\s./-]+([A-Za-z]{3,9})(?:[\\s,/-]+(\\d{2,4}))?(?!\\d)",
+                r"(?<!\d)(\d{1,2})[\s./-]+([A-Za-z]{3,9})(?:[\s,/-]+(\d{2,4}))?(?!\d)",
                 text_value,
             )
             if not match:
