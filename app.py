@@ -7160,11 +7160,12 @@ elif page == "Master Excel":
                         value="A",
                         key="master_match_font_column_letter",
                     ).strip().upper()
-                    match_cell_value = st.text_input(
-                        "Cell Value to Find",
+                    match_cell_value = st.text_area(
+                        "Cell Value(s) to Find",
                         value="",
                         key="master_match_font_cell_value",
-                        placeholder="e.g. VEDL",
+                        placeholder="Paste one stock per line, or separate symbols with commas/spaces. Example:\\n360ONE\\nNESTLEIND\\nSUZLON",
+                        height=130,
                     ).strip()
                 with match_col2:
                     match_font_colour_name = st.selectbox(
@@ -7188,49 +7189,64 @@ elif page == "Master Excel":
                     if not re.fullmatch(r"[A-Z]{1,3}", match_column_letter):
                         st.error("Enter a valid Excel column letter, such as A or U.")
                     elif not match_cell_value:
-                        st.error("Enter the cell value to find, such as VEDL.")
+                        st.error("Enter one or more cell values, such as VEDL or 360ONE.")
                     else:
                         try:
                             from openpyxl.utils.cell import column_index_from_string
                             match_column_index = column_index_from_string(match_column_letter)
+                            match_values = list(dict.fromkeys(
+                                value.strip().casefold()
+                                for value in re.split(r"[\\s,;]+", match_cell_value)
+                                if value.strip()
+                            ))
                             if match_column_index > ws.max_column:
                                 st.warning(
                                     f"Column {match_column_letter} has no matching cells "
                                     f"in the selected sheet ({sheet})."
                                 )
                             else:
+                                wanted_values = set(match_values)
                                 changed_cells = []
+                                found_values = set()
                                 for row_number in range(1, ws.max_row + 1):
                                     target_cell = ws.cell(
                                         row=row_number,
                                         column=match_column_index,
                                     )
                                     cell_value = target_cell.value
-                                    if (
-                                        cell_value is not None
-                                        and str(cell_value).strip().casefold()
-                                        == match_cell_value.casefold()
-                                    ):
+                                    if cell_value is None:
+                                        continue
+                                    normalized_value = str(cell_value).strip().casefold()
+                                    if normalized_value in wanted_values:
                                         updated_font = copy.copy(target_cell.font)
                                         updated_font.color = match_font_colour_hex
                                         target_cell.font = updated_font
                                         changed_cells.append(target_cell.coordinate)
+                                        found_values.add(normalized_value)
 
                                 if not changed_cells:
                                     st.warning(
-                                        f"No exact match for '{match_cell_value}' was found "
-                                        f"in column {match_column_letter} of sheet '{sheet}'. "
+                                        f"No exact match was found for any of the "
+                                        f"{len(match_values)} entered value(s) in column "
+                                        f"{match_column_letter} of sheet '{sheet}'. "
                                         "No changes were saved."
                                     )
                                 else:
                                     output = io.BytesIO()
                                     wb.save(output)
                                     save_master(output.getvalue())
+                                    missing_values = sorted(wanted_values - found_values)
                                     st.success(
                                         f"{match_font_colour_name} font colour applied to "
-                                        f"{len(changed_cells)} matching cell(s) in "
+                                        f"{len(changed_cells)} matching cell(s) for "
+                                        f"{len(found_values)} stock value(s) in "
                                         f"'{sheet}' column {match_column_letter}."
                                     )
+                                    if missing_values:
+                                        st.info(
+                                            "Not found in the selected column: "
+                                            + ", ".join(value.upper() for value in missing_values)
+                                        )
                                     st.rerun()
                         except Exception as colour_error:
                             st.error(
