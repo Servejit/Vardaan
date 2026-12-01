@@ -3036,7 +3036,7 @@ def render_trstar_dashboard():
         unsafe_allow_html=True,
     )
     if target_rows:
-        white_font_symbols = set(get_trstar_white_font_symbols(master_bytes))
+        white_font_symbols = set(get_trstar_white_font_symbols(get_cached_header_master_bytes()))
         if white_font_symbols:
             repeat_mask = target_table["Stock"].map(
                 lambda value: normalize_stock_symbol(value) in white_font_symbols
