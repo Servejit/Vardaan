@@ -3537,7 +3537,7 @@ def get_trstar_dated_o2l_values(workbook_bytes, symbols):
         dated_o2h = []
         dated_o2l = []
         date_pattern = re.compile(
-            r'\\b\\d{1,2}\\s+[a-z]{3,9}\\b|\\b[a-z]{3,9}\\s+\\d{1,2}\\b|\\b\\d{4}-\\d{1,2}-\\d{1,2}\\b',
+            r'\b\d{1,2}\s+[a-z]{3,9}\b|\b[a-z]{3,9}\s+\d{1,2}\b|\b\d{4}-\d{1,2}-\d{1,2}\b',
             re.IGNORECASE,
         )
         for column in range(1, (selected_sheet.max_column or 1) + 1):
