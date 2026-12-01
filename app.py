@@ -7164,7 +7164,7 @@ elif page == "Master Excel":
                         "Cell Value(s) to Find",
                         value="",
                         key="master_match_font_cell_value",
-                        placeholder="Paste one stock per line, or separate symbols with commas/spaces. Example:\\n360ONE\\nNESTLEIND\\nSUZLON",
+                        placeholder="Paste one stock per line, or separate symbols with commas/spaces. Example:\n360ONE\nNESTLEIND\nSUZLON",
                         height=130,
                     ).strip()
                 with match_col2:
@@ -7196,7 +7196,7 @@ elif page == "Master Excel":
                             match_column_index = column_index_from_string(match_column_letter)
                             match_values = list(dict.fromkeys(
                                 value.strip().casefold()
-                                for value in re.split(r"[\\s,;]+", match_cell_value)
+                                for value in re.split(r"[\s,;]+", match_cell_value)
                                 if value.strip()
                             ))
                             if match_column_index > ws.max_column:
