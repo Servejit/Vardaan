@@ -3511,7 +3511,7 @@ def render_trstar_dashboard():
 
 @st.cache_data(ttl=60, max_entries=2, show_spinner=False)
 def get_trstar_dated_o2l_values(workbook_bytes, symbols):
-    """Read only the three dated O2H and three dated O2L fields from Master Excel."""
+    """Read Master Excel columns U, V, W, K, L and M for TR stock rows."""
     wanted_symbols = {
         normalize_stock_symbol(symbol)
         for symbol in symbols
@@ -3534,26 +3534,15 @@ def get_trstar_dated_o2l_values(workbook_bytes, symbols):
         if selected_sheet is None:
             return [], {}
 
-        dated_o2h = []
-        dated_o2l = []
-        date_pattern = re.compile(
-            r'\b\d{1,2}\s+[a-z]{3,9}\b|\b[a-z]{3,9}\s+\d{1,2}\b|\b\d{4}-\d{1,2}-\d{1,2}\b',
-            re.IGNORECASE,
-        )
-        for column in range(1, (selected_sheet.max_column or 1) + 1):
-            heading = str(selected_sheet.cell(1, column).value or '').strip()
-            normalized = heading.casefold()
-            if not heading or not date_pattern.search(normalized):
-                continue
-            if 'o2h' in normalized:
-                dated_o2h.append((column, heading))
-            elif 'o2l' in normalized:
-                dated_o2l.append((column, heading))
-
-        # Keep the three most recently positioned date columns for each metric.
-        selected_columns = dated_o2h[-3:] + dated_o2l[-3:]
+        # Preserve the requested Excel column order exactly: U, V, W, K, L, M.
+        selected_columns = [
+            (column, str(selected_sheet.cell(1, column).value or "").strip())
+            for column in (21, 22, 23, 11, 12, 13)
+        ]
+        selected_columns = [(column, heading) for column, heading in selected_columns if heading]
         if not selected_columns:
             return [], {}
+
         column_names = [heading for _, heading in selected_columns]
         values_by_symbol = {}
         for row in selected_sheet.iter_rows(min_row=2, values_only=True):
@@ -3565,12 +3554,12 @@ def get_trstar_dated_o2l_values(workbook_bytes, symbols):
             record = {}
             for label, column in selected_columns:
                 value = row[column - 1] if len(row) >= column else None
-                if value is None or str(value).strip() == '':
-                    record[label] = '—'
+                if value is None or str(value).strip() == "":
+                    record[label] = "—"
                     continue
                 try:
-                    numeric = float(str(value).replace(',', '').replace('%', '').replace('−', '-').strip())
-                    record[label] = f'{numeric:+.2f}'
+                    numeric = float(str(value).replace(",", "").replace("%", "").replace("−", "-").strip())
+                    record[label] = f"{numeric:+.2f}"
                 except (TypeError, ValueError):
                     record[label] = str(value).strip()
             values_by_symbol[symbol] = record
