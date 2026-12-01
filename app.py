@@ -2974,79 +2974,79 @@ def render_trstar_dashboard():
             "16> C-B / Avg.4 (c)",
         ]
         target_table = pd.DataFrame(target_rows).reindex(columns=target_table_columns)
-    # TR Repeat: show only Target Stocks whose AutoGreen Column A font is white.
-    # Reuse the already-built Target Stocks DataFrame so every value, column,
-    # and row order stays exactly the same as the original Target Stocks table.
-    st.markdown(
-        "<div style='background:#B7D7A8;color:#365B3B;padding:10px 14px;"
-        "border-radius:8px;font-size:1.25rem;font-weight:700;margin:16px 0 12px 0;'>"
-        "TR Repeat</div>",
-        unsafe_allow_html=True,
-    )
-    if target_rows:
-        white_font_symbols = set(get_trstar_white_font_symbols(get_cached_header_master_bytes()))
-        if white_font_symbols:
-            repeat_mask = target_table["Stock"].map(
-                lambda value: normalize_stock_symbol(value) in white_font_symbols
-            )
-            repeat_table = target_table.loc[repeat_mask].copy().reset_index(drop=True)
-        else:
-            repeat_table = target_table.iloc[0:0].copy()
-
-        if not repeat_table.empty:
-            repeat_styled_table = (
-                repeat_table.style
-                .set_table_styles([
-                    {"selector": "th", "props": [
-                        ("background-color", "#B7D7A8"),
-                        ("color", "#365B3B"),
-                        ("font-weight", "700"),
-                        ("border-bottom", "1px solid #8FAF72"),
-                    ]},
-                    {"selector": "td", "props": [
-                        ("color", "#365B3B"),
-                        ("border-bottom", "1px solid #C8DDB5"),
-                    ]},
-                ])
-                .apply(
-                    lambda row: [
-                        "background-color: #FFFFFF" if row.name % 2 == 0
-                        else "background-color: #DDEBCF"
-                        for _ in row
-                    ],
-                    axis=1,
+        # TR Repeat: show only Target Stocks whose AutoGreen Column A font is white.
+        # Reuse the already-built Target Stocks DataFrame so every value, column,
+        # and row order stays exactly the same as the original Target Stocks table.
+        st.markdown(
+            "<div style='background:#B7D7A8;color:#365B3B;padding:10px 14px;"
+            "border-radius:8px;font-size:1.25rem;font-weight:700;margin:16px 0 12px 0;'>"
+            "TR Repeat</div>",
+            unsafe_allow_html=True,
+        )
+        if target_rows:
+            white_font_symbols = set(get_trstar_white_font_symbols(get_cached_header_master_bytes()))
+            if white_font_symbols:
+                repeat_mask = target_table["Stock"].map(
+                    lambda value: normalize_stock_symbol(value) in white_font_symbols
                 )
-                .hide(axis="index")
-            )
-            st.dataframe(
-                repeat_styled_table,
-                use_container_width=True,
-                hide_index=True,
-                column_config={
-                    "16< D-B / Avg.4 (c)": st.column_config.Column(width="small"),
-                    "16> C-B / Avg.4 (c)": st.column_config.Column(width="small"),
-                },
-            )
-            repeat_csv = repeat_table.to_csv(index=False).encode("utf-8-sig")
-            st.download_button(
-                label="⬇ Download TR Repeat List (CSV)",
-                data=repeat_csv,
-                file_name="TR_Star_Repeat_Stock_List.csv",
-                mime="text/csv",
-                key="trstar_repeat_stock_list_download",
-                use_container_width=True,
-            )
-        else:
-            st.info("No white-font Column A stocks currently match the Target Stocks table.")
-    else:
-        st.info("TR Repeat will appear when Target Stocks are available.")
+                repeat_table = target_table.loc[repeat_mask].copy().reset_index(drop=True)
+            else:
+                repeat_table = target_table.iloc[0:0].copy()
 
-    st.markdown(
-        "<div style='background:#B7D7A8;color:#365B3B;padding:10px 14px;"
-        "border-radius:8px;font-size:1.25rem;font-weight:700;margin:8px 0 12px 0;'>"
-        "Target Stocks</div>",
-        unsafe_allow_html=True,
-    )
+            if not repeat_table.empty:
+                repeat_styled_table = (
+                    repeat_table.style
+                    .set_table_styles([
+                        {"selector": "th", "props": [
+                            ("background-color", "#B7D7A8"),
+                            ("color", "#365B3B"),
+                            ("font-weight", "700"),
+                            ("border-bottom", "1px solid #8FAF72"),
+                        ]},
+                        {"selector": "td", "props": [
+                            ("color", "#365B3B"),
+                            ("border-bottom", "1px solid #C8DDB5"),
+                        ]},
+                    ])
+                    .apply(
+                        lambda row: [
+                            "background-color: #FFFFFF" if row.name % 2 == 0
+                            else "background-color: #DDEBCF"
+                            for _ in row
+                        ],
+                        axis=1,
+                    )
+                    .hide(axis="index")
+                )
+                st.dataframe(
+                    repeat_styled_table,
+                    use_container_width=True,
+                    hide_index=True,
+                    column_config={
+                        "16< D-B / Avg.4 (c)": st.column_config.Column(width="small"),
+                        "16> C-B / Avg.4 (c)": st.column_config.Column(width="small"),
+                    },
+                )
+                repeat_csv = repeat_table.to_csv(index=False).encode("utf-8-sig")
+                st.download_button(
+                    label="⬇ Download TR Repeat List (CSV)",
+                    data=repeat_csv,
+                    file_name="TR_Star_Repeat_Stock_List.csv",
+                    mime="text/csv",
+                    key="trstar_repeat_stock_list_download",
+                    use_container_width=True,
+                )
+            else:
+                st.info("No white-font Column A stocks currently match the Target Stocks table.")
+        else:
+            st.info("TR Repeat will appear when Target Stocks are available.")
+
+        st.markdown(
+            "<div style='background:#B7D7A8;color:#365B3B;padding:10px 14px;"
+            "border-radius:8px;font-size:1.25rem;font-weight:700;margin:8px 0 12px 0;'>"
+            "Target Stocks</div>",
+            unsafe_allow_html=True,
+        )
         target_styled_table = (
             target_table.style
             .set_table_styles([
