@@ -2968,64 +2968,12 @@ def render_trstar_dashboard():
         target_row[target_value_columns[1]] = master_values.get(
             "16> C-B / Avg.4", "—"
         ).lstrip("+")
-    st.markdown(
-        "<div style='background:#B7D7A8;color:#365B3B;padding:10px 14px;"
-        "border-radius:8px;font-size:1.25rem;font-weight:700;margin:8px 0 12px 0;'>"
-        "Target Stocks</div>",
-        unsafe_allow_html=True,
-    )
     if target_rows:
         target_table_columns = list(table.columns) + [
             "16< D-B / Avg.4 (c)",
             "16> C-B / Avg.4 (c)",
         ]
         target_table = pd.DataFrame(target_rows).reindex(columns=target_table_columns)
-        target_styled_table = (
-            target_table.style
-            .set_table_styles([
-                {"selector": "th", "props": [
-                    ("background-color", "#B7D7A8"),
-                    ("color", "#365B3B"),
-                    ("font-weight", "700"),
-                    ("border-bottom", "1px solid #8FAF72"),
-                ]},
-                {"selector": "td", "props": [
-                    ("color", "#365B3B"),
-                    ("border-bottom", "1px solid #C8DDB5"),
-                ]},
-            ])
-            .apply(
-                lambda row: [
-                    "background-color: #FFFFFF" if row.name % 2 == 0
-                    else "background-color: #DDEBCF"
-                    for _ in row
-                ],
-                axis=1,
-            )
-            .hide(axis="index")
-        )
-        st.dataframe(
-            target_styled_table,
-            use_container_width=True,
-            hide_index=True,
-            column_config={
-                "16< D-B / Avg.4 (c)": st.column_config.Column(width="small"),
-                "16> C-B / Avg.4 (c)": st.column_config.Column(width="small"),
-            },
-        )
-        # Download the same complete Target Stocks table shown above.
-        target_csv = target_table.to_csv(index=False).encode("utf-8-sig")
-        st.download_button(
-            label="⬇ Download Target Stock List (CSV)",
-            data=target_csv,
-            file_name="TR_Star_Target_Stock_List.csv",
-            mime="text/csv",
-            key="trstar_target_stock_list_download",
-            use_container_width=True,
-        )
-    else:
-        st.info("No stocks currently meet all six TR conditions.")
-
     # TR Repeat: show only Target Stocks whose AutoGreen Column A font is white.
     # Reuse the already-built Target Stocks DataFrame so every value, column,
     # and row order stays exactly the same as the original Target Stocks table.
@@ -3092,6 +3040,58 @@ def render_trstar_dashboard():
             st.info("No white-font Column A stocks currently match the Target Stocks table.")
     else:
         st.info("TR Repeat will appear when Target Stocks are available.")
+
+    st.markdown(
+        "<div style='background:#B7D7A8;color:#365B3B;padding:10px 14px;"
+        "border-radius:8px;font-size:1.25rem;font-weight:700;margin:8px 0 12px 0;'>"
+        "Target Stocks</div>",
+        unsafe_allow_html=True,
+    )
+        target_styled_table = (
+            target_table.style
+            .set_table_styles([
+                {"selector": "th", "props": [
+                    ("background-color", "#B7D7A8"),
+                    ("color", "#365B3B"),
+                    ("font-weight", "700"),
+                    ("border-bottom", "1px solid #8FAF72"),
+                ]},
+                {"selector": "td", "props": [
+                    ("color", "#365B3B"),
+                    ("border-bottom", "1px solid #C8DDB5"),
+                ]},
+            ])
+            .apply(
+                lambda row: [
+                    "background-color: #FFFFFF" if row.name % 2 == 0
+                    else "background-color: #DDEBCF"
+                    for _ in row
+                ],
+                axis=1,
+            )
+            .hide(axis="index")
+        )
+        st.dataframe(
+            target_styled_table,
+            use_container_width=True,
+            hide_index=True,
+            column_config={
+                "16< D-B / Avg.4 (c)": st.column_config.Column(width="small"),
+                "16> C-B / Avg.4 (c)": st.column_config.Column(width="small"),
+            },
+        )
+        # Download the same complete Target Stocks table shown above.
+        target_csv = target_table.to_csv(index=False).encode("utf-8-sig")
+        st.download_button(
+            label="⬇ Download Target Stock List (CSV)",
+            data=target_csv,
+            file_name="TR_Star_Target_Stock_List.csv",
+            mime="text/csv",
+            key="trstar_target_stock_list_download",
+            use_container_width=True,
+        )
+    else:
+        st.info("No stocks currently meet all six TR conditions.")
 
     # Build BUY / SELL signal cards from qualified Target Stocks.
     # BUY: absolute D-B > C-B and absolute O2L% > O2H%.
