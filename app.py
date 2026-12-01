@@ -4077,6 +4077,50 @@ def render_stock_of_the_day_dashboard():
 
 
 
+
+
+def get_index_toppers_dated_o2l_values(symbols):
+    """Return dated O2L headings and values from Master Excel columns U:W."""
+    wanted = {normalize_stock_symbol(symbol) for symbol in symbols if normalize_stock_symbol(symbol)}
+    if not wanted:
+        return [], {}
+    workbook = None
+    try:
+        master_bytes = get_autogreen_master_bytes()
+        if not master_bytes:
+            return [], {}
+        workbook = load_workbook(io.BytesIO(master_bytes), data_only=True, read_only=True)
+        ws = next((sheet for sheet in workbook.worksheets if sheet.title.strip().casefold() == "autogreen"), None)
+        if ws is None:
+            ws = next((sheet for sheet in workbook.worksheets if "autogreen" in sheet.title.casefold()), None)
+        if ws is None:
+            return [], {}
+        columns = (21, 22, 23)
+        headers = [str(ws.cell(1, col).value or "").strip() or f"Column {col} O2L" for col in columns]
+        values = {}
+        for row in ws.iter_rows(min_row=2, values_only=True):
+            symbol = normalize_stock_symbol(row[0] if row else None)
+            if symbol not in wanted:
+                continue
+            record = {}
+            for header, col in zip(headers, columns):
+                value = row[col - 1] if len(row) >= col else None
+                if value is None or str(value).strip() == "":
+                    record[header] = "—"
+                else:
+                    try:
+                        number = float(str(value).replace(",", "").replace("%", "").replace("−", "-").strip())
+                        record[header] = f"{number:+.2f}"
+                    except (TypeError, ValueError):
+                        record[header] = str(value).strip()
+            values[symbol] = record
+        return headers, values
+    except Exception:
+        return [], {}
+    finally:
+        if workbook is not None:
+            workbook.close()
+
 def render_index_toppers_dashboard():
     """Rank the three requested NSE indices and build the live Top Choice card."""
     from zoneinfo import ZoneInfo
@@ -4533,6 +4577,9 @@ def render_index_toppers_dashboard():
         # Build the display table rows first. The Top Choice card reads its
         # two Master metrics directly from this same table row.
         master_values = index_toppers_master_values
+        dated_headers, dated_values = get_index_toppers_dated_o2l_values(
+            [row["Stock Name"] for row in candidates]
+        )
         table_rows = []
         for row in candidates:
             table_rows.append({
@@ -4545,6 +4592,7 @@ def render_index_toppers_dashboard():
                 "Open": row.get("Open"),
                 "High": row.get("High"),
                 "Low": row.get("Low"),
+                **dated_values.get(normalize_stock_symbol(row["Stock Name"]), {}),
                 "Avg.O2L.4": f'({master_values.get(normalize_stock_symbol(row["Stock Name"]), {}).get("16< D-B / Avg.4", "—")})',
                 "Avg.O2H.4": f'({master_values.get(normalize_stock_symbol(row["Stock Name"]), {}).get("16> C-B / Avg.4", "—")})',
             })
@@ -4650,7 +4698,7 @@ def render_index_toppers_dashboard():
 
         with st.expander("TOP 5 LIVE % GAINERS · EACH INDEX", expanded=False):
             if candidates:
-                columns = ["Stock Name", "Index", "% Chg", "Price", "O2L%", "O2H%", "Open", "High", "Low", "Avg.O2L.4", "Avg.O2H.4"]
+                columns = ["Stock Name", "Index", "% Chg", "Price", "O2L%", "O2H%", "Open", "High", "Low", *dated_headers, "Avg.O2L.4", "Avg.O2H.4"]
                 # Native Streamlit dataframe enables sorting by clicking every column heading.
                 # Preserve the existing highlights for the lowest-three candidates and Top Choice.
                 table_df = pd.DataFrame(table_rows, columns=columns)
