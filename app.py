@@ -2918,6 +2918,78 @@ def render_trstar_dashboard():
         target_row[target_value_columns[1]] = master_values.get(
             "16> C-B / Avg.4", "—"
         ).lstrip("+")
+    # TR Repeat: white-font symbols marked in AutoGreen column A that also
+    # occur in the current TR target list. Preserve the exact target-row values.
+    white_autogreen_symbols = set()
+    try:
+        marked_wb = load_workbook(io.BytesIO(master_bytes), data_only=False, read_only=False)
+        marked_ws = next(
+            (ws for ws in marked_wb.worksheets
+             if ws.title.strip().casefold() == "autogreen"),
+            None,
+        )
+        if marked_ws is not None:
+            for cell in marked_ws["A"]:
+                if cell.value is None or not str(cell.value).strip():
+                    continue
+                color = cell.font.color
+                is_white = False
+                if color is not None:
+                    if color.type == "rgb" and color.rgb:
+                        is_white = str(color.rgb).upper()[-6:] == "FFFFFF"
+                    elif color.type == "indexed":
+                        is_white = color.indexed == 9
+                    elif color.type == "theme":
+                        is_white = color.theme == 0 and (color.tint or 0) >= 0
+                if is_white:
+                    normalized = normalize_stock_symbol(cell.value)
+                    if normalized:
+                        white_autogreen_symbols.add(normalized)
+        marked_wb.close()
+    except Exception:
+        white_autogreen_symbols = set()
+
+    repeat_target_rows = [
+        row for row in target_rows
+        if normalize_stock_symbol(row.get("Stock")) in white_autogreen_symbols
+    ]
+    target_table_columns = list(table.columns) + [
+        "16< D-B / Avg.4 (c)",
+        "16> C-B / Avg.4 (c)",
+    ]
+    if repeat_target_rows:
+        st.markdown(
+            "<div style='background:#B7D7A8;color:#365B3B;padding:10px 14px;"
+            "border-radius:8px;font-size:1.25rem;font-weight:700;margin:8px 0 12px 0;'>"
+            "TR Repeat</div>",
+            unsafe_allow_html=True,
+        )
+        repeat_table = pd.DataFrame(repeat_target_rows).reindex(columns=target_table_columns)
+        repeat_styled_table = (
+            repeat_table.style
+            .set_table_styles([
+                {"selector": "th", "props": [
+                    ("background-color", "#B7D7A8"), ("color", "#365B3B"),
+                    ("font-weight", "700"), ("border-bottom", "1px solid #8FAF72"),
+                ]},
+                {"selector": "td", "props": [
+                    ("color", "#365B3B"), ("border-bottom", "1px solid #C8DDB5"),
+                ]},
+            ])
+            .apply(
+                lambda row: [
+                    "background-color: #FFFFFF" if row.name % 2 == 0
+                    else "background-color: #DDEBCF"
+                    for _ in row
+                ],
+                axis=1,
+            )
+            .hide(axis="index")
+        )
+        st.dataframe(repeat_styled_table, use_container_width=True, hide_index=True)
+    else:
+        st.caption("TR Repeat: no white-font AutoGreen stocks currently match the Target Stocks list.")
+
     st.markdown(
         "<div style='background:#B7D7A8;color:#365B3B;padding:10px 14px;"
         "border-radius:8px;font-size:1.25rem;font-weight:700;margin:8px 0 12px 0;'>"
