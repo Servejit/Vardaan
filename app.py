@@ -1967,6 +1967,56 @@ def _excel_font_color_rgb(color, workbook=None):
     return None
 
 
+def is_white_font_color(color, workbook=None):
+    """Recognise white Excel font colours, including theme and indexed colours."""
+    raw = _excel_font_color_rgb(color, workbook)
+    if raw:
+        try:
+            red, green, blue = (int(raw[i:i + 2], 16) for i in (0, 2, 4))
+            return red >= 235 and green >= 235 and blue >= 235
+        except ValueError:
+            return False
+    return color is not None and color.type == "indexed" and color.indexed == 9
+
+
+@st.cache_data(ttl=60, max_entries=2, show_spinner=False)
+def get_trstar_white_font_symbols(workbook_bytes):
+    """Read white-font stock symbols from AutoGreen column A."""
+    if not workbook_bytes:
+        return []
+    workbook = load_workbook(
+        io.BytesIO(workbook_bytes),
+        data_only=False,
+        read_only=False,
+    )
+    try:
+        ws = next(
+            (sheet for sheet in workbook.worksheets
+             if sheet.title.strip().casefold() == "autogreen"),
+            None,
+        )
+        if ws is None:
+            return []
+
+        ignored_labels = {
+            "SYMBOL", "STOCK", "STOCKNAME", "STOCK_NAME", "NAME",
+            "SCRIP", "NSE", "TICKER", "COMPANY",
+        }
+        white_symbols = []
+        for row_number in range(1, (ws.max_row or 0) + 1):
+            cell = ws.cell(row=row_number, column=1)
+            if not isinstance(cell.value, str):
+                continue
+            symbol = normalize_stock_symbol(cell.value)
+            if not symbol or symbol in ignored_labels or len(symbol) > 30:
+                continue
+            if is_white_font_color(cell.font.color, workbook):
+                white_symbols.append(symbol)
+        return list(dict.fromkeys(white_symbols))
+    finally:
+        workbook.close()
+
+
 def is_red_font_color(color, workbook=None):
     """Recognise red Excel font colours, including workbook theme colours."""
     raw = _excel_font_color_rgb(color, workbook)
@@ -2975,6 +3025,73 @@ def render_trstar_dashboard():
         )
     else:
         st.info("No stocks currently meet all six TR conditions.")
+
+    # TR Repeat: show only Target Stocks whose AutoGreen Column A font is white.
+    # Reuse the already-built Target Stocks DataFrame so every value, column,
+    # and row order stays exactly the same as the original Target Stocks table.
+    st.markdown(
+        "<div style='background:#B7D7A8;color:#365B3B;padding:10px 14px;"
+        "border-radius:8px;font-size:1.25rem;font-weight:700;margin:16px 0 12px 0;'>"
+        "TR Repeat</div>",
+        unsafe_allow_html=True,
+    )
+    if target_rows:
+        white_font_symbols = set(get_trstar_white_font_symbols(master_bytes))
+        if white_font_symbols:
+            repeat_mask = target_table["Stock"].map(
+                lambda value: normalize_stock_symbol(value) in white_font_symbols
+            )
+            repeat_table = target_table.loc[repeat_mask].copy().reset_index(drop=True)
+        else:
+            repeat_table = target_table.iloc[0:0].copy()
+
+        if not repeat_table.empty:
+            repeat_styled_table = (
+                repeat_table.style
+                .set_table_styles([
+                    {"selector": "th", "props": [
+                        ("background-color", "#B7D7A8"),
+                        ("color", "#365B3B"),
+                        ("font-weight", "700"),
+                        ("border-bottom", "1px solid #8FAF72"),
+                    ]},
+                    {"selector": "td", "props": [
+                        ("color", "#365B3B"),
+                        ("border-bottom", "1px solid #C8DDB5"),
+                    ]},
+                ])
+                .apply(
+                    lambda row: [
+                        "background-color: #FFFFFF" if row.name % 2 == 0
+                        else "background-color: #DDEBCF"
+                        for _ in row
+                    ],
+                    axis=1,
+                )
+                .hide(axis="index")
+            )
+            st.dataframe(
+                repeat_styled_table,
+                use_container_width=True,
+                hide_index=True,
+                column_config={
+                    "16< D-B / Avg.4 (c)": st.column_config.Column(width="small"),
+                    "16> C-B / Avg.4 (c)": st.column_config.Column(width="small"),
+                },
+            )
+            repeat_csv = repeat_table.to_csv(index=False).encode("utf-8-sig")
+            st.download_button(
+                label="⬇ Download TR Repeat List (CSV)",
+                data=repeat_csv,
+                file_name="TR_Star_Repeat_Stock_List.csv",
+                mime="text/csv",
+                key="trstar_repeat_stock_list_download",
+                use_container_width=True,
+            )
+        else:
+            st.info("No white-font Column A stocks currently match the Target Stocks table.")
+    else:
+        st.info("TR Repeat will appear when Target Stocks are available.")
 
     # Build BUY / SELL signal cards from qualified Target Stocks.
     # BUY: absolute D-B > C-B and absolute O2L% > O2H%.
