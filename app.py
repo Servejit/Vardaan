@@ -4617,6 +4617,15 @@ def render_index_toppers_dashboard():
                 top_choice_master_parts.append(
                     f"Avg.O2H.4 {html.escape(top_choice_avg_o2h)}"
                 )
+            # Show the Master Excel column U value immediately after Avg.O2H.4.
+            # U is the first dated O2L field in the existing U:W card/table data.
+            if dated_headers:
+                column_u_header = dated_headers[0]
+                column_u_value = top_choice_table_row.get(column_u_header, "—")
+                if str(column_u_value).strip() not in ("", "—", "None"):
+                    top_choice_master_parts.append(
+                        f"{html.escape(column_u_header)} {html.escape(str(column_u_value))}"
+                    )
             top_choice_master_line = (
                 " · " + " · ".join(top_choice_master_parts)
                 if top_choice_master_parts else ""
