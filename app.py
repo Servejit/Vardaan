@@ -3496,7 +3496,7 @@ def render_trstar_dashboard():
 
 @st.cache_data(ttl=60, max_entries=2, show_spinner=False)
 def get_trstar_dated_o2l_values(workbook_bytes, symbols):
-    """Read TR.Star values from Master Excel columns K:M and U:W."""
+    """Read the extra Master fields and date-labelled O2H/O2L history."""
     wanted_symbols = {
         normalize_stock_symbol(symbol)
         for symbol in symbols
@@ -3510,10 +3510,6 @@ def get_trstar_dated_o2l_values(workbook_bytes, symbols):
         workbook = load_workbook(
             io.BytesIO(workbook_bytes), data_only=True, read_only=True
         )
-
-        # Read the three additional Master fields from K:M and dated O2L
-        # history from U:W. Preserve the exact headings and source-column order.
-        # Prefer AutoGreen; alternate AutoGreen/AutoBlue sheets use the same layout.
         preferred_names = ("autogreen", "autogreen (2)", "auto green", "autoblue")
         sheets_by_name = {sheet.title.casefold(): sheet for sheet in workbook.worksheets}
         selected_sheet = next(
@@ -3523,19 +3519,32 @@ def get_trstar_dated_o2l_values(workbook_bytes, symbols):
         if selected_sheet is None:
             return [], {}
 
-        source_columns = (11, 12, 13, 21, 22, 23)  # K, L, M, U, V, W
-        headers = [
-            str(selected_sheet.cell(1, column).value or "").strip()
-            for column in source_columns
-        ]
-        # K:M may contain non-O2L metrics, so require their headings to exist
-        # but only validate the O2L headings in U:W.
-        if not all(headers[:3]) or not all(
-            "o2l" in header.casefold() for header in headers[3:]
+        # Preserve existing K:M fields and U:W dated O2L history.
+        source_columns = [11, 12, 13, 21, 22, 23]
+        headers = {
+            column: str(selected_sheet.cell(1, column).value or "").strip()
+            for column in range(1, (selected_sheet.max_column or 1) + 1)
+        }
+        fixed_headers = [headers.get(column, "") for column in source_columns]
+        if not all(fixed_headers[:3]) or not all(
+            "o2l" in heading.casefold() for heading in fixed_headers[3:]
         ):
             return [], {}
 
-        column_names = headers
+        # Also include any dated O2H/O2L headings elsewhere in the sheet.
+        # A date label may be a day/month (e.g. 27 Nov) or an Excel date.
+        dated_columns = []
+        for column, heading in headers.items():
+            normalized_heading = heading.casefold()
+            if column in source_columns or not heading:
+                continue
+            if ("o2h" not in normalized_heading and "o2l" not in normalized_heading):
+                continue
+            if re.search(r"\b\d{1,2}\s+[a-z]{3,9}\b|\b[a-z]{3,9}\s+\d{1,2}\b|\b\d{4}-\d{1,2}-\d{1,2}\b", normalized_heading):
+                dated_columns.append(column)
+
+        all_columns = source_columns + dated_columns
+        column_names = [headers.get(column, "") for column in all_columns]
         values_by_symbol = {}
         for row in selected_sheet.iter_rows(min_row=2, values_only=True):
             if not row:
@@ -3545,7 +3554,7 @@ def get_trstar_dated_o2l_values(workbook_bytes, symbols):
                 continue
 
             record = {}
-            for label, column in zip(column_names, source_columns):
+            for label, column in zip(column_names, all_columns):
                 value = row[column - 1] if len(row) >= column else None
                 if value is None or str(value).strip() == "":
                     record[label] = "—"
@@ -3566,7 +3575,6 @@ def get_trstar_dated_o2l_values(workbook_bytes, symbols):
     finally:
         if workbook is not None:
             workbook.close()
-
 
 def get_index_toppers_master_values(symbols):
     """Read the two Index Toppers metrics from the same Master sheet and symbol column used by the Master dashboard."""
