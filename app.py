@@ -2953,10 +2953,15 @@ def render_trstar_dashboard():
         row for row in target_rows
         if normalize_stock_symbol(row.get("Stock")) in white_autogreen_symbols
     ]
+    # Use the exact Target Stocks column order and full row dictionaries.
     target_table_columns = list(table.columns) + [
         "16< D-B / Avg.4 (c)",
         "16> C-B / Avg.4 (c)",
     ]
+    if target_rows:
+        target_table_columns = list(
+            pd.DataFrame(target_rows).reindex(columns=target_table_columns).columns
+        )
     if repeat_target_rows:
         st.markdown(
             "<div style='background:#B7D7A8;color:#365B3B;padding:10px 14px;"
@@ -2964,7 +2969,17 @@ def render_trstar_dashboard():
             "TR Repeat</div>",
             unsafe_allow_html=True,
         )
-        repeat_table = pd.DataFrame(repeat_target_rows).reindex(columns=target_table_columns)
+        # Filter the same complete Target Stocks dataframe; no fields are rebuilt or omitted.
+        full_target_table_for_repeat = pd.DataFrame(target_rows).reindex(
+            columns=target_table_columns
+        )
+        repeat_symbols = {
+            normalize_stock_symbol(row.get("Stock"))
+            for row in repeat_target_rows
+        }
+        repeat_table = full_target_table_for_repeat[
+            full_target_table_for_repeat["Stock"].map(normalize_stock_symbol).isin(repeat_symbols)
+        ].copy()
         repeat_styled_table = (
             repeat_table.style
             .set_table_styles([
