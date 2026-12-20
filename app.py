@@ -3777,7 +3777,7 @@ def is_blue_font_color(color, workbook=None):
 
 @st.cache_data(ttl=60, max_entries=2, show_spinner=False)
 def get_stock_day_font_signal_symbols(workbook_bytes):
-    """Read blue Buy and red Sell stock symbols from AutoGreen column A."""
+    """Read green Buy and red Sell stock symbols from AutoGreen column A."""
     if not workbook_bytes:
         return [], []
     workbook = load_workbook(
@@ -3807,7 +3807,7 @@ def get_stock_day_font_signal_symbols(workbook_bytes):
             symbol = normalize_stock_symbol(cell.value)
             if not symbol or symbol in ignored_labels or len(symbol) > 30:
                 continue
-            if is_blue_font_color(cell.font.color, workbook):
+            if is_green_font_color(cell.font.color, workbook):
                 buy_symbols.append(symbol)
             elif is_red_font_color(cell.font.color, workbook):
                 sell_symbols.append(symbol)
