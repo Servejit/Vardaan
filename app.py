@@ -316,21 +316,6 @@ def save_index_manifest(index_names):
 
 
 
-TRENDING_NOW_STORAGE_PATH = "trending-now.json"
-@st.cache_data(ttl=5, max_entries=1, show_spinner=False)
-def get_trending_now_entries():
-    try:
-        raw=admin.storage.from_(BUCKET).download(TRENDING_NOW_STORAGE_PATH)
-        data=json.loads(raw.decode("utf-8") if isinstance(raw,bytes) else raw)
-        rows=data.get("entries",[]) if isinstance(data,dict) else []
-        return rows if isinstance(rows,list) else []
-    except Exception: return []
-
-def save_trending_now_entries(entries):
-    data={"entries":entries,"updated_at":datetime.now(timezone.utc).isoformat()}
-    admin.storage.from_(BUCKET).upload(TRENDING_NOW_STORAGE_PATH,json.dumps(data,ensure_ascii=False).encode("utf-8"),{"content-type":"application/json","upsert":"true"})
-    get_trending_now_entries.clear()
-
 @st.cache_data(ttl=900, max_entries=2, show_spinner=False)
 def get_master():
     """Cache Master Excel bytes for 15 minutes to reduce Supabase Storage reads."""
@@ -3872,171 +3857,6 @@ def _stock_day_card_style(stock_name):
 
 
 
-def refresh_trending_now_entries():
-    entries = get_trending_now_entries()
-    active = [e for e in entries if not e.get("achieved") and e.get("symbol")]
-    if not active:
-        return entries
-    symbols = list(dict.fromkeys(normalize_stock_symbol(e["symbol"]) for e in active))
-    try:
-        quotes = get_trstar_live_prices([s for s in symbols if s])
-    except Exception:
-        quotes = {}
-    changed = False
-    for entry in active:
-        quote = quotes.get(normalize_stock_symbol(entry["symbol"]), {})
-        side = str(entry.get("side", "BUY")).upper()
-        try:
-            target = float(entry["target_price"])
-            observed = quote.get("high") if side == "BUY" else quote.get("low")
-            hit = observed is not None and (float(observed) >= target if side == "BUY" else float(observed) <= target)
-        except (TypeError, ValueError):
-            hit = False
-        if hit:
-            entry["achieved"] = True
-            entry["achieved_at"] = datetime.now(timezone.utc).isoformat()
-            changed = True
-    if changed:
-        try:
-            save_trending_now_entries(entries)
-        except Exception as error:
-            st.warning(f"Target reached, but status could not be saved: {error}")
-    st.session_state["_trending_now_entries_current"] = entries
-    return entries
-
-
-def render_trending_now_signal_card(entry, compact=False):
-    if entry.get("achieved"):
-        pad = "margin:7px 0;padding:14px 10px;text-align:center;" if compact else "text-align:center;"
-        return f'<div class="index-topper-card" style="{_stock_day_card_style(entry.get("symbol",""))}{pad}"><div style="font-size:17px;font-weight:950;">Target Achieved</div></div>'
-    symbol = str(entry.get("symbol","")).strip()
-    side = str(entry.get("side","BUY")).upper()
-    try:
-        entry_price, target_price = float(entry["entry_price"]), float(entry["target_price"])
-    except (KeyError, TypeError, ValueError):
-        return ""
-    fid = "trendFlower_" + re.sub(r"[^A-Za-z0-9_-]", "_", str(entry.get("id",symbol)))
-    pad = "margin:7px 0;padding:12px;border-radius:15px;" if compact else ""
-    flower = 'width="60" height="38" style="width:60px;height:38px;margin:5px 0 0;"' if compact else 'width="76" height="52" style="width:76px;height:52px;margin:7px 0 0;"'
-    return (
-      f'<div class="index-topper-card" style="{_stock_day_card_style(symbol)}{pad}">'
-      '<div class="index-topper-card-label">6THSENSE · VARDAAN</div>'
-      '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-top:12px;">'
-      f'<div><div class="index-topper-symbol">{html.escape(symbol)}</div>'
-      f'<svg viewBox="0 0 120 72" {flower} xmlns="http://www.w3.org/2000/svg">'
-      f'<defs><linearGradient id="{fid}" x1="-100%" y1="0%" x2="0%" y2="0%">'
-      '<stop offset="0%" stop-color="var(--trstar-base)"/><stop offset="45%" stop-color="var(--trstar-base)"/>'
-      '<stop offset="50%" stop-color="#FFFFFF"/><stop offset="55%" stop-color="var(--trstar-base)"/>'
-      '<stop offset="100%" stop-color="var(--trstar-base)"/>'
-      '<animate attributeName="x1" values="-100%;100%;-100%" dur="4.2s" repeatCount="indefinite"/>'
-      '<animate attributeName="x2" values="0%;200%;0%" dur="4.2s" repeatCount="indefinite"/>'
-      '</linearGradient></defs>'
-      f'<g fill="none" stroke="url(#{fid})" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">'
-      '<path d="M60 58 C43 43 43 24 60 8 C77 24 77 43 60 58Z"/>'
-      '<path d="M55 58 C34 51 22 35 27 20 C43 26 54 40 55 58Z"/>'
-      '<path d="M65 58 C86 51 98 35 93 20 C77 26 66 40 65 58Z"/>'
-      '<path d="M49 59 C30 60 16 52 10 40 C28 38 43 45 49 59Z"/>'
-      '<path d="M71 59 C90 60 104 52 110 40 C92 38 77 45 71 59Z"/>'
-      '<path d="M34 64 Q60 69 86 64"/></g></svg></div>'
-      f'<div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;"><div class="index-topper-pill">{side}</div><div class="index-topper-pill">TRENDING</div></div>'
-      '</div><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:9px;">'
-      f'<div><div class="index-topper-metric-label">{side} PRICE</div><div class="index-topper-metric-value">₹{entry_price:,.2f}</div></div>'
-      f'<div><div class="index-topper-metric-label">TARGET PRICE</div><div class="index-topper-metric-value index-topper-target">₹{target_price:,.2f}</div></div>'
-      '</div></div>'
-    )
-
-
-def render_trending_now_sidebar_cards():
-    entries = refresh_trending_now_entries()
-    if entries:
-        st.markdown('<div style="font-size:.67rem;font-weight:900;letter-spacing:.12em;color:#658B4E;margin:8px 0 3px;">TRENDING NOW</div>', unsafe_allow_html=True)
-        for entry in entries:
-            card = render_trending_now_signal_card(entry, compact=False)
-            if card:
-                st.markdown(card, unsafe_allow_html=True)
-
-
-
-def render_trending_now_main_cards():
-    """Show Trending Now signal cards only on the Trending Now dashboard."""
-    entries = st.session_state.get("_trending_now_entries_current")
-    if not isinstance(entries, list):
-        entries = refresh_trending_now_entries()
-    if not entries:
-        return
-    st.markdown(
-        '<div style="font-size:.72rem;font-weight:900;letter-spacing:.13em;'
-        'color:#658B4E;margin:2px 0 10px;">TRENDING NOW SIGNALS</div>',
-        unsafe_allow_html=True,
-    )
-    for start in range(0, len(entries), 2):
-        columns = st.columns(2)
-        for offset, column in enumerate(columns):
-            index = start + offset
-            if index >= len(entries):
-                continue
-            card_html = render_trending_now_signal_card(entries[index], compact=False)
-            if card_html:
-                with column:
-                    st.markdown(card_html, unsafe_allow_html=True)
-
-
-def render_trending_now_dashboard():
-    st_autorefresh(interval=15_000, limit=None, key="trending_now_live_refresh")
-    heading_flower, heading_brand = st.columns([0.10, 0.90], gap="small")
-    with heading_flower:
-        st.markdown(
-            """
-            <div style="height:46px;display:flex;align-items:center;justify-content:center;">
-              <svg viewBox="0 0 120 72" width="46" height="32" aria-hidden="true"
-                   xmlns="http://www.w3.org/2000/svg">
-                <defs>
-                  <linearGradient id="trendingNowTitleFlowerShimmer" x1="-100%" y1="0%" x2="0%" y2="0%">
-                    <stop offset="0%" stop-color="#658B4E"/>
-                    <stop offset="38%" stop-color="#658B4E"/>
-                    <stop offset="50%" stop-color="#FFFFFF"/>
-                    <stop offset="62%" stop-color="#658B4E"/>
-                    <stop offset="100%" stop-color="#658B4E"/>
-                    <animate attributeName="x1" values="-100%;100%;-100%" dur="4.2s" repeatCount="indefinite"/>
-                    <animate attributeName="x2" values="0%;200%;0%" dur="4.2s" repeatCount="indefinite"/>
-                  </linearGradient>
-                </defs>
-                <g fill="none" stroke="url(#trendingNowTitleFlowerShimmer)" stroke-width="3.2"
-                   stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M60 58 C43 43 43 24 60 8 C77 24 77 43 60 58Z"/>
-                  <path d="M55 58 C34 51 22 35 27 20 C43 26 54 40 55 58Z"/>
-                  <path d="M65 58 C86 51 98 35 93 20 C77 26 66 40 65 58Z"/>
-                  <path d="M49 59 C30 60 16 52 10 40 C28 38 43 45 49 59Z"/>
-                  <path d="M71 59 C90 60 104 52 110 40 C92 38 77 45 71 59Z"/>
-                  <path d="M34 64 Q60 69 86 64"/>
-                </g>
-              </svg>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-    with heading_brand:
-        st.title("6thSense-Vardaan")
-    st.subheader("Trending Now")
-    with st.form("trending_now_add_form", clear_on_submit=True):
-        c1,c2=st.columns([1.4,1])
-        with c1: stock_name=st.text_input("Stock Name",placeholder="e.g. XYZ")
-        with c2: side=st.selectbox("Signal",["BUY","SELL"])
-        p1,p2=st.columns(2)
-        with p1: entry_price=st.number_input("Buy Price" if side=="BUY" else "Sell Price",min_value=0.01,value=1.00,step=0.05,format="%.2f")
-        with p2: target_price=st.number_input("Target Price",min_value=0.01,value=1.00,step=0.05,format="%.2f")
-        submitted=st.form_submit_button("＋ Add to Trending Now",use_container_width=True)
-    if submitted:
-        symbol=normalize_stock_symbol(stock_name)
-        if not symbol: st.error("Enter a valid stock name.")
-        else:
-            entries=get_trending_now_entries()
-            entries.append({"id":str(time.time_ns()),"symbol":symbol,"side":side,"entry_price":round(float(entry_price),2),"target_price":round(float(target_price),2),"achieved":False,"created_at":datetime.now(timezone.utc).isoformat()})
-            try:
-                save_trending_now_entries(entries)
-                st.success(f"{symbol} added to Trending Now.")
-            except Exception as error: st.error(f"Could not save Trending Now entry: {error}")
-    render_trending_now_main_cards()
 def render_stock_day_signal_card(symbol, signal_type, entry_price, target_price, target_achieved=False, next_session=False):
     """Render a Stock of the Day card; preserve its dimensions across market/off-market states."""
     is_buy = signal_type == "BUY"
@@ -6969,9 +6789,6 @@ with st.sidebar:
                 render_compact_header_signal_deck(header_signal_cards)
             except Exception:
                 pass
-
-    render_trending_now_sidebar_cards()
-
     st.markdown(
         f"""
         <div style="
@@ -7018,7 +6835,7 @@ with st.sidebar:
 
     # Match Signal: Stock of the Day is a navigation option only when
     # at least one blue-font Buy or red-font Sell stock is marked in AutoGreen.
-    dashboard_options = ["Index Toppers", "TR.Star", "Trending Now"]
+    dashboard_options = ["Index Toppers", "TR.Star"]
     if stock_day_nav_visible:
         dashboard_options.append("Stock of the Day")
     dashboard_options.append("Master Excel")
@@ -7043,7 +6860,6 @@ with st.sidebar:
         format_func=lambda item: {
             "Index Toppers": "🏆  Index Toppers",
             "TR.Star": "⭐  TR.Star",
-            "Trending Now": "🔥  Trending Now",
             "Stock of the Day": "📅  Stock of the Day",
             "Master Excel": "📊  Master Excel",
         }[item],
@@ -7073,8 +6889,6 @@ elif page == "TR.Star":
 elif page == "Stock of the Day":
     render_stock_of_the_day_dashboard()
 
-elif page == "Trending Now":
-    render_trending_now_dashboard()
 
 elif page == "Master Excel":
 
@@ -8027,7 +7841,6 @@ with st.container(key="vardaan-bottom-nav"):
         format_func=lambda item: {
             "Index Toppers": "🏆  Index Toppers",
             "TR.Star": "⭐  TR.Star",
-            "Trending Now": "🔥  Trending Now",
             "Stock of the Day": "📅  Stock of the Day",
             "Master Excel": "📊  Master Excel",
         }[item],
