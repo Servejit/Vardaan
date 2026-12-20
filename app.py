@@ -3956,6 +3956,31 @@ def render_trending_now_sidebar_cards():
                 st.markdown(card, unsafe_allow_html=True)
 
 
+
+def render_trending_now_main_cards():
+    """Show Trending Now signal cards in the main area of every dashboard."""
+    entries = st.session_state.get("_trending_now_entries_current")
+    if not isinstance(entries, list):
+        entries = refresh_trending_now_entries()
+    if not entries:
+        return
+    st.markdown(
+        '<div style="font-size:.72rem;font-weight:900;letter-spacing:.13em;'
+        'color:#658B4E;margin:2px 0 10px;">TRENDING NOW SIGNALS</div>',
+        unsafe_allow_html=True,
+    )
+    for start in range(0, len(entries), 2):
+        columns = st.columns(2)
+        for offset, column in enumerate(columns):
+            index = start + offset
+            if index >= len(entries):
+                continue
+            card_html = render_trending_now_signal_card(entries[index], compact=False)
+            if card_html:
+                with column:
+                    st.markdown(card_html, unsafe_allow_html=True)
+
+
 def render_trending_now_dashboard():
     st_autorefresh(interval=15_000, limit=None, key="trending_now_live_refresh")
     st.markdown('<div class="index-topper-hero"><div class="index-topper-kicker">6THSENSE · VARDAAN</div><div class="index-topper-title">Trending Now</div><div class="index-topper-sub">Add independent Buy or Sell signals with your own entry and target prices.</div></div>', unsafe_allow_html=True)
@@ -3977,21 +4002,6 @@ def render_trending_now_dashboard():
                 save_trending_now_entries(entries)
                 st.success(f"{symbol} added to Trending Now.")
             except Exception as error: st.error(f"Could not save Trending Now entry: {error}")
-    entries=refresh_trending_now_entries()
-    if not entries:
-        st.info("No Trending Now signals have been added yet.")
-        return
-    st.markdown("### TRENDING SIGNALS")
-    for start in range(0,len(entries),2):
-        cols=st.columns(2)
-        for offset,col in enumerate(cols):
-            idx=start+offset
-            if idx<len(entries):
-                card=render_trending_now_signal_card(entries[idx])
-                if card:
-                    with col: st.markdown(card,unsafe_allow_html=True)
-
-
 def render_stock_day_signal_card(symbol, signal_type, entry_price, target_price, target_achieved=False, next_session=False):
     """Render a Stock of the Day card; preserve its dimensions across market/off-market states."""
     is_buy = signal_type == "BUY"
@@ -7017,6 +7027,9 @@ with st.sidebar:
         logout()
 
 page = st.session_state.get("main_dashboard_default_index_v2", "Index Toppers")
+
+render_trending_now_main_cards()
+
 
 if page == "Index Toppers":
     render_index_toppers_dashboard()
