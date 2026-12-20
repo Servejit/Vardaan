@@ -4051,7 +4051,7 @@ def render_stock_day_signal_card(symbol, signal_type, entry_price, target_price,
 
 
 def render_stock_of_the_day_dashboard():
-    """Show green-font Buy and red-font Sell stocks at Open +/- 0.50 percent."""
+    """Show blue-font Buy and red-font Sell stocks at Open +/- 0.50 percent."""
     st.markdown(
         """
         <style>
@@ -4142,7 +4142,7 @@ def render_stock_of_the_day_dashboard():
         return
 
     if not buy_symbols and not sell_symbols:
-        st.info("Stock of the Day is hidden because no green-font or red-font stocks are marked in Master Excel.")
+        st.info("Stock of the Day is hidden because no blue-font or red-font stocks are marked in Master Excel.")
         return
 
     symbols = list(dict.fromkeys(buy_symbols + sell_symbols))
