@@ -3951,14 +3951,14 @@ def render_trending_now_sidebar_cards():
     if entries:
         st.markdown('<div style="font-size:.67rem;font-weight:900;letter-spacing:.12em;color:#658B4E;margin:8px 0 3px;">TRENDING NOW</div>', unsafe_allow_html=True)
         for entry in entries:
-            card = render_trending_now_signal_card(entry, compact=True)
+            card = render_trending_now_signal_card(entry, compact=False)
             if card:
                 st.markdown(card, unsafe_allow_html=True)
 
 
 
 def render_trending_now_main_cards():
-    """Show Trending Now signal cards in the main area of every dashboard."""
+    """Show Trending Now signal cards only on the Trending Now dashboard."""
     entries = st.session_state.get("_trending_now_entries_current")
     if not isinstance(entries, list):
         entries = refresh_trending_now_entries()
@@ -4002,6 +4002,7 @@ def render_trending_now_dashboard():
                 save_trending_now_entries(entries)
                 st.success(f"{symbol} added to Trending Now.")
             except Exception as error: st.error(f"Could not save Trending Now entry: {error}")
+    render_trending_now_main_cards()
 def render_stock_day_signal_card(symbol, signal_type, entry_price, target_price, target_achieved=False, next_session=False):
     """Render a Stock of the Day card; preserve its dimensions across market/off-market states."""
     is_buy = signal_type == "BUY"
@@ -7027,9 +7028,6 @@ with st.sidebar:
         logout()
 
 page = st.session_state.get("main_dashboard_default_index_v2", "Index Toppers")
-
-render_trending_now_main_cards()
-
 
 if page == "Index Toppers":
     render_index_toppers_dashboard()
