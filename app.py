@@ -3983,7 +3983,40 @@ def render_trending_now_main_cards():
 
 def render_trending_now_dashboard():
     st_autorefresh(interval=15_000, limit=None, key="trending_now_live_refresh")
-    st.title("6thSense-Vardaan")
+    heading_flower, heading_brand = st.columns([0.10, 0.90], gap="small")
+    with heading_flower:
+        st.markdown(
+            """
+            <div style="height:46px;display:flex;align-items:center;justify-content:center;">
+              <svg viewBox="0 0 120 72" width="46" height="32" aria-hidden="true"
+                   xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <linearGradient id="trendingNowTitleFlowerShimmer" x1="-100%" y1="0%" x2="0%" y2="0%">
+                    <stop offset="0%" stop-color="#658B4E"/>
+                    <stop offset="38%" stop-color="#658B4E"/>
+                    <stop offset="50%" stop-color="#FFFFFF"/>
+                    <stop offset="62%" stop-color="#658B4E"/>
+                    <stop offset="100%" stop-color="#658B4E"/>
+                    <animate attributeName="x1" values="-100%;100%;-100%" dur="4.2s" repeatCount="indefinite"/>
+                    <animate attributeName="x2" values="0%;200%;0%" dur="4.2s" repeatCount="indefinite"/>
+                  </linearGradient>
+                </defs>
+                <g fill="none" stroke="url(#trendingNowTitleFlowerShimmer)" stroke-width="3.2"
+                   stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M60 58 C43 43 43 24 60 8 C77 24 77 43 60 58Z"/>
+                  <path d="M55 58 C34 51 22 35 27 20 C43 26 54 40 55 58Z"/>
+                  <path d="M65 58 C86 51 98 35 93 20 C77 26 66 40 65 58Z"/>
+                  <path d="M49 59 C30 60 16 52 10 40 C28 38 43 45 49 59Z"/>
+                  <path d="M71 59 C90 60 104 52 110 40 C92 38 77 45 71 59Z"/>
+                  <path d="M34 64 Q60 69 86 64"/>
+                </g>
+              </svg>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+    with heading_brand:
+        st.title("6thSense-Vardaan")
     st.subheader("Trending Now")
     with st.form("trending_now_add_form", clear_on_submit=True):
         c1,c2=st.columns([1.4,1])
