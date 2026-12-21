@@ -7010,8 +7010,8 @@ with st.sidebar:
     with header_signal_col:
         if stock_day_nav_visible:
             try:
-                header_master_bytes = get_cached_header_master_bytes()
-                header_signal_cards = build_compact_header_signal_cards(header_master_bytes)
+                # The builder handles a missing/unreadable workbook and still loads manual entries.
+                header_signal_cards = build_compact_header_signal_cards(None)
                 render_compact_header_signal_deck(header_signal_cards)
             except Exception:
                 pass
