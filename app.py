@@ -4016,7 +4016,7 @@ def render_stock_day_signal_card(symbol, signal_type, entry_price, target_price,
 
 
 def render_stock_of_the_day_dashboard():
-    """Show automatic white-font Stock of the Day signals only."""
+    """Show white-font and manually added Stock of the Day signals."""
     st.markdown(
         """
         <style>
@@ -4099,16 +4099,28 @@ def render_stock_of_the_day_dashboard():
         key="stock_of_the_day_font_cards_refresh",
     )
 
-    # Stock of the Day is driven only by automatic white-font signals.
+    # Load automatic white-font signals and manually saved signals independently.
     try:
         master_bytes = get_cached_header_master_bytes()
         buy_symbols, sell_symbols = get_stock_day_font_signal_symbols(master_bytes)
     except Exception as error:
         buy_symbols, sell_symbols = [], []
         st.warning(f"White-font Stock of the Day signals are temporarily unavailable: {error}")
-    all_symbols = list(dict.fromkeys(buy_symbols + sell_symbols))
+
+    try:
+        permanent_entries = load_stock_day_manual_entries()
+    except Exception as error:
+        permanent_entries = []
+        st.error(f"Could not load saved manual Stock of the Day signals: {error}")
+
+    manual_symbols = [
+        normalize_stock_symbol(item.get("symbol"))
+        for item in permanent_entries
+        if normalize_stock_symbol(item.get("symbol"))
+    ]
+    all_symbols = list(dict.fromkeys(buy_symbols + sell_symbols + manual_symbols))
     if not all_symbols:
-        st.info("Stock of the Day is hidden because no white-font stocks are saved.")
+        st.info("No Stock of the Day signals are currently saved.")
         return
 
     with st.spinner(f"Loading prices for {len(all_symbols)} Stock of the Day signals..."):
