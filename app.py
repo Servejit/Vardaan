@@ -2295,7 +2295,7 @@ def _stock_day_market_is_open():
 
 
 def build_compact_header_signal_cards(workbook_bytes):
-    """Build original automatic green/red font cards plus separate permanent manual cards."""
+    """Build white-font BUY cards plus separate permanent manual cards."""
     # Manual entries must remain available even if the Master workbook/font scan fails.
     try:
         buy_symbols, sell_symbols = get_header_font_signal_symbols(workbook_bytes)
@@ -3915,44 +3915,14 @@ def is_blue_font_color(color, workbook=None):
 
 @st.cache_data(ttl=60, max_entries=2, show_spinner=False)
 def get_stock_day_font_signal_symbols(workbook_bytes):
-    """Read green Buy and red Sell stock symbols from AutoGreen column A."""
+    """Read only explicitly white-font stocks from AutoGreen Column A as BUY signals."""
     if not workbook_bytes:
         return [], []
-    workbook = load_workbook(
-        io.BytesIO(workbook_bytes),
-        data_only=False,
-        read_only=False,
-    )
-    try:
-        ws = next(
-            (sheet for sheet in workbook.worksheets
-             if sheet.title.strip().casefold() == "autogreen"),
-            None,
-        )
-        if ws is None:
-            return [], []
 
-        ignored_labels = {
-            "SYMBOL", "STOCK", "STOCKNAME", "STOCK_NAME", "NAME",
-            "SCRIP", "NSE", "TICKER", "COMPANY",
-        }
-        buy_symbols = []
-        sell_symbols = []
-        for row_number in range(1, (ws.max_row or 0) + 1):
-            cell = ws.cell(row=row_number, column=1)
-            if not isinstance(cell.value, str):
-                continue
-            symbol = normalize_stock_symbol(cell.value)
-            if not symbol or symbol in ignored_labels or len(symbol) > 30:
-                continue
-            if is_green_font_color(cell.font.color, workbook):
-                buy_symbols.append(symbol)
-            elif is_red_font_color(cell.font.color, workbook):
-                sell_symbols.append(symbol)
-
-        return list(dict.fromkeys(buy_symbols)), list(dict.fromkeys(sell_symbols))
-    finally:
-        workbook.close()
+    # Stock of the Day automatic signals now use WHITE font only.
+    # Green and red font colours are deliberately ignored.
+    white_symbols = get_white_font_master_column_a_symbols(workbook_bytes)
+    return list(dict.fromkeys(white_symbols)), []
 
 
 def _stock_day_card_style(stock_name):
@@ -4071,7 +4041,7 @@ def render_stock_day_signal_card(symbol, signal_type, entry_price, target_price,
 
 
 def render_stock_of_the_day_dashboard():
-    """Show green-font Buy and red-font Sell stocks with manually entered prices."""
+    """Show white-font BUY stocks and separately saved manual signals."""
     st.markdown(
         """
         <style>
@@ -4176,14 +4146,14 @@ def render_stock_of_the_day_dashboard():
     all_symbols = list(dict.fromkeys(buy_symbols + sell_symbols + manual_symbols))
     if not all_symbols:
         st.info(
-            "Stock of the Day is hidden because no green/red font stocks or manual signals are saved."
+            "Stock of the Day is hidden because no white-font stocks or manual signals are saved."
         )
         return
 
     with st.spinner(f"Loading prices for {len(all_symbols)} Stock of the Day signals..."):
         quotes = get_trstar_live_prices(all_symbols)
 
-    # Restore missing session Open values for the original font-based cards.
+    # Restore missing session Open values for white-font BUY cards.
     font_symbols = list(dict.fromkeys(buy_symbols + sell_symbols))
     missing_open_symbols = []
     for symbol in font_symbols:
@@ -4201,7 +4171,7 @@ def render_stock_of_the_day_dashboard():
             if fallback_open is not None and fallback_open > 0:
                 quotes.setdefault(symbol, {})["open"] = fallback_open
 
-    # ORIGINAL FUNCTION: green font = Buy, red font = Sell, Open-based +/-0.50%.
+    # WHITE-FONT FUNCTION: white font = BUY, Open-based +0.50% target.
     def render_font_signal_group(title, marked_symbols, signal_type):
         st.markdown(
             "<div style='background:#B7D7A8;color:#365B3B;padding:10px 14px;"
@@ -4241,7 +4211,7 @@ def render_stock_of_the_day_dashboard():
             )
 
     if buy_symbols or sell_symbols:
-        st.markdown("### FONT-BASED STOCK OF THE DAY")
+        st.markdown("### WHITE-FONT STOCK OF THE DAY")
         if buy_symbols and sell_symbols:
             buy_col, sell_col = st.columns(2)
             with buy_col:
