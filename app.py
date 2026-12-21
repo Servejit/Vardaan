@@ -7447,15 +7447,17 @@ elif page == "Master Excel":
                         height=130,
                     ).strip()
                 with match_col2:
+                    # Only White and Black remain available in Master Excel.
+                    # Reset any older saved Green/Red selection before rendering.
+                    if st.session_state.get("master_match_font_colour_name") not in ("White", "Black"):
+                        st.session_state["master_match_font_colour_name"] = "White"
                     match_font_colour_name = st.selectbox(
                         "Font Colour",
-                        ["Green", "Red", "White", "Black"],
+                        ["White", "Black"],
                         key="master_match_font_colour_name",
                     )
 
                 match_font_colour_hex = {
-                    "Green": "FF008000",
-                    "Red": "FFFF0000",
                     "White": "FFFFFFFF",
                     "Black": "FF000000",
                 }[match_font_colour_name]
