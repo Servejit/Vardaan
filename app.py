@@ -2231,8 +2231,8 @@ def _stock_day_manual_price(symbol, side, field):
         return None
 
 
-def upsert_stock_day_manual_record(symbol, side, entry, target, achieved=None):
-    """Create/update a persistent manual signal without changing Master Excel."""
+def upsert_stock_day_manual_record(symbol, side, entry, target, achieved=None, reset_achieved=False):
+    """Create/update a persistent manual signal; optionally start a fresh target cycle."""
     symbol = normalize_stock_symbol(symbol)
     side = str(side or "").upper()
     if not symbol or side not in ("BUY", "SELL"):
@@ -2247,7 +2247,9 @@ def upsert_stock_day_manual_record(symbol, side, entry, target, achieved=None):
     record.update({"symbol":symbol, "side":side,
                    "entry":float(entry) if entry and float(entry)>0 else None,
                    "target":float(target) if target and float(target)>0 else None})
-    if achieved is not None:
+    if reset_achieved:
+        record["achieved"] = False
+    elif achieved is not None:
         record["achieved"] = bool(record.get("achieved") or achieved)
     save_stock_day_manual_entries(entries)
     return record
@@ -7289,6 +7291,31 @@ elif page == "Master Excel":
                 m_side = str(manual_item.get("side", "BUY")).upper()
                 m_status = "TARGET ACHIEVED" if manual_item.get("achieved") else "ACTIVE"
                 st.write(f"{m_symbol} · {m_side} · {m_status}")
+                with st.form(f"restart_manual_stock_{m_symbol}_{m_side}", clear_on_submit=False):
+                    restart_entry = st.number_input(
+                        f"{m_symbol} {m_side} New Entry Price",
+                        min_value=0.0, value=float(manual_item.get("entry") or 0.0),
+                        step=0.05, format="%.2f",
+                    )
+                    restart_target = st.number_input(
+                        f"{m_symbol} {m_side} New Target Price",
+                        min_value=0.0, value=float(manual_item.get("target") or 0.0),
+                        step=0.05, format="%.2f",
+                    )
+                    restart_submit = st.form_submit_button("Start New Signal", use_container_width=True)
+                if restart_submit:
+                    if restart_entry <= 0 or restart_target <= 0:
+                        st.error("Enter new Entry Price and Target Price above zero.")
+                    else:
+                        try:
+                            upsert_stock_day_manual_record(
+                                m_symbol, m_side, restart_entry, restart_target,
+                                reset_achieved=True,
+                            )
+                            st.success(f"{m_symbol} {m_side} restarted as a new signal.")
+                            st.rerun()
+                        except Exception as restart_error:
+                            st.error(f"Could not restart {m_symbol}: {restart_error}")
                 if st.button(f"Remove {m_symbol} {m_side}", key=f"remove_manual_stock_{m_symbol}_{m_side}"):
                     try:
                         remaining = [item for item in saved_manual_entries
