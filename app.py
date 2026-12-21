@@ -2018,18 +2018,6 @@ def get_trstar_white_font_symbols(workbook_bytes):
         workbook.close()
 
 
-def is_red_font_color(color, workbook=None):
-    """Recognise red Excel font colours, including workbook theme colours."""
-    raw = _excel_font_color_rgb(color, workbook)
-    if raw:
-        try:
-            red, green, blue = (int(raw[i:i + 2], 16) for i in (0, 2, 4))
-            return red >= 100 and red > green * 1.20 and red > blue * 1.15
-        except ValueError:
-            return False
-    return color is not None and color.type == "indexed" and color.indexed == 2
-
-
 @st.cache_data(ttl=60, max_entries=1, show_spinner=False)
 def get_cached_header_master_bytes():
     """Fetch a fresh-enough Master workbook for Stock of the Day and its mirrored sidebar.
@@ -3888,19 +3876,6 @@ _TRSTAR_ALPHABET_COLORS = {
     "Y": "#B8860B",
     "Z": "#36454F"
 }
-
-
-def is_green_font_color(color, workbook=None):
-    """Recognise green Excel font colours, including workbook theme colours."""
-    raw = _excel_font_color_rgb(color, workbook)
-    if raw:
-        try:
-            red, green, blue = (int(raw[i:i + 2], 16) for i in (0, 2, 4))
-            return green >= 70 and green > red * 1.12 and green > blue * 1.08
-        except ValueError:
-            return False
-    return color is not None and color.type == "indexed" and color.indexed in (3, 10)
-
 
 
 def is_blue_font_color(color, workbook=None):
