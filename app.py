@@ -2191,6 +2191,38 @@ pillEl.addEventListener("click", () => {
     components.html(component_html, height=55, scrolling=False)
 
 
+
+STOCK_DAY_MANUAL_PATH = "stock_day_manual_entries.json"
+
+def load_stock_day_manual_entries():
+    """Load permanent custom Stock of the Day signals."""
+    try:
+        raw = admin.storage.from_(BUCKET).download(STOCK_DAY_MANUAL_PATH)
+        return json.loads(raw.decode("utf-8")) if raw else []
+    except Exception:
+        return []
+
+
+def save_stock_day_manual_entries(entries):
+    """Persist manual Stock of the Day signals independently of Master Excel."""
+    payload = json.dumps(entries, ensure_ascii=False, indent=2).encode("utf-8")
+    admin.storage.from_(BUCKET).upload(
+            STOCK_DAY_MANUAL_PATH, payload,
+            {"content-type":"application/json", "upsert":"true"}
+        )
+
+
+def stock_day_manual_key(symbol, side):
+    return normalize_stock_symbol(symbol) + "|" + str(side).upper()
+
+
+def get_stock_day_manual_record(symbol, side, entries=None):
+    entries = load_stock_day_manual_entries() if entries is None else entries
+    key = stock_day_manual_key(symbol, side)
+    return next((item for item in entries
+                 if stock_day_manual_key(item.get("symbol"), item.get("side")) == key), None)
+
+
 def _stock_day_manual_price(symbol, side, field):
     """Return a positive manually entered Stock of the Day price for this session."""
     key = f"stock_day_manual_{field}_{side}_{normalize_stock_symbol(symbol)}"
