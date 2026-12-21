@@ -2296,7 +2296,11 @@ def _stock_day_market_is_open():
 
 def build_compact_header_signal_cards(workbook_bytes):
     """Build original automatic green/red font cards plus separate permanent manual cards."""
-    buy_symbols, sell_symbols = get_header_font_signal_symbols(workbook_bytes)
+    # Manual entries must remain available even if the Master workbook/font scan fails.
+    try:
+        buy_symbols, sell_symbols = get_header_font_signal_symbols(workbook_bytes)
+    except Exception:
+        buy_symbols, sell_symbols = [], []
     permanent_entries = load_stock_day_manual_entries()
     manual_symbols = [
         normalize_stock_symbol(item.get("symbol"))
@@ -4150,13 +4154,19 @@ def render_stock_of_the_day_dashboard():
         key="stock_of_the_day_font_cards_refresh",
     )
 
+    # Load the font-based and manual sources independently. Manual signals do not
+    # depend on a Master Excel upload or on the font-colour scan.
     try:
         master_bytes = get_cached_header_master_bytes()
         buy_symbols, sell_symbols = get_stock_day_font_signal_symbols(master_bytes)
+    except Exception as error:
+        buy_symbols, sell_symbols = [], []
+        st.warning(f"Font-based Stock of the Day signals are temporarily unavailable: {error}")
+    try:
         permanent_entries = load_stock_day_manual_entries()
     except Exception as error:
-        st.error(f"Could not read Buy/Sell font colours from Master Excel: {error}")
-        return
+        permanent_entries = []
+        st.error(f"Could not load saved manual Stock of the Day signals: {error}")
 
     manual_symbols = [
         normalize_stock_symbol(item.get("symbol"))
@@ -6975,7 +6985,7 @@ with st.sidebar:
             """.replace("VARDAAN", "VARDAAN"),
             unsafe_allow_html=True
         )
-    # Match Signal: show Stock of the Day cards only when marked stocks exist.
+    # Manual signals independently enable the dashboard and sidebar cards.
     try:
         _stock_day_nav_bytes = get_cached_header_master_bytes()
         stock_day_nav_buy_symbols, stock_day_nav_sell_symbols = (
@@ -6983,7 +6993,19 @@ with st.sidebar:
         )
     except Exception:
         stock_day_nav_buy_symbols, stock_day_nav_sell_symbols = [], []
-    stock_day_nav_visible = bool(stock_day_nav_buy_symbols or stock_day_nav_sell_symbols)
+    try:
+        _stock_day_nav_manual_entries = load_stock_day_manual_entries()
+    except Exception:
+        _stock_day_nav_manual_entries = []
+    stock_day_nav_manual_visible = any(
+        normalize_stock_symbol(item.get("symbol"))
+        and str(item.get("side", "")).upper() in ("BUY", "SELL")
+        for item in _stock_day_nav_manual_entries
+    )
+    stock_day_nav_visible = bool(
+        stock_day_nav_buy_symbols or stock_day_nav_sell_symbols
+        or stock_day_nav_manual_visible
+    )
 
     with header_signal_col:
         if stock_day_nav_visible:
@@ -7038,7 +7060,7 @@ with st.sidebar:
         )
 
     # Match Signal: Stock of the Day is a navigation option only when
-    # at least one blue-font Buy or red-font Sell stock is marked in AutoGreen.
+    # at least one green/red-font stock or valid manual signal is available.
     dashboard_options = ["Index Toppers", "TR.Star"]
     if stock_day_nav_visible:
         dashboard_options.append("Stock of the Day")
