@@ -2169,9 +2169,15 @@ function renderCard() {
   cardEl.style.setProperty("--soft",mixWithWhite(base,.25));
   flowerStops.forEach(stop => stop.setAttribute("stop-color",base));
   symbolEl.textContent = item.symbol;
-  pillEl.textContent = item.achieved ? "TARGET ACHIEVED" : (item.side === "BUY" ? "BUY SIGNAL" : "SELL SIGNAL");
-  entryEl.textContent = item.achieved ? "" : (item.entry ? formatPrice(item.entry) : "Add manually");
-  targetEl.textContent = item.achieved ? "TARGET ACHIEVED" : (item.target ? formatPrice(item.target) : "Add manually");
+  if (item.manual) {
+    pillEl.textContent = item.achieved ? "TARGET ACHIEVED" : (item.side === "BUY" ? "BUY SIGNAL" : "SELL SIGNAL");
+    entryEl.textContent = item.achieved ? "" : (item.entry ? formatPrice(item.entry) : "Add manually");
+    targetEl.textContent = item.achieved ? "TARGET ACHIEVED" : (item.target ? formatPrice(item.target) : "Add manually");
+  } else {
+    pillEl.textContent = (item.side === "BUY" ? "BUY SIGNAL" : "SELL SIGNAL") + (item.next_session ? " · NEXT SESSION" : "");
+    entryEl.textContent = "Open Price";
+    targetEl.textContent = item.achieved ? "Target Hit" : (item.side === "BUY" ? "Open +0.50%" : "Open -0.50%");
+  }
 }
 renderCard();
 pillEl.addEventListener("click", () => {
@@ -2289,47 +2295,82 @@ def _stock_day_market_is_open():
 
 
 def build_compact_header_signal_cards(workbook_bytes):
-    """Build green/red sidebar cards with the same manually entered prices as the dashboard."""
+    """Build original automatic green/red font cards plus separate permanent manual cards."""
     buy_symbols, sell_symbols = get_header_font_signal_symbols(workbook_bytes)
     permanent_entries = load_stock_day_manual_entries()
-    for manual_item in permanent_entries:
-        manual_symbol = normalize_stock_symbol(manual_item.get("symbol"))
-        manual_side = str(manual_item.get("side", "")).upper()
-        if manual_symbol and manual_side == "BUY" and manual_symbol not in buy_symbols:
-            buy_symbols.append(manual_symbol)
-        elif manual_symbol and manual_side == "SELL" and manual_symbol not in sell_symbols:
-            sell_symbols.append(manual_symbol)
-    ordered_symbols = list(dict.fromkeys(buy_symbols + sell_symbols))
+    manual_symbols = [
+        normalize_stock_symbol(item.get("symbol"))
+        for item in permanent_entries
+        if normalize_stock_symbol(item.get("symbol"))
+    ]
+    ordered_symbols = list(dict.fromkeys(buy_symbols + sell_symbols + manual_symbols))
     if not ordered_symbols:
         return []
 
     market_open = _stock_day_market_is_open()
     quotes = get_autogreen_live_prices(tuple(ordered_symbols))
     cards = []
+
+    # Original font-based signals: Open Price and automatic +/-0.50% target.
     for side, symbols in (("BUY", buy_symbols), ("SELL", sell_symbols)):
         for symbol in symbols:
             quote = quotes.get(symbol, {}) if isinstance(quotes, dict) else {}
-            entry_price = _stock_day_manual_price(symbol, side, "entry")
-            target_price = _stock_day_manual_price(symbol, side, "target")
-            saved_record = get_stock_day_manual_record(symbol, side, permanent_entries)
-            achieved = bool(saved_record.get("achieved")) if saved_record else False
-            achieved = achieved or (
-                market_open and target_price is not None
-                and _stock_day_target_was_achieved(quote, side, target_price)
+            open_price = _autogreen_number(quote.get("open"))
+            if open_price is None or open_price <= 0:
+                continue
+            target_price = open_price * (1.005 if side == "BUY" else 0.995)
+            achieved = market_open and _stock_day_target_was_achieved(
+                quote, side, target_price
             )
-            if achieved and saved_record and not saved_record.get("achieved"):
-                saved_record["achieved"] = True
-                save_stock_day_manual_entries(permanent_entries)
-            first_letter = symbol[:1].upper()
-            base_color = _HEADER_SIGNAL_ALPHABET_COLORS.get(first_letter, "#485765")
             cards.append({
                 "symbol": symbol,
                 "side": side,
-                "entry": round(entry_price, 2) if entry_price is not None else None,
-                "target": round(target_price, 2) if target_price is not None else None,
+                "entry": round(open_price, 2),
+                "target": round(target_price, 2),
                 "achieved": achieved,
-                "base": base_color,
+                "next_session": not market_open,
+                "manual": False,
+                "base": _HEADER_SIGNAL_ALPHABET_COLORS.get(
+                    symbol[:1].upper(), "#485765"
+                ),
             })
+
+    # Manual signals are independent cards and never change the font-based lists.
+    changed = False
+    for record in permanent_entries:
+        symbol = normalize_stock_symbol(record.get("symbol"))
+        side = str(record.get("side", "")).upper()
+        if not symbol or side not in ("BUY", "SELL"):
+            continue
+        quote = quotes.get(symbol, {}) if isinstance(quotes, dict) else {}
+        try:
+            entry_price = float(record.get("entry") or 0)
+        except (TypeError, ValueError):
+            entry_price = 0.0
+        try:
+            target_price = float(record.get("target") or 0)
+        except (TypeError, ValueError):
+            target_price = 0.0
+        achieved = bool(record.get("achieved"))
+        if (not achieved and market_open and target_price > 0
+                and _stock_day_target_was_achieved(quote, side, target_price)):
+            record["achieved"] = True
+            achieved = True
+            changed = True
+        cards.append({
+            "symbol": symbol,
+            "side": side,
+            "entry": round(entry_price, 2) if entry_price > 0 else None,
+            "target": round(target_price, 2) if target_price > 0 else None,
+            "achieved": achieved,
+            "next_session": False,
+            "manual": True,
+            "base": _HEADER_SIGNAL_ALPHABET_COLORS.get(
+                symbol[:1].upper(), "#485765"
+            ),
+        })
+    if changed:
+        save_stock_day_manual_entries(permanent_entries)
     return cards
 
 
@@ -3963,15 +4004,16 @@ def render_stock_day_signal_card(symbol, signal_type, entry_price, target_price,
         if next_session and not manual_prices else ""
     )
     entry_display = (
-        " " if target_achieved else
+        " " if (manual_prices and target_achieved) else
         (_stock_day_format_manual_price(entry_price) if manual_prices else "Open Price")
     )
     target_display = (
-        " " if target_achieved else
+        " " if (manual_prices and target_achieved) else
         (_stock_day_format_manual_price(target_price) if manual_prices else
-         ("Open +0.50%" if is_buy else "Open -0.50%"))
+         ("Target Hit" if target_achieved else
+          ("Open +0.50%" if is_buy else "Open -0.50%")))
     )
-    if target_achieved:
+    if manual_prices and target_achieved:
         signal_label = "TARGET ACHIEVED"
     flower_gradient_id = (
         "stockDayFlower_"
@@ -4012,7 +4054,7 @@ def render_stock_day_signal_card(symbol, signal_type, entry_price, target_price,
         '</div>'
         + (
             '<div style="margin-top:18px;text-align:center;font-weight:950;letter-spacing:1.4px;">TARGET ACHIEVED</div>'
-            if target_achieved else
+            if (manual_prices and target_achieved) else
             '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;">'
             '<div><div class="index-topper-metric-label">ENTRY PRICE</div>'
             f'<div class="index-topper-metric-value">{html.escape(entry_display)}</div></div>'
@@ -4112,28 +4154,29 @@ def render_stock_of_the_day_dashboard():
         master_bytes = get_cached_header_master_bytes()
         buy_symbols, sell_symbols = get_stock_day_font_signal_symbols(master_bytes)
         permanent_entries = load_stock_day_manual_entries()
-        for manual_item in permanent_entries:
-            manual_symbol = normalize_stock_symbol(manual_item.get("symbol"))
-            manual_side = str(manual_item.get("side", "")).upper()
-            if manual_symbol and manual_side == "BUY" and manual_symbol not in buy_symbols:
-                buy_symbols.append(manual_symbol)
-            elif manual_symbol and manual_side == "SELL" and manual_symbol not in sell_symbols:
-                sell_symbols.append(manual_symbol)
     except Exception as error:
         st.error(f"Could not read Buy/Sell font colours from Master Excel: {error}")
         return
 
-    if not buy_symbols and not sell_symbols:
-        st.info("Stock of the Day is hidden because no green-font or red-font stocks are marked in Master Excel.")
+    manual_symbols = [
+        normalize_stock_symbol(item.get("symbol"))
+        for item in permanent_entries
+        if normalize_stock_symbol(item.get("symbol"))
+    ]
+    all_symbols = list(dict.fromkeys(buy_symbols + sell_symbols + manual_symbols))
+    if not all_symbols:
+        st.info(
+            "Stock of the Day is hidden because no green/red font stocks or manual signals are saved."
+        )
         return
 
-    symbols = list(dict.fromkeys(buy_symbols + sell_symbols))
-    with st.spinner(f"Loading Open Prices for {len(symbols)} marked stocks..."):
-        quotes = get_trstar_live_prices(symbols)
+    with st.spinner(f"Loading prices for {len(all_symbols)} Stock of the Day signals..."):
+        quotes = get_trstar_live_prices(all_symbols)
 
-    # Recover Open even when the quote routine rejects incomplete High/Low.
+    # Restore missing session Open values for the original font-based cards.
+    font_symbols = list(dict.fromkeys(buy_symbols + sell_symbols))
     missing_open_symbols = []
-    for symbol in symbols:
+    for symbol in font_symbols:
         quote = quotes.get(symbol, {})
         try:
             if float(quote.get("open")) > 0:
@@ -4148,7 +4191,8 @@ def render_stock_of_the_day_dashboard():
             if fallback_open is not None and fallback_open > 0:
                 quotes.setdefault(symbol, {})["open"] = fallback_open
 
-    def render_signal_group(title, marked_symbols, signal_type):
+    # ORIGINAL FUNCTION: green font = Buy, red font = Sell, Open-based +/-0.50%.
+    def render_font_signal_group(title, marked_symbols, signal_type):
         st.markdown(
             "<div style='background:#B7D7A8;color:#365B3B;padding:10px 14px;"
             "border-radius:8px;font-size:1.15rem;font-weight:800;margin:8px 0 10px 0;'>"
@@ -4156,80 +4200,101 @@ def render_stock_of_the_day_dashboard():
             unsafe_allow_html=True,
         )
         for symbol in marked_symbols:
-            entry_key = f"stock_day_manual_entry_{signal_type}_{normalize_stock_symbol(symbol)}"
-            target_key = f"stock_day_manual_target_{signal_type}_{normalize_stock_symbol(symbol)}"
-            current_entry = _stock_day_manual_price(symbol, signal_type, "entry") or 0.0
-            current_target = _stock_day_manual_price(symbol, signal_type, "target") or 0.0
-
-            st.markdown(f"**{html.escape(symbol)} — Manual Prices**")
-            entry_col, target_col = st.columns(2)
-            with entry_col:
-                entry_price = st.number_input(
-                    "Entry Price",
-                    min_value=0.0,
-                    value=float(current_entry),
-                    step=0.05,
-                    format="%.2f",
-                    key=entry_key,
-                )
-            with target_col:
-                target_price = st.number_input(
-                    "Target Price",
-                    min_value=0.0,
-                    value=float(current_target),
-                    step=0.05,
-                    format="%.2f",
-                    key=target_key,
-                )
-
-            entry_price = float(entry_price) if entry_price and entry_price > 0 else None
-            target_price = float(target_price) if target_price and target_price > 0 else None
             quote = quotes.get(symbol, {})
-            saved_signal = get_stock_day_manual_record(symbol, signal_type)
-            target_achieved = bool(saved_signal.get("achieved")) if saved_signal else False
-            target_achieved = target_achieved or (
-                market_open and target_price is not None
-                and _stock_day_target_was_achieved(quote, signal_type, target_price)
+            try:
+                open_price = float(quote.get("open"))
+            except (TypeError, ValueError):
+                open_price = 0.0
+            if open_price <= 0:
+                st.warning(f"Open Price is not available for {symbol}.")
+                continue
+            target_price = open_price * (
+                1.005 if signal_type == "BUY" else 0.995
             )
-            if target_achieved:
+            target_hit = (
+                market_open
+                and _stock_day_target_was_achieved(
+                    quote, signal_type, target_price
+                )
+            )
+            st.markdown(
+                render_stock_day_signal_card(
+                    symbol,
+                    signal_type,
+                    open_price,
+                    target_price,
+                    target_achieved=target_hit,
+                    next_session=not market_open,
+                    manual_prices=False,
+                ),
+                unsafe_allow_html=True,
+            )
+
+    if buy_symbols or sell_symbols:
+        st.markdown("### FONT-BASED STOCK OF THE DAY")
+        if buy_symbols and sell_symbols:
+            buy_col, sell_col = st.columns(2)
+            with buy_col:
+                render_font_signal_group("Buy Signal", buy_symbols, "BUY")
+            with sell_col:
+                render_font_signal_group("Sell Signal", sell_symbols, "SELL")
+        elif buy_symbols:
+            render_font_signal_group("Buy Signal", buy_symbols, "BUY")
+        else:
+            render_font_signal_group("Sell Signal", sell_symbols, "SELL")
+
+    # NEW, SEPARATE FUNCTION: manual signals saved from Master Excel admin panel.
+    if permanent_entries:
+        st.divider()
+        st.markdown("### MANUAL STOCK OF THE DAY SIGNALS")
+        for record in permanent_entries:
+            symbol = normalize_stock_symbol(record.get("symbol"))
+            signal_type = str(record.get("side", "")).upper()
+            if not symbol or signal_type not in ("BUY", "SELL"):
+                continue
+            quote = quotes.get(symbol, {})
+            try:
+                entry_price = float(record.get("entry") or 0)
+            except (TypeError, ValueError):
+                entry_price = 0.0
+            try:
+                target_price = float(record.get("target") or 0)
+            except (TypeError, ValueError):
+                target_price = 0.0
+
+            target_achieved = bool(record.get("achieved"))
+            if (
+                not target_achieved and market_open and target_price > 0
+                and _stock_day_target_was_achieved(
+                    quote, signal_type, target_price
+                )
+            ):
                 try:
                     upsert_stock_day_manual_record(
-                        symbol, signal_type, entry_price, target_price, achieved=True
+                        symbol,
+                        signal_type,
+                        entry_price,
+                        target_price,
+                        achieved=True,
                     )
+                    target_achieved = True
+                    record["achieved"] = True
                 except Exception as persist_error:
-                    st.warning(f"Target status could not be saved for {symbol}: {persist_error}")
-            elif entry_price is not None or target_price is not None:
-                try:
-                    upsert_stock_day_manual_record(
-                        symbol, signal_type, entry_price, target_price
+                    st.warning(
+                        f"Target status could not be saved for {symbol}: {persist_error}"
                     )
-                except Exception as persist_error:
-                    st.warning(f"Manual prices could not be saved for {symbol}: {persist_error}")
 
-            card = render_stock_day_signal_card(
-                symbol,
-                signal_type,
-                entry_price,
-                target_price,
-                target_achieved=target_achieved,
-                manual_prices=True,
+            st.markdown(
+                render_stock_day_signal_card(
+                    symbol,
+                    signal_type,
+                    entry_price if entry_price > 0 else None,
+                    target_price if target_price > 0 else None,
+                    target_achieved=target_achieved,
+                    manual_prices=True,
+                ),
+                unsafe_allow_html=True,
             )
-            st.markdown(card, unsafe_allow_html=True)
-
-    if buy_symbols and sell_symbols:
-        buy_col, sell_col = st.columns(2)
-        with buy_col:
-            render_signal_group("Buy Signal", buy_symbols, "BUY")
-        with sell_col:
-            render_signal_group("Sell Signal", sell_symbols, "SELL")
-    elif buy_symbols:
-        render_signal_group("Buy Signal", buy_symbols, "BUY")
-    elif sell_symbols:
-        render_signal_group("Sell Signal", sell_symbols, "SELL")
-
-
-
-
 
 def get_index_toppers_dated_o2l_values(symbols):
     """Return dated O2L headings and values from Master Excel columns U:W."""
