@@ -2169,9 +2169,9 @@ function renderCard() {
   cardEl.style.setProperty("--soft",mixWithWhite(base,.25));
   flowerStops.forEach(stop => stop.setAttribute("stop-color",base));
   symbolEl.textContent = item.symbol;
-  pillEl.textContent = item.side === "BUY" ? "BUY SIGNAL" : "SELL SIGNAL";
-  entryEl.textContent = item.entry ? formatPrice(item.entry) : "Add manually";
-  targetEl.textContent = item.achieved ? "Target Hit" : (item.target ? formatPrice(item.target) : "Add manually");
+  pillEl.textContent = item.achieved ? "TARGET ACHIEVED" : (item.side === "BUY" ? "BUY SIGNAL" : "SELL SIGNAL");
+  entryEl.textContent = item.achieved ? "" : (item.entry ? formatPrice(item.entry) : "Add manually");
+  targetEl.textContent = item.achieved ? "TARGET ACHIEVED" : (item.target ? formatPrice(item.target) : "Add manually");
 }
 renderCard();
 pillEl.addEventListener("click", () => {
@@ -4185,7 +4185,9 @@ def render_stock_of_the_day_dashboard():
             entry_price = float(entry_price) if entry_price and entry_price > 0 else None
             target_price = float(target_price) if target_price and target_price > 0 else None
             quote = quotes.get(symbol, {})
-            target_achieved = (
+            saved_signal = get_stock_day_manual_record(symbol, signal_type)
+            target_achieved = bool(saved_signal.get("achieved")) if saved_signal else False
+            target_achieved = target_achieved or (
                 market_open and target_price is not None
                 and _stock_day_target_was_achieved(quote, signal_type, target_price)
             )
