@@ -7011,7 +7011,7 @@ with st.sidebar:
         if stock_day_nav_visible:
             try:
                 # The builder handles a missing/unreadable workbook and still loads manual entries.
-                header_signal_cards = build_compact_header_signal_cards(None)
+                header_signal_cards = build_compact_header_signal_cards(_stock_day_nav_bytes)
                 render_compact_header_signal_deck(header_signal_cards)
             except Exception:
                 pass
