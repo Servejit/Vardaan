@@ -2224,13 +2224,39 @@ def get_stock_day_manual_record(symbol, side, entries=None):
 
 
 def _stock_day_manual_price(symbol, side, field):
-    """Return a positive manually entered Stock of the Day price for this session."""
+    """Return a positive permanent manual Stock of the Day price."""
     key = f"stock_day_manual_{field}_{side}_{normalize_stock_symbol(symbol)}"
+    value = st.session_state.get(key, None)
+    if value in (None, ""):
+        record = get_stock_day_manual_record(symbol, side)
+        value = record.get(field) if record else None
     try:
-        value = float(st.session_state.get(key, 0) or 0)
-        return value if value > 0 else None
+        number = float(value or 0)
+        return number if number > 0 else None
     except (TypeError, ValueError):
         return None
+
+
+def upsert_stock_day_manual_record(symbol, side, entry, target, achieved=None):
+    """Create/update a persistent manual signal without changing Master Excel."""
+    symbol = normalize_stock_symbol(symbol)
+    side = str(side or "").upper()
+    if not symbol or side not in ("BUY", "SELL"):
+        raise ValueError("Enter a stock name and choose Buy or Sell.")
+    entries = load_stock_day_manual_entries()
+    key = stock_day_manual_key(symbol, side)
+    record = next((item for item in entries
+                   if stock_day_manual_key(item.get("symbol"), item.get("side")) == key), None)
+    if record is None:
+        record = {"symbol":symbol, "side":side, "entry":None, "target":None, "achieved":False}
+        entries.append(record)
+    record.update({"symbol":symbol, "side":side,
+                   "entry":float(entry) if entry and float(entry)>0 else None,
+                   "target":float(target) if target and float(target)>0 else None})
+    if achieved is not None:
+        record["achieved"] = bool(record.get("achieved") or achieved)
+    save_stock_day_manual_entries(entries)
+    return record
 
 
 def _stock_day_format_manual_price(value):
@@ -2265,6 +2291,14 @@ def _stock_day_market_is_open():
 def build_compact_header_signal_cards(workbook_bytes):
     """Build green/red sidebar cards with the same manually entered prices as the dashboard."""
     buy_symbols, sell_symbols = get_header_font_signal_symbols(workbook_bytes)
+    permanent_entries = load_stock_day_manual_entries()
+    for manual_item in permanent_entries:
+        manual_symbol = normalize_stock_symbol(manual_item.get("symbol"))
+        manual_side = str(manual_item.get("side", "")).upper()
+        if manual_symbol and manual_side == "BUY" and manual_symbol not in buy_symbols:
+            buy_symbols.append(manual_symbol)
+        elif manual_symbol and manual_side == "SELL" and manual_symbol not in sell_symbols:
+            sell_symbols.append(manual_symbol)
     ordered_symbols = list(dict.fromkeys(buy_symbols + sell_symbols))
     if not ordered_symbols:
         return []
@@ -2277,10 +2311,15 @@ def build_compact_header_signal_cards(workbook_bytes):
             quote = quotes.get(symbol, {}) if isinstance(quotes, dict) else {}
             entry_price = _stock_day_manual_price(symbol, side, "entry")
             target_price = _stock_day_manual_price(symbol, side, "target")
-            achieved = (
+            saved_record = get_stock_day_manual_record(symbol, side, permanent_entries)
+            achieved = bool(saved_record.get("achieved")) if saved_record else False
+            achieved = achieved or (
                 market_open and target_price is not None
                 and _stock_day_target_was_achieved(quote, side, target_price)
             )
+            if achieved and saved_record and not saved_record.get("achieved"):
+                saved_record["achieved"] = True
+                save_stock_day_manual_entries(permanent_entries)
             first_letter = symbol[:1].upper()
             base_color = _HEADER_SIGNAL_ALPHABET_COLORS.get(first_letter, "#485765")
             cards.append({
@@ -3924,13 +3963,16 @@ def render_stock_day_signal_card(symbol, signal_type, entry_price, target_price,
         if next_session and not manual_prices else ""
     )
     entry_display = (
-        _stock_day_format_manual_price(entry_price) if manual_prices else "Open Price"
+        " " if target_achieved else
+        (_stock_day_format_manual_price(entry_price) if manual_prices else "Open Price")
     )
     target_display = (
-        "Target Hit" if target_achieved else
+        " " if target_achieved else
         (_stock_day_format_manual_price(target_price) if manual_prices else
          ("Open +0.50%" if is_buy else "Open -0.50%"))
     )
+    if target_achieved:
+        signal_label = "TARGET ACHIEVED"
     flower_gradient_id = (
         "stockDayFlower_"
         + re.sub(r"[^A-Za-z0-9_-]", "_", str(symbol))
@@ -3968,12 +4010,17 @@ def render_stock_day_signal_card(symbol, signal_type, entry_price, target_price,
         f'{next_session_note}'
         '</div>'
         '</div>'
-        '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;">'
-        '<div><div class="index-topper-metric-label">ENTRY PRICE</div>'
-        f'<div class="index-topper-metric-value">{html.escape(entry_display)}</div></div>'
-        '<div><div class="index-topper-metric-label">TARGET PRICE</div>'
-        f'<div class="index-topper-metric-value index-topper-target">{html.escape(target_display)}</div></div>'
-        '</div></div>'
+        + (
+            '<div style="margin-top:18px;text-align:center;font-weight:950;letter-spacing:1.4px;">TARGET ACHIEVED</div>'
+            if target_achieved else
+            '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;">'
+            '<div><div class="index-topper-metric-label">ENTRY PRICE</div>'
+            f'<div class="index-topper-metric-value">{html.escape(entry_display)}</div></div>'
+            '<div><div class="index-topper-metric-label">TARGET PRICE</div>'
+            f'<div class="index-topper-metric-value index-topper-target">{html.escape(target_display)}</div></div>'
+            '</div>'
+        )
+        + '</div>'
     )
 
 
@@ -4064,6 +4111,14 @@ def render_stock_of_the_day_dashboard():
     try:
         master_bytes = get_cached_header_master_bytes()
         buy_symbols, sell_symbols = get_stock_day_font_signal_symbols(master_bytes)
+        permanent_entries = load_stock_day_manual_entries()
+        for manual_item in permanent_entries:
+            manual_symbol = normalize_stock_symbol(manual_item.get("symbol"))
+            manual_side = str(manual_item.get("side", "")).upper()
+            if manual_symbol and manual_side == "BUY" and manual_symbol not in buy_symbols:
+                buy_symbols.append(manual_symbol)
+            elif manual_symbol and manual_side == "SELL" and manual_symbol not in sell_symbols:
+                sell_symbols.append(manual_symbol)
     except Exception as error:
         st.error(f"Could not read Buy/Sell font colours from Master Excel: {error}")
         return
@@ -4134,6 +4189,21 @@ def render_stock_of_the_day_dashboard():
                 market_open and target_price is not None
                 and _stock_day_target_was_achieved(quote, signal_type, target_price)
             )
+            if target_achieved:
+                try:
+                    upsert_stock_day_manual_record(
+                        symbol, signal_type, entry_price, target_price, achieved=True
+                    )
+                except Exception as persist_error:
+                    st.warning(f"Target status could not be saved for {symbol}: {persist_error}")
+            elif entry_price is not None or target_price is not None:
+                try:
+                    upsert_stock_day_manual_record(
+                        symbol, signal_type, entry_price, target_price
+                    )
+                except Exception as persist_error:
+                    st.warning(f"Manual prices could not be saved for {symbol}: {persist_error}")
+
             card = render_stock_day_signal_card(
                 symbol,
                 signal_type,
@@ -7159,6 +7229,44 @@ elif page == "Master Excel":
     # ============================================================
 
     if is_admin:
+
+        st.divider()
+        st.markdown("**MANUAL STOCK OF THE DAY SIGNALS**")
+        st.caption("Add any stock independently of Master Excel Column A. Saved entries appear on the Stock of the Day dashboard and sidebar.")
+        with st.form("master_excel_manual_stock_day_form", clear_on_submit=True):
+            manual_symbol = st.text_input("Stock Name / NSE Symbol").strip().upper()
+            manual_side = st.selectbox("Signal", ["BUY", "SELL"])
+            manual_entry = st.number_input("Entry Price", min_value=0.0, step=0.05, format="%.2f")
+            manual_target = st.number_input("Target Price", min_value=0.0, step=0.05, format="%.2f")
+            manual_submit = st.form_submit_button("Save Manual Stock Signal", use_container_width=True)
+        if manual_submit:
+            try:
+                if not manual_symbol or manual_entry <= 0 or manual_target <= 0:
+                    st.error("Enter stock name, Entry Price and Target Price above zero.")
+                else:
+                    upsert_stock_day_manual_record(manual_symbol, manual_side, manual_entry, manual_target)
+                    st.success(f"{manual_symbol} {manual_side} signal saved permanently.")
+                    st.rerun()
+            except Exception as manual_error:
+                st.error(f"Could not save manual signal: {manual_error}")
+
+        saved_manual_entries = load_stock_day_manual_entries()
+        if saved_manual_entries:
+            st.markdown("**Saved Manual Signals**")
+            for manual_item in saved_manual_entries:
+                m_symbol = normalize_stock_symbol(manual_item.get("symbol"))
+                m_side = str(manual_item.get("side", "BUY")).upper()
+                m_status = "TARGET ACHIEVED" if manual_item.get("achieved") else "ACTIVE"
+                st.write(f"{m_symbol} · {m_side} · {m_status}")
+                if st.button(f"Remove {m_symbol} {m_side}", key=f"remove_manual_stock_{m_symbol}_{m_side}"):
+                    try:
+                        remaining = [item for item in saved_manual_entries
+                                     if stock_day_manual_key(item.get("symbol"), item.get("side")) != stock_day_manual_key(m_symbol, m_side)]
+                        save_stock_day_manual_entries(remaining)
+                        st.rerun()
+                    except Exception as remove_error:
+                        st.error(f"Could not remove {m_symbol}: {remove_error}")
+
 
         st.divider()
 
