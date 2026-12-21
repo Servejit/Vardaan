@@ -4201,7 +4201,6 @@ def render_stock_of_the_day_dashboard():
     # NEW, SEPARATE FUNCTION: manual signals saved from Master Excel admin panel.
     if permanent_entries:
         st.divider()
-        st.markdown("### MANUAL STOCK OF THE DAY SIGNALS")
         for record in permanent_entries:
             symbol = normalize_stock_symbol(record.get("symbol"))
             signal_type = str(record.get("side", "")).upper()
