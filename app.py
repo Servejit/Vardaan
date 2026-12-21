@@ -4085,7 +4085,6 @@ def render_stock_of_the_day_dashboard():
     )
 
     st.title("6thSense-Vardaan")
-    st.subheader("Stock of the Day")
 
     market_now = datetime.now(ZoneInfo("Asia/Kolkata"))
     market_open = (
