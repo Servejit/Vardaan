@@ -4741,6 +4741,7 @@ def render_index_toppers_dashboard():
             raise ValueError("Constituent list is missing: " + ", ".join(missing_groups))
 
         candidates = []
+        index_totals = {}
         symbols = []
         for index_label, group_key in index_specs:
             for member in index_groups[group_key]:
@@ -4774,7 +4775,10 @@ def render_index_toppers_dashboard():
                     "TR20": quote.get("tr20"),
                 })
             index_rows.sort(key=lambda row: row["% Chg"], reverse=True)
-            for row in index_rows[:5]:
+
+            # Calculate O2L/O2H for every live constituent before selecting
+            # the five gainers, so the heading totals represent the full index.
+            for row in index_rows:
                 open_price = row.get("Open")
                 low_price = row.get("Low")
                 high_price = row.get("High")
@@ -4786,7 +4790,12 @@ def render_index_toppers_dashboard():
                     row["O2H%"] = ((high_price - open_price) / open_price) * 100
                 else:
                     row["O2H%"] = None
-                candidates.append(row)
+
+            index_totals[index_label] = {
+                "change": sum(row["% Chg"] for row in index_rows if row.get("% Chg") is not None),
+                "o2l": sum(row["O2L%"] for row in index_rows if row.get("O2L%") is not None),
+            }
+            candidates.extend(index_rows[:5])
 
         # Load Master values for all candidates before selection so Avg.O2L.4
         # can control each stock's individual Open-based price cap.
@@ -5226,9 +5235,17 @@ def render_index_toppers_dashboard():
         with st.expander("TOP 5 LIVE % GAINERS · EACH INDEX", expanded=False):
             render_index_toppers_dataframe(table_rows)
 
-        # Separate dropdowns: the top five live % gainers within each index.
+        # Separate dropdowns: each heading includes totals calculated from
+        # every constituent with an available live quote, not just the top five.
         for index_label, _group_key in index_specs:
-            with st.expander(f"TOP 5 LIVE % GAINERS · {index_label}", expanded=False):
+            totals = index_totals.get(index_label, {})
+            total_change = totals.get("change", 0.0)
+            total_o2l = totals.get("o2l", 0.0)
+            expander_heading = (
+                f"TOP 5 LIVE % GAINERS · {index_label}    "
+                f"%Chg {total_change:+.2f}    O2L.All {total_o2l:+.2f}"
+            )
+            with st.expander(expander_heading, expanded=False):
                 index_table_rows = [
                     row for row in table_rows if row.get("Index") == index_label
                 ]
