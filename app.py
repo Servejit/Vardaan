@@ -3987,7 +3987,7 @@ def _stock_day_card_style(stock_name):
 
 
 
-def render_stock_day_signal_card(symbol, signal_type, entry_price, target_price, target_achieved=False, next_session=False, manual_prices=False):
+def render_stock_day_signal_card(symbol, signal_type, entry_price, target_price, target_achieved=False, next_session=False, manual_prices=False, pattern_value="—"):
     """Render a Stock of the Day card; preserve its dimensions across market/off-market states."""
     is_buy = signal_type == "BUY"
     # Keep the original Buy/Sell pill text and position unchanged.
@@ -4042,6 +4042,7 @@ def render_stock_day_signal_card(symbol, signal_type, entry_price, target_price,
         '<path d="M49 59 C30 60 16 52 10 40 C28 38 43 45 49 59Z"/>'
         '<path d="M71 59 C90 60 104 52 110 40 C92 38 77 45 71 59Z"/>'
         '<path d="M34 64 Q60 69 86 64"/></g></svg>'
+        f'<div style="width:76px;text-align:center;margin-top:1px;font-size:12px;font-weight:950;letter-spacing:1px;color:{stock_base};">{html.escape(str(pattern_value or "—"))}</div>'
         '</div>'
         '<div style="display:flex;flex-direction:column;align-items:flex-end;flex:0 0 auto;">'
         f'<div class="index-topper-pill">{html.escape(signal_label)}</div>'
@@ -4165,6 +4166,21 @@ def render_stock_of_the_day_dashboard():
         if normalize_stock_symbol(item.get("symbol"))
     ]
     all_symbols = list(dict.fromkeys(buy_symbols + sell_symbols + manual_symbols))
+    # Reuse the exact dated Master Excel O2H/O2L source and consecutive-streak rules.
+    stock_day_pattern_values = {}
+    try:
+        pattern_headers, dated_pattern_values = get_trstar_dated_o2l_values(
+            master_bytes, all_symbols
+        )
+        o2h_pattern_headers = pattern_headers[:3]
+        o2l_pattern_headers = pattern_headers[3:6]
+        for pattern_symbol in all_symbols:
+            dated_record = dated_pattern_values.get(pattern_symbol, {})
+            stock_day_pattern_values[pattern_symbol] = build_o2h_o2l_pattern(
+                dated_record, dated_record, o2h_pattern_headers, o2l_pattern_headers
+            )
+    except Exception:
+        stock_day_pattern_values = {pattern_symbol: "—" for pattern_symbol in all_symbols}
     if not all_symbols:
         st.info("No Stock of the Day signals are currently saved.")
         return
@@ -4292,6 +4308,7 @@ def render_stock_of_the_day_dashboard():
                     target_price if target_price > 0 else None,
                     target_achieved=target_achieved,
                     manual_prices=True,
+                    pattern_value=stock_day_pattern_values.get(symbol, "—"),
                 ),
                 unsafe_allow_html=True,
             )
