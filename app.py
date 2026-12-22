@@ -2667,13 +2667,14 @@ def get_trstar_master_symbols(workbook_bytes):
         workbook.close()
 
 
-@st.cache_data(ttl=10, max_entries=1, show_spinner=False)
+@st.cache_data(ttl=30, max_entries=1, show_spinner=False)
 def get_trstar_live_prices(symbols):
     """TR.Star quotes with daily-history fallback so every Master stock gets historical TR values."""
     import yfinance as yf
+    import time
     from concurrent.futures import ThreadPoolExecutor, as_completed
 
-    def fetch_one(symbol):
+    def fetch_one_once(symbol):
         empty = {
             "price": None, "open": None, "high": None, "low": None,
             "previous_close": None, "change_pct": None,
@@ -2755,11 +2756,27 @@ def get_trstar_live_prices(symbols):
         except Exception:
             return symbol, empty
 
+    # Yahoo Finance can intermittently return an empty response or rate-limit a
+    # symbol. Retry empty results once instead of immediately blanking its row.
+    def fetch_one(symbol):
+        last_quote = None
+        for attempt in range(2):
+            result_symbol, quote = fetch_one_once(symbol)
+            last_quote = quote
+            if quote and any(
+                quote.get(field) is not None
+                for field in ("price", "open", "high", "low", "tr_t", "tr_y", "tr_py", "tr7", "tr20")
+            ):
+                return result_symbol, quote
+            if attempt == 0:
+                time.sleep(0.4)
+        return symbol, last_quote or {}
+
     results = {}
     unique_symbols = list(dict.fromkeys(symbols))
     if not unique_symbols:
         return results
-    with ThreadPoolExecutor(max_workers=min(5, len(unique_symbols))) as pool:
+    with ThreadPoolExecutor(max_workers=min(4, len(unique_symbols))) as pool:
         futures = [pool.submit(fetch_one, symbol) for symbol in unique_symbols]
         for future in as_completed(futures):
             symbol, quote = future.result()
@@ -3670,7 +3687,7 @@ def render_trstar_dashboard():
     </body>
     </html>
     """.replace("__TRSTAR_TABLE__", styled_table.hide(axis="index").to_html())
-    with st.expander("All Stocks", expanded=False):
+    with st.expander("All Stocks", expanded=True):
         components.html(
             sortable_table_html,
             height=520,
