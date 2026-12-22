@@ -4371,6 +4371,7 @@ def render_stock_of_the_day_dashboard():
                     target_price,
                     target_achieved=target_hit,
                     next_session=not market_open,
+                    pattern_value=stock_day_pattern_values.get(symbol, "—"),
                 ),
                 unsafe_allow_html=True,
             )
