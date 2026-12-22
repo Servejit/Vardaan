@@ -5344,10 +5344,19 @@ def render_index_toppers_dashboard():
             ).dropna()
             below_2_count = int((displayed_changes < 2.0).sum())
             below_1_count = int((displayed_changes < 1.0).sum())
+            if "MIDCAP" in str(index_label).upper():
+                top_details = (
+                    f"O2H>+2%={o2h_above_plus_2} O2L<-2%={o2l_below_minus_2} "
+                    f"{below_2_count}<2% {below_1_count}<1%"
+                )
+            else:
+                top_details = (
+                    f"O2H > +2% = {o2h_above_plus_2}　 O2L < -2% = {o2l_below_minus_2}　 "
+                    f"{below_2_count}<2%　 {below_1_count}<1%"
+                )
             expander_heading = (
                 f"TOP 5 LIVE % GAINERS · {index_label}  \n"
-                f"O2H > +2% = {o2h_above_plus_2}　 O2L < -2% = {o2l_below_minus_2}　 "
-                f"{below_2_count}<2%　 {below_1_count}<1%"
+                f"{top_details}"
             )
             with st.expander(expander_heading, expanded=False):
                 render_index_toppers_dataframe(index_table_rows)
@@ -5396,10 +5405,19 @@ def render_index_toppers_dashboard():
                 ).dropna()
                 above_minus_2_count = int((displayed_loser_changes > -2.0).sum())
                 above_minus_1_count = int((displayed_loser_changes > -1.0).sum())
+                if "MIDCAP" in str(index_label).upper():
+                    bottom_details = (
+                        f"O2H.All {o2h_all_total:+.2f} O2L.All {o2l_all_total:+.2f} "
+                        f"{above_minus_2_count}>-2% {above_minus_1_count}>-1%"
+                    )
+                else:
+                    bottom_details = (
+                        f"O2H.All {o2h_all_total:+.2f}　 O2L.All {o2l_all_total:+.2f}　 "
+                        f"{above_minus_2_count}> -2%　 {above_minus_1_count}> -1%"
+                    )
                 loser_heading = (
                     f"BOTTOM 5 LIVE % LOSERS · {index_label}  \n"
-                    f"O2H.All {o2h_all_total:+.2f}　 O2L.All {o2l_all_total:+.2f}　 "
-                    f"{above_minus_2_count}> -2%　 {above_minus_1_count}> -1%"
+                    f"{bottom_details}"
                 )
                 with st.expander(loser_heading, expanded=False):
                     render_index_toppers_dataframe(index_loser_rows, sort_by_change=True)
