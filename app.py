@@ -4752,8 +4752,16 @@ def render_index_toppers_dashboard():
         dated_headers, dated_values = get_index_toppers_dated_o2l_values(
             [row["Stock Name"] for row in candidates]
         )
+        # Reuse the exact dated O2H source columns and formatting from TR.Star (Master K:M).
+        dated_o2h_all_headers, dated_o2h_all_values = get_trstar_dated_o2l_values(
+            get_autogreen_master_bytes(),
+            [row["Stock Name"] for row in candidates],
+        )
+        dated_o2h_headers = dated_o2h_all_headers[:3]
         table_rows = []
         for row in candidates:
+            symbol_key = normalize_stock_symbol(row["Stock Name"])
+            dated_o2h_record = dated_o2h_all_values.get(symbol_key, {})
             table_rows.append({
                 "Stock Name": row["Stock Name"],
                 "Index": row["Index"],
@@ -4764,9 +4772,10 @@ def render_index_toppers_dashboard():
                 "Open": row.get("Open"),
                 "High": row.get("High"),
                 "Low": row.get("Low"),
-                **dated_values.get(normalize_stock_symbol(row["Stock Name"]), {}),
-                "Avg.O2L.4": f'({master_values.get(normalize_stock_symbol(row["Stock Name"]), {}).get("16< D-B / Avg.4", "—")})',
-                "Avg.O2H.4": f'({master_values.get(normalize_stock_symbol(row["Stock Name"]), {}).get("16> C-B / Avg.4", "—")})',
+                **{header: dated_o2h_record.get(header, "—") for header in dated_o2h_headers},
+                **dated_values.get(symbol_key, {}),
+                "Avg.O2L.4": f'({master_values.get(symbol_key, {}).get("16< D-B / Avg.4", "—")})',
+                "Avg.O2H.4": f'({master_values.get(symbol_key, {}).get("16> C-B / Avg.4", "—")})',
             })
 
         if top_choice:
@@ -4879,7 +4888,7 @@ def render_index_toppers_dashboard():
 
         with st.expander("TOP 5 LIVE % GAINERS · EACH INDEX", expanded=False):
             if candidates:
-                columns = ["Stock Name", "Index", "% Chg", "Price", "O2L%", "O2H%", "Open", "High", "Low", *dated_headers, "Avg.O2L.4", "Avg.O2H.4"]
+                columns = ["Stock Name", "Index", "% Chg", "Price", "O2L%", "O2H%", "Open", "High", "Low", *dated_o2h_headers, *dated_headers, "Avg.O2L.4", "Avg.O2H.4"]
                 # Native Streamlit dataframe enables sorting by clicking every column heading.
                 # Preserve the existing highlights for the lowest-three candidates and Top Choice.
                 table_df = pd.DataFrame(table_rows, columns=columns)
