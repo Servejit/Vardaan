@@ -5425,6 +5425,23 @@ def render_index_toppers_dashboard():
             market_direction_color = "#68707A"
             market_direction_background = "#F1F3F5"
 
+        # Use literal per-signal colours so Streamlit theme CSS cannot turn SELL green.
+        if market_direction_label == "SELL":
+            market_direction_text_html = (
+                '<span style="color:#FF0000 !important;'
+                '-webkit-text-fill-color:#FF0000 !important;">SELL</span>'
+            )
+        elif market_direction_label == "BUY":
+            market_direction_text_html = (
+                '<span style="color:#008000 !important;'
+                '-webkit-text-fill-color:#008000 !important;">BUY</span>'
+            )
+        else:
+            market_direction_text_html = (
+                '<span style="color:#68707A !important;'
+                '-webkit-text-fill-color:#68707A !important;">WAIT</span>'
+            )
+
         st.markdown(
             f"""
             <div style="
@@ -5437,11 +5454,9 @@ def render_index_toppers_dashboard():
                 font-size: 22px;
                 font-weight: 900;
                 letter-spacing: 1.2px;
-                color: {market_direction_color} !important;
+                color: inherit;
             ">
-                <span style="color: {market_direction_color} !important; -webkit-text-fill-color: {market_direction_color} !important;">
-                    {market_direction_label}
-                </span>
+                {market_direction_text_html}
             </div>
             """,
             unsafe_allow_html=True,
