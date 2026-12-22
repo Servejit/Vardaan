@@ -4741,6 +4741,7 @@ def render_index_toppers_dashboard():
             raise ValueError("Constituent list is missing: " + ", ".join(missing_groups))
 
         candidates = []
+        loser_candidates = []
         index_totals = {}
         symbols = []
         for index_label, group_key in index_specs:
@@ -4794,8 +4795,10 @@ def render_index_toppers_dashboard():
             index_totals[index_label] = {
                 "change": sum(row["% Chg"] for row in index_rows if row.get("% Chg") is not None),
                 "o2l": sum(row["O2L%"] for row in index_rows if row.get("O2L%") is not None),
+                "o2h": sum(row["O2H%"] for row in index_rows if row.get("O2H%") is not None),
             }
             candidates.extend(index_rows[:5])
+            loser_candidates.extend(index_rows[-5:])
 
         # Load Master values for all candidates before selection so Avg.O2L.4
         # can control each stock's individual Open-based price cap.
@@ -5008,6 +5011,30 @@ def render_index_toppers_dashboard():
                 "Avg.O2H.4": f'({master_values.get(symbol_key, {}).get("16> C-B / Avg.4", "—")})',
             })
 
+        loser_table_rows = []
+        for row in loser_candidates:
+            loser_table_rows.append({
+                "Stock Name": row["Stock Name"],
+                "3+3 Pattern": "—",
+                "Index": row["Index"],
+                "% Chg": row["% Chg"],
+                "Price": row.get("Price"),
+                "O2L%": row.get("O2L%"),
+                "O2H%": row.get("O2H%"),
+                "Open": row.get("Open"),
+                "High": row.get("High"),
+                "Low": row.get("Low"),
+                "TR.t": row.get("TR.t"),
+                "TR.y": row.get("TR.y"),
+                "TR.py": row.get("TR.py"),
+                "TR7": row.get("TR7"),
+                "TR20": row.get("TR20"),
+                **{header: "—" for header in dated_o2h_headers},
+                **{header: "—" for header in dated_headers},
+                "Avg.O2L.4": "—",
+                "Avg.O2H.4": "—",
+            })
+
         if top_choice:
             top_choice_table_row = next(
                 (
@@ -5119,24 +5146,24 @@ def render_index_toppers_dashboard():
 
         columns = ["Stock Name", "3+3 Pattern", "Index", "% Chg", "Price", "O2L%", "O2H%", "Open", "High", "Low", "TR.t", "TR.y", "TR.py", "TR7", "TR20", *dated_o2h_headers, *dated_headers, "Avg.O2L.4", "Avg.O2H.4"]
 
-        def render_index_toppers_dataframe(rows_to_show):
-            """Render one Index Toppers table with the same styling and sortable columns."""
+        def render_index_toppers_dataframe(rows_to_show, sort_by_change=False):
+            """Render Index Toppers rows with consistent styling and sortable columns."""
             if not rows_to_show:
                 st.warning("Live stock quotes are not available for this index right now.")
                 return
 
             table_df = pd.DataFrame(rows_to_show, columns=columns)
-            table_df["_pattern_order"] = table_df.apply(
-                lambda item: pattern_sort_key(
-                    item.get("3+3 Pattern"), item.get("Stock Name")
-                ),
-                axis=1,
-            )
-            table_df = (
-                table_df.sort_values("_pattern_order", kind="stable")
-                .drop(columns=["_pattern_order"])
-                .reset_index(drop=True)
-            )
+            if sort_by_change:
+                table_df = table_df.sort_values("% Chg", ascending=True, kind="stable")
+            else:
+                table_df["_pattern_order"] = table_df.apply(
+                    lambda item: pattern_sort_key(
+                        item.get("3+3 Pattern"), item.get("Stock Name")
+                    ),
+                    axis=1,
+                )
+                table_df = table_df.sort_values("_pattern_order", kind="stable").drop(columns=["_pattern_order"])
+            table_df = table_df.reset_index(drop=True)
 
             pistachio_table = True
             top_choice_row_style = "background-color: #B7D7A8; color: #365B3B; font-weight: 900;"
@@ -5145,9 +5172,9 @@ def render_index_toppers_dashboard():
 
             def highlight_index_topper_row(row):
                 stock_name = row.get("Stock Name")
-                if top_choice and stock_name == top_choice["Stock Name"]:
+                if not sort_by_change and top_choice and stock_name == top_choice["Stock Name"]:
                     style = top_choice_row_style
-                elif any(stock_name == item["Stock Name"] for item in highlighted_candidates):
+                elif not sort_by_change and any(stock_name == item["Stock Name"] for item in highlighted_candidates):
                     style = highlighted_row_style
                 else:
                     style = base_row_style
@@ -5230,8 +5257,8 @@ def render_index_toppers_dashboard():
                 use_container_width=True,
             )
 
-        # Combined dropdown: the five highest live % gainers from each of the
-        # three index groups (up to 15 stocks total).
+        # Build the five lowest % change rows for each index using the same
+        # columns as the existing gainers tables. These are display-only rows.
         with st.expander("TOP 5 LIVE % GAINERS · EACH INDEX", expanded=False):
             render_index_toppers_dataframe(table_rows)
 
@@ -5260,6 +5287,32 @@ def render_index_toppers_dashboard():
             )
             with st.expander(expander_heading, expanded=False):
                 render_index_toppers_dataframe(index_table_rows)
+
+        # Four additional loser dropdowns, placed below all existing gainer dropdowns.
+        with st.expander("BOTTOM 5 LIVE % LOSERS · EACH INDEX", expanded=False):
+            render_index_toppers_dataframe(loser_table_rows, sort_by_change=True)
+
+        for index_label, _group_key in index_specs:
+            totals = index_totals.get(index_label, {})
+            total_change = totals.get("change", 0.0)
+            total_o2h = totals.get("o2h", 0.0)
+            index_loser_rows = [
+                row for row in loser_table_rows if row.get("Index") == index_label
+            ]
+            below_2_count = sum(
+                1 for row in index_loser_rows
+                if pd.notna(row.get("% Chg")) and float(row.get("% Chg")) < -2
+            )
+            below_1_count = sum(
+                1 for row in index_loser_rows
+                if pd.notna(row.get("% Chg")) and float(row.get("% Chg")) < -1
+            )
+            loser_heading = (
+                f"BOTTOM 5 LIVE % LOSERS · {index_label}  \\n"
+                f"%Chg {total_change:+.2f}　 O2H.All {total_o2h:+.2f}　 {below_2_count}> -2%　 {below_1_count}> -1%"
+            )
+            with st.expander(loser_heading, expanded=False):
+                render_index_toppers_dataframe(index_loser_rows, sort_by_change=True)
 
     except Exception as error:
         st.error(f"Index Toppers could not be loaded: {error}")
