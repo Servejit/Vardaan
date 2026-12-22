@@ -3071,12 +3071,24 @@ def render_trstar_dashboard():
         master_bytes, [row["Stock"] for row in rows]
     )
     for stock_row in rows:
-        stock_row.update(
-            dated_o2l_values.get(normalize_stock_symbol(stock_row["Stock"]), {})
+        symbol_key = normalize_stock_symbol(stock_row["Stock"])
+        stock_row.update(dated_o2l_values.get(symbol_key, {}))
+        dated_o2h_record = {
+            header: stock_row.get(header, "—")
+            for header in dated_o2l_columns[:3]
+        }
+        dated_o2l_record = dated_o2l_values.get(symbol_key, {})
+        stock_row["3+3 Pattern"] = build_o2h_o2l_pattern(
+            dated_o2h_record, dated_o2l_record,
+            dated_o2l_columns[:3], dated_o2l_columns[3:6],
         )
 
     # Keep the dynamically attached dated O2L columns in the All Stocks table too.
     table = pd.DataFrame(rows)
+    if "3+3 Pattern" in table.columns:
+        ordered = list(table.columns)
+        ordered.insert(1, ordered.pop(ordered.index("3+3 Pattern")))
+        table = table.reindex(columns=ordered)
 
     # Show only stocks that pass all six TR conditions in a separate target table.
     target_rows = [
@@ -3667,6 +3679,28 @@ def render_trstar_dashboard():
             height=520,
             scrolling=False,
         )
+
+def build_o2h_o2l_pattern(dated_o2h_values, dated_o2l_values, o2h_headers, o2l_headers):
+    """Count qualifying dated O2H and O2L values and return an H+L pattern."""
+    def count_below(values, headers, threshold):
+        count = 0
+        for header in headers[:3]:
+            raw = values.get(header)
+            try:
+                number = float(
+                    str(raw).replace(",", "").replace("%", "")
+                    .replace("+", "").replace("−", "-").strip()
+                )
+            except (TypeError, ValueError):
+                continue
+            if number < threshold:
+                count += 1
+        return count
+
+    o2h_count = count_below(dated_o2h_values or {}, o2h_headers or [], 0.50)
+    o2l_count = count_below(dated_o2l_values or {}, o2l_headers or [], -1.00)
+    return f"{o2h_count}+{o2l_count}"
+
 
 @st.cache_data(ttl=60, max_entries=2, show_spinner=False)
 def get_trstar_dated_o2l_values(workbook_bytes, symbols):
@@ -4762,8 +4796,14 @@ def render_index_toppers_dashboard():
         for row in candidates:
             symbol_key = normalize_stock_symbol(row["Stock Name"])
             dated_o2h_record = dated_o2h_all_values.get(symbol_key, {})
+            dated_o2l_record = dated_values.get(symbol_key, {})
+            pattern_value = build_o2h_o2l_pattern(
+                dated_o2h_record, dated_o2l_record,
+                dated_o2h_headers, dated_headers,
+            )
             table_rows.append({
                 "Stock Name": row["Stock Name"],
+                "3+3 Pattern": pattern_value,
                 "Index": row["Index"],
                 "% Chg": row["% Chg"],
                 "Price": row.get("Price"),
@@ -4888,7 +4928,7 @@ def render_index_toppers_dashboard():
 
         with st.expander("TOP 5 LIVE % GAINERS · EACH INDEX", expanded=False):
             if candidates:
-                columns = ["Stock Name", "Index", "% Chg", "Price", "O2L%", "O2H%", "Open", "High", "Low", *dated_o2h_headers, *dated_headers, "Avg.O2L.4", "Avg.O2H.4"]
+                columns = ["Stock Name", "3+3 Pattern", "Index", "% Chg", "Price", "O2L%", "O2H%", "Open", "High", "Low", *dated_o2h_headers, *dated_headers, "Avg.O2L.4", "Avg.O2H.4"]
                 # Native Streamlit dataframe enables sorting by clicking every column heading.
                 # Preserve the existing highlights for the lowest-three candidates and Top Choice.
                 table_df = pd.DataFrame(table_rows, columns=columns)
