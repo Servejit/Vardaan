@@ -3745,11 +3745,11 @@ def get_trstar_dated_o2l_values(workbook_bytes, symbols):
             str(selected_sheet.cell(1, column).value or "").strip()
             for column in source_columns
         ]
-        # K:M may contain non-O2L metrics, so require their headings to exist
-        # but only validate the O2L headings in U:W.
-        if not all(headers[:3]) or not all(
-            "o2l" in header.casefold() for header in headers[3:]
-        ):
+        # Fail closed unless K:M are explicitly dated O2H fields and U:W
+        # are explicitly dated O2L fields. Never count unrelated columns.
+        if not all("o2h" in header.casefold() for header in headers[:3]):
+            return [], {}
+        if not all("o2l" in header.casefold() for header in headers[3:]):
             return [], {}
 
         column_names = headers
