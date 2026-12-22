@@ -5225,10 +5225,10 @@ def render_index_toppers_dashboard():
                 table_df.style
                 .set_table_styles([
                     {
-                        "selector": "th",
+                        "selector": "th, thead th, th.col_heading, th.col_heading.level0, th.blank",
                         "props": [
-                            ("background-color", table_header_background),
-                            ("color", table_header_text),
+                            ("background-color", f"{table_header_background} !important"),
+                            ("color", f"{table_header_text} !important"),
                             ("font-weight", "900"),
                             ("border-bottom", f"2px solid {table_header_border}"),
                         ],
