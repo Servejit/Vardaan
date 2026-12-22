@@ -5308,7 +5308,7 @@ def render_index_toppers_dashboard():
                 if pd.notna(row.get("% Chg")) and float(row.get("% Chg")) < -1
             )
             loser_heading = (
-                f"BOTTOM 5 LIVE % LOSERS · {index_label}  \\n"
+                f"BOTTOM 5 LIVE % LOSERS · {index_label}  \n"
                 f"%Chg {total_change:+.2f}　 O2H.All {total_o2h:+.2f}　 {below_2_count}> -2%　 {below_1_count}> -1%"
             )
             with st.expander(loser_heading, expanded=False):
