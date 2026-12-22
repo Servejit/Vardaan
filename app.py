@@ -4803,7 +4803,10 @@ def render_index_toppers_dashboard():
         # Load Master values for all candidates before selection so Avg.O2L.4
         # can control each stock's individual Open-based price cap.
         index_toppers_master_values = get_index_toppers_master_values(
-            tuple(dict.fromkeys(row["Stock Name"] for row in candidates))
+            tuple(dict.fromkeys(
+                [row["Stock Name"] for row in candidates]
+                + [row["Stock Name"] for row in loser_candidates]
+            ))
         )
         master_values = index_toppers_master_values
 
