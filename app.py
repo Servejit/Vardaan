@@ -5037,8 +5037,15 @@ def render_index_toppers_dashboard():
                 dated_o2h_record, dated_o2l_record,
                 dated_o2h_headers, dated_headers,
             )
+            # Loser tables display the same two streaks in reverse order:
+            # O2L first, then O2H. Keep the shared I/J brackets and VOL suffix.
+            try:
+                o2h_streak, o2l_streak = base_pattern.split("+", 1)
+                bottom_base_pattern = f"{o2l_streak}+{o2h_streak}"
+            except (AttributeError, ValueError):
+                bottom_base_pattern = base_pattern
             pattern_value = format_pattern_with_master_ij(
-                base_pattern, index_ij_values.get(symbol_key)
+                bottom_base_pattern, index_ij_values.get(symbol_key)
             )
             loser_table_rows.append({
                 "Stock Name": row["Stock Name"],
