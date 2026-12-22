@@ -3456,7 +3456,7 @@ def render_trstar_dashboard():
             '<path d="M71 59 C90 60 104 52 110 40 C92 38 77 45 71 59Z"/>'
             '<path d="M34 64 Q60 69 86 64"/></g></svg>'
             f'<div style="font-size:15px;line-height:1;font-weight:950;letter-spacing:.7px;'
-            f'color:{stock_base};text-align:center;width:70px;box-sizing:border-box;display:block;margin-top:1px;">'
+            f'color:{stock_base};text-align:center;width:70px;box-sizing:border-box;display:block;white-space:nowrap;margin-top:1px;">'
             f'{html.escape(str(signal_row.get("3+3 Pattern", "—")))}</div>'
             '</div>'
             f'<div class="index-topper-pill" style="background:{badge_background};">{"Buy Signal" if is_buy else "Sell Signal"}</div>'
@@ -4162,7 +4162,7 @@ def render_stock_day_signal_card(symbol, signal_type, entry_price, target_price,
         '<path d="M49 59 C30 60 16 52 10 40 C28 38 43 45 49 59Z"/>'
         '<path d="M71 59 C90 60 104 52 110 40 C92 38 77 45 71 59Z"/>'
         '<path d="M34 64 Q60 69 86 64"/></g></svg>'
-        f'<div style="width:76px;text-align:center;margin-top:1px;font-size:12px;font-weight:950;letter-spacing:1px;color:{stock_base};">{html.escape(str(pattern_value or "—"))}</div>'
+        f'<div style="width:76px;text-align:center;margin-top:1px;font-size:12px;font-weight:950;letter-spacing:1px;color:{stock_base};white-space:nowrap;">{html.escape(str(pattern_value or "—"))}</div>'
         '</div>'
         '<div style="display:flex;flex-direction:column;align-items:flex-end;flex:0 0 auto;">'
         f'<div class="index-topper-pill">{html.escape(signal_label)}</div>'
@@ -5077,7 +5077,7 @@ def render_index_toppers_dashboard():
                       <path d="M34 64 Q60 69 86 64"/>
                     </g>
                   </svg>
-                  <div style="font-size:15px;line-height:1;font-weight:950;letter-spacing:.7px;color:{_index_topper_base};text-align:center;width:76px;box-sizing:border-box;display:block;margin-top:1px;">{html.escape(str(top_choice_table_row.get('3+3 Pattern', '—')))}</div>
+                  <div style="font-size:15px;line-height:1;font-weight:950;letter-spacing:.7px;color:{_index_topper_base};text-align:center;width:76px;box-sizing:border-box;display:block;white-space:nowrap;margin-top:1px;">{html.escape(str(top_choice_table_row.get('3+3 Pattern', '—')))}</div>
                 </div>
                 <div class="index-topper-pill">TOP CHOICE</div>
               </div>
