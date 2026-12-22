@@ -5367,9 +5367,17 @@ def render_index_toppers_dashboard():
                 index_loser_rows = [
                     row for row in loser_table_rows if row.get("Index") == index_label
                 ]
+                # Count the two loss thresholds from the exact five rows displayed.
+                displayed_loser_changes = pd.to_numeric(
+                    pd.Series([row.get("% Chg") for row in index_loser_rows]),
+                    errors="coerce",
+                ).dropna()
+                above_minus_2_count = int((displayed_loser_changes > -2.0).sum())
+                above_minus_1_count = int((displayed_loser_changes > -1.0).sum())
                 loser_heading = (
-                    f"BOTTOM 5 LIVE % LOSERS · {index_label}  \\n"
-                    f"O2H.All {o2h_all_total:+.2f}　 O2H > +2% = {o2h_above_plus_2}"
+                    f"BOTTOM 5 LIVE % LOSERS · {index_label}  \n"
+                    f"O2H > +2% = {o2h_above_plus_2}　 O2H.All {o2h_all_total:+.2f}　 "
+                    f"{above_minus_2_count}> -2%　 {above_minus_1_count}> -1%"
                 )
                 with st.expander(loser_heading, expanded=False):
                     render_index_toppers_dataframe(index_loser_rows, sort_by_change=True)
