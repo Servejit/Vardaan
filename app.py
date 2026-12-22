@@ -3403,7 +3403,7 @@ def render_trstar_dashboard():
             '<path d="M71 59 C90 60 104 52 110 40 C92 38 77 45 71 59Z"/>'
             '<path d="M34 64 Q60 69 86 64"/></g></svg>'
             f'<div style="font-size:15px;line-height:1;font-weight:950;letter-spacing:.7px;'
-            f'color:{stock_base};text-align:center;margin-top:1px;">'
+            f'color:{stock_base};text-align:center;width:70px;box-sizing:border-box;display:block;margin-top:1px;">'
             f'{html.escape(str(signal_row.get("3+3 Pattern", "—")))}</div>'
             '</div>'
             f'<div class="index-topper-pill" style="background:{badge_background};">{"Buy Signal" if is_buy else "Sell Signal"}</div>'
