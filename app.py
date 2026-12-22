@@ -5033,17 +5033,32 @@ def render_index_toppers_dashboard():
             symbol_key = normalize_stock_symbol(row["Stock Name"])
             dated_o2h_record = dated_o2h_all_values.get(symbol_key, {})
             dated_o2l_record = dated_values.get(symbol_key, {})
-            base_pattern = build_o2h_o2l_pattern(
-                dated_o2h_record, dated_o2l_record,
-                dated_o2h_headers, dated_headers,
+            # Bottom 5 pattern: count consecutive dated values from newest
+            # backwards. O2L uses > -0.50%; O2H uses > +1.00%.
+            def _count_bottom_streak(record, headers, threshold):
+                count = 0
+                for header in (headers or [])[:3]:
+                    raw = (record or {}).get(header)
+                    try:
+                        number = float(
+                            str(raw).replace(",", "").replace("%", "")
+                            .replace("+", "").replace("−", "-").strip()
+                        )
+                    except (TypeError, ValueError):
+                        break
+                    if number > threshold:
+                        count += 1
+                    else:
+                        break
+                return count
+
+            o2l_streak = _count_bottom_streak(
+                dated_o2l_record, dated_headers, -0.50
             )
-            # Loser tables display the same two streaks in reverse order:
-            # O2L first, then O2H. Keep the shared I/J brackets and VOL suffix.
-            try:
-                o2h_streak, o2l_streak = base_pattern.split("+", 1)
-                bottom_base_pattern = f"{o2l_streak}+{o2h_streak}"
-            except (AttributeError, ValueError):
-                bottom_base_pattern = base_pattern
+            o2h_streak = _count_bottom_streak(
+                dated_o2h_record, dated_o2h_headers, 1.00
+            )
+            bottom_base_pattern = f"{o2l_streak}+{o2h_streak}"
             pattern_value = format_pattern_with_master_ij(
                 bottom_base_pattern, index_ij_values.get(symbol_key)
             )
