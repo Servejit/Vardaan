@@ -4796,6 +4796,15 @@ def render_index_toppers_dashboard():
                 "change": sum(row["% Chg"] for row in index_rows if row.get("% Chg") is not None),
                 "o2l": sum(row["O2L%"] for row in index_rows if row.get("O2L%") is not None),
                 "o2h": sum(row["O2H%"] for row in index_rows if row.get("O2H%") is not None),
+                # Count across all live-quoted constituents in this index, not only the five displayed rows.
+                "o2l_below_minus_2": sum(
+                    1 for row in index_rows
+                    if row.get("O2L%") is not None and row["O2L%"] < -2.0
+                ),
+                "o2h_above_plus_2": sum(
+                    1 for row in index_rows
+                    if row.get("O2H%") is not None and row["O2H%"] > 2.0
+                ),
             }
             candidates.extend(index_rows[:5])
             loser_candidates.extend(index_rows[-5:])
@@ -5297,28 +5306,16 @@ def render_index_toppers_dashboard():
         with st.expander("TOP 5 LIVE % GAINERS · EACH INDEX", expanded=False):
             render_index_toppers_dataframe(table_rows)
 
-        # Separate dropdowns: each heading includes totals calculated from
-        # every constituent with an available live quote, not just the top five.
+        # Count O2L < -2% across all live-quoted constituents in each 50-stock index.
         for index_label, _group_key in index_specs:
             totals = index_totals.get(index_label, {})
-            total_change = totals.get("change", 0.0)
-            total_o2l = totals.get("o2l", 0.0)
+            o2l_below_minus_2 = totals.get("o2l_below_minus_2", 0)
             index_table_rows = [
                 row for row in table_rows if row.get("Index") == index_label
             ]
-            under_2_count = sum(
-                1 for row in index_table_rows
-                if pd.notna(row.get("% Chg"))
-                and float(row.get("% Chg")) < 2
-            )
-            under_1_count = sum(
-                1 for row in index_table_rows
-                if pd.notna(row.get("% Chg"))
-                and float(row.get("% Chg")) < 1
-            )
             expander_heading = (
                 f"TOP 5 LIVE % GAINERS · {index_label}  \n"
-                f"%Chg {total_change:+.2f}　 O2L.All {total_o2l:+.2f}　 {under_2_count}<2%　 {under_1_count}<1%"
+                f"O2L < -2% = {o2l_below_minus_2}"
             )
             with st.expander(expander_heading, expanded=False):
                 render_index_toppers_dataframe(index_table_rows)
@@ -5355,28 +5352,13 @@ def render_index_toppers_dashboard():
         
             for index_label, _group_key in index_specs:
                 totals = index_totals.get(index_label, {})
-                total_change = totals.get("change", 0.0)
-                total_o2h = totals.get("o2h", 0.0)
+                o2h_above_plus_2 = totals.get("o2h_above_plus_2", 0)
                 index_loser_rows = [
                     row for row in loser_table_rows if row.get("Index") == index_label
                 ]
-                # Count thresholds from the exact five rows displayed in this
-                # pink table, using the same ascending % Chg sort as the renderer.
-                loser_count_df = pd.DataFrame(index_loser_rows, columns=columns)
-                if not loser_count_df.empty:
-                    loser_count_df = loser_count_df.sort_values(
-                        "% Chg", ascending=True, kind="stable"
-                    )
-                    displayed_changes = pd.to_numeric(
-                        loser_count_df["% Chg"], errors="coerce"
-                    ).dropna()
-                else:
-                    displayed_changes = pd.Series(dtype="float64")
-                above_2_count = int((displayed_changes > -2.0).sum())
-                above_1_count = int((displayed_changes > -1.0).sum())
                 loser_heading = (
                     f"BOTTOM 5 LIVE % LOSERS · {index_label}  \n"
-                    f"%Chg {total_change:+.2f}　 O2H.All {total_o2h:+.2f}　 {above_2_count}> -2%　 {above_1_count}> -1%"
+                    f"O2H > +2% = {o2h_above_plus_2}"
                 )
                 with st.expander(loser_heading, expanded=False):
                     render_index_toppers_dataframe(index_loser_rows, sort_by_change=True)
