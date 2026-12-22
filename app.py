@@ -5306,31 +5306,57 @@ def render_index_toppers_dashboard():
             with st.expander(expander_heading, expanded=False):
                 render_index_toppers_dataframe(index_table_rows)
 
-        # Four additional loser dropdowns, placed below all existing gainer dropdowns.
-        with st.expander("BOTTOM 5 LIVE % LOSERS · EACH INDEX", expanded=False):
-            render_index_toppers_dataframe(loser_table_rows, sort_by_change=True)
+        # Bottom 5 Losers dropdowns use a separate soft-pink accent.
+        st.markdown(
+            """
+            <style>
+            .st-key-bottom-losers-pink [data-testid="stExpander"] {
+                background: linear-gradient(135deg, #FFF0F5 0%, #FCE4EC 100%);
+                border: 1px solid #E8A9BE;
+                border-radius: 12px;
+                overflow: hidden;
+            }
+            .st-key-bottom-losers-pink [data-testid="stExpander"] summary {
+                background: linear-gradient(90deg, #FCE4EC 0%, #F8D7E3 100%);
+                color: #8E3156;
+                font-weight: 800;
+            }
+            .st-key-bottom-losers-pink [data-testid="stExpander"] summary:hover {
+                color: #702342;
+                background: #F7D0DE;
+            }
+            .st-key-bottom-losers-pink [data-testid="stExpander"] [data-testid="stExpanderDetails"] {
+                background: #FFF8FA;
+            }
+            </style>
+            """,
+            unsafe_allow_html=True,
+        )
+        with st.container(key="bottom-losers-pink"):
+    with st.expander("BOTTOM 5 LIVE % LOSERS · EACH INDEX", expanded=False):
+        render_index_toppers_dataframe(loser_table_rows, sort_by_change=True)
 
-        for index_label, _group_key in index_specs:
-            totals = index_totals.get(index_label, {})
-            total_change = totals.get("change", 0.0)
-            total_o2h = totals.get("o2h", 0.0)
-            index_loser_rows = [
-                row for row in loser_table_rows if row.get("Index") == index_label
-            ]
-            below_2_count = sum(
-                1 for row in index_loser_rows
-                if pd.notna(row.get("% Chg")) and float(row.get("% Chg")) < -2
-            )
-            below_1_count = sum(
-                1 for row in index_loser_rows
-                if pd.notna(row.get("% Chg")) and float(row.get("% Chg")) < -1
-            )
-            loser_heading = (
-                f"BOTTOM 5 LIVE % LOSERS · {index_label}  \n"
-                f"%Chg {total_change:+.2f}　 O2H.All {total_o2h:+.2f}　 {below_2_count}> -2%　 {below_1_count}> -1%"
-            )
-            with st.expander(loser_heading, expanded=False):
-                render_index_toppers_dataframe(index_loser_rows, sort_by_change=True)
+    for index_label, _group_key in index_specs:
+        totals = index_totals.get(index_label, {})
+        total_change = totals.get("change", 0.0)
+        total_o2h = totals.get("o2h", 0.0)
+        index_loser_rows = [
+            row for row in loser_table_rows if row.get("Index") == index_label
+        ]
+        below_2_count = sum(
+            1 for row in index_loser_rows
+            if pd.notna(row.get("% Chg")) and float(row.get("% Chg")) < -2
+        )
+        below_1_count = sum(
+            1 for row in index_loser_rows
+            if pd.notna(row.get("% Chg")) and float(row.get("% Chg")) < -1
+        )
+        loser_heading = (
+            f"BOTTOM 5 LIVE % LOSERS · {index_label}  \n"
+            f"%Chg {total_change:+.2f}　 O2H.All {total_o2h:+.2f}　 {below_2_count}> -2%　 {below_1_count}> -1%"
+        )
+        with st.expander(loser_heading, expanded=False):
+            render_index_toppers_dataframe(index_loser_rows, sort_by_change=True)
 
     except Exception as error:
         st.error(f"Index Toppers could not be loaded: {error}")
