@@ -3690,26 +3690,30 @@ def render_trstar_dashboard():
         )
 
 def build_o2h_o2l_pattern(dated_o2h_values, dated_o2l_values, o2h_headers, o2l_headers):
-    """Count qualifying dated O2H and O2L values and return an H+L pattern."""
-    def count_below(values, headers, threshold):
+    """Count consecutive qualifying dated values from the newest date backwards."""
+    def count_consecutive_below(values, headers, threshold):
         count = 0
-        for header in headers[:3]:
-            raw = values.get(header)
+        # Source headers are ordered newest-to-oldest (current trading date first).
+        # A failed, blank, or invalid date ends the streak; older dates are not
+        # counted after a break.
+        for header in (headers or [])[:3]:
+            raw = (values or {}).get(header)
             try:
                 number = float(
                     str(raw).replace(",", "").replace("%", "")
                     .replace("+", "").replace("−", "-").strip()
                 )
             except (TypeError, ValueError):
-                continue
+                break
             if number < threshold:
                 count += 1
+            else:
+                break
         return count
 
-    o2h_count = count_below(dated_o2h_values or {}, o2h_headers or [], 0.50)
-    o2l_count = count_below(dated_o2l_values or {}, o2l_headers or [], -1.00)
+    o2h_count = count_consecutive_below(dated_o2h_values, o2h_headers, 0.50)
+    o2l_count = count_consecutive_below(dated_o2l_values, o2l_headers, -1.00)
     return f"{o2h_count}+{o2l_count}"
-
 
 @st.cache_data(ttl=60, max_entries=2, show_spinner=False)
 def get_trstar_dated_o2l_values(workbook_bytes, symbols):
