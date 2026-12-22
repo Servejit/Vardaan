@@ -5249,9 +5249,14 @@ def render_index_toppers_dashboard():
                 if pd.notna(row.get("% Chg"))
                 and float(row.get("% Chg")) < 2
             )
+            under_1_count = sum(
+                1 for row in index_table_rows
+                if pd.notna(row.get("% Chg"))
+                and float(row.get("% Chg")) < 1
+            )
             expander_heading = (
                 f"TOP 5 LIVE % GAINERS · {index_label}  \n"
-                f"%Chg {total_change:+.2f}　 O2L.All {total_o2l:+.2f}　 {under_2_count}<2%"
+                f"%Chg {total_change:+.2f}　 O2L.All {total_o2l:+.2f}　 {under_2_count}<2%　 {under_1_count}<1%"
             )
             with st.expander(expander_heading, expanded=False):
                 render_index_toppers_dataframe(index_table_rows)
