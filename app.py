@@ -5013,9 +5013,18 @@ def render_index_toppers_dashboard():
 
         loser_table_rows = []
         for row in loser_candidates:
+            symbol_key = normalize_stock_symbol(row["Stock Name"])
+            dated_o2h_record = dated_o2h_all_values.get(symbol_key, {})
+            base_pattern = build_o2h_o2l_pattern(
+                dated_o2h_record, dated_values.get(symbol_key, {}),
+                dated_o2h_headers, dated_headers,
+            )
+            pattern_value = format_pattern_with_master_ij(
+                base_pattern, index_ij_values.get(symbol_key)
+            )
             loser_table_rows.append({
                 "Stock Name": row["Stock Name"],
-                "3+3 Pattern": "—",
+                "3+3 Pattern": pattern_value,
                 "Index": row["Index"],
                 "% Chg": row["% Chg"],
                 "Price": row.get("Price"),
@@ -5029,10 +5038,10 @@ def render_index_toppers_dashboard():
                 "TR.py": row.get("TR.py"),
                 "TR7": row.get("TR7"),
                 "TR20": row.get("TR20"),
-                **{header: "—" for header in dated_o2h_headers},
-                **{header: "—" for header in dated_headers},
-                "Avg.O2L.4": "—",
-                "Avg.O2H.4": "—",
+                **{header: dated_o2h_record.get(header, "—") for header in dated_o2h_headers},
+                **dated_values.get(symbol_key, {}),
+                "Avg.O2L.4": f'({master_values.get(symbol_key, {}).get("16< D-B / Avg.4", "—")})',
+                "Avg.O2H.4": f'({master_values.get(symbol_key, {}).get("16> C-B / Avg.4", "—")})',
             })
 
         if top_choice:
