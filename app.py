@@ -1197,19 +1197,7 @@ def render_stock_of_the_day():
         db_threshold = float(st.session_state.get("stock_day_db_threshold_value", -2.0))
         rows = load_stock_of_the_day_rows(db_threshold)
 
-        # From 5 PM to 9 AM, Stock of the Day uses only stocks
-        # with explicitly white font in AutoGreen Column A.
-        if is_next_session_mode:
-            white_font_symbols = get_white_font_master_column_a_symbols(master_bytes)
-            existing_rows_by_symbol = {
-                normalize_stock_symbol(row.get("Stock")): row
-                for row in rows
-                if normalize_stock_symbol(row.get("Stock"))
-            }
-            rows = [
-                dict(existing_rows_by_symbol.get(symbol, {"Stock": symbol}), Stock=symbol)
-                for symbol in white_font_symbols
-            ]
+        # White-font stocks are reserved exclusively for TR Repeat.
 
         if not rows:
             st.markdown(
@@ -3939,15 +3927,8 @@ def is_blue_font_color(color, workbook=None):
 
 @st.cache_data(ttl=60, max_entries=2, show_spinner=False)
 def get_stock_day_font_signal_symbols(workbook_bytes):
-    """Read only explicitly white-font stocks from AutoGreen Column A as BUY signals."""
-    if not workbook_bytes:
-        return [], []
-
-    # Stock of the Day automatic signals now use WHITE font only.
-    # Green and red font colours are deliberately ignored.
-    white_symbols = get_white_font_master_column_a_symbols(workbook_bytes)
-    return list(dict.fromkeys(white_symbols)), []
-
+    """White-font stocks are reserved exclusively for the TR Repeat table."""
+    return [], []
 
 def _stock_day_card_style(stock_name):
     """Use the same alphabet-colour background and border palette as TR.Star cards."""
