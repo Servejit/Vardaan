@@ -5402,7 +5402,7 @@ def render_index_toppers_dashboard():
                 if "MIDCAP" in str(index_label).upper():
                     bottom_details = (
                         f"O2H.All {o2h_all_total:+.2f}  O2L.All {o2l_all_total:+.2f}  "
-                        f"{above_minus_2_count}> -2%  {above_minus_1_count}> -1%"
+                        f"{above_minus_2_count}>-2%  {above_minus_1_count}>-1%"
                     )
                 else:
                     bottom_details = (
