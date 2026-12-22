@@ -9069,3 +9069,46 @@ st.markdown(
     """,
     unsafe_allow_html=True,
 )
+
+
+# Final scoped override: Bottom 5 Losers dropdowns stay pink after global expander styling.
+st.markdown(
+    """
+    <style>
+    .stApp .st-key-bottom-losers-pink [data-testid="stExpander"],
+    .stApp .st-key-bottom-losers-pink [data-testid="stExpander"] > details,
+    .stApp .st-key-bottom-losers-pink [data-testid="stExpander"] details {
+        background:linear-gradient(135deg,#FFF7FA 0%,#FCE4EC 55%,#F8D5E2 100%) !important;
+        background-color:#FCE4EC !important;
+        border:1.5px solid #E8A9BE !important;
+        border-left:5px solid #D982A5 !important;
+        border-radius:14px !important;
+        color:#873653 !important;
+        box-shadow:0 5px 16px rgba(173,75,113,.12) !important;
+    }
+    .stApp .st-key-bottom-losers-pink [data-testid="stExpander"] summary,
+    .stApp .st-key-bottom-losers-pink [data-testid="stExpander"] summary:hover,
+    .stApp .st-key-bottom-losers-pink [data-testid="stExpander"] summary:focus {
+        background:linear-gradient(110deg,#F8D5E2 0%,#FCE4EC 100%) !important;
+        color:#873653 !important;
+        border-radius:11px !important;
+    }
+    .stApp .st-key-bottom-losers-pink [data-testid="stExpander"] summary *,
+    .stApp .st-key-bottom-losers-pink [data-testid="stExpander"] summary svg,
+    .stApp .st-key-bottom-losers-pink [data-testid="stExpander"] label,
+    .stApp .st-key-bottom-losers-pink [data-testid="stExpander"] p,
+    .stApp .st-key-bottom-losers-pink [data-testid="stExpander"] span,
+    .stApp .st-key-bottom-losers-pink [data-testid="stExpander"] div {
+        color:#873653 !important;
+        -webkit-text-fill-color:#873653 !important;
+    }
+    .stApp .st-key-bottom-losers-pink [data-testid="stExpander"] [data-testid="stExpanderDetails"],
+    .stApp .st-key-bottom-losers-pink [data-testid="stExpander"] [data-testid="stVerticalBlock"],
+    .stApp .st-key-bottom-losers-pink [data-testid="stExpander"] [data-testid="stHorizontalBlock"] {
+        background:#FFF7FA !important;
+        color:#873653 !important;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
