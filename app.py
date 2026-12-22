@@ -2061,9 +2061,8 @@ html,body { margin:0; padding:0; overflow:hidden; background:transparent; font-f
   78%,100% { transform:translateX(70%) rotate(12deg); opacity:0; }
 }
 .signal-card.turn { transform:rotateY(78deg) scale(.97); opacity:.45; }
-.topline { display:flex; align-items:center; gap:4px; min-width:0; height:19px; position:relative; z-index:1; }
-.flower-wrap { width:18px; flex:0 0 18px; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; gap:0; }
-.flower { width:18px; height:11px; flex:0 0 11px; overflow:visible; }
+.topline { display:flex; align-items:center; gap:4px; min-width:0; height:13px; position:relative; z-index:1; }
+.flower { width:18px; height:11px; flex:0 0 18px; overflow:visible; }
 .brand { font-size:6px; line-height:1; font-weight:900; letter-spacing:.35px; white-space:nowrap; overflow:hidden; text-overflow:clip; }
 .stockline { display:flex; align-items:center; justify-content:space-between; gap:4px; margin-top:1px; position:relative; z-index:1; min-width:0; }
 .symbol { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:9px; line-height:1.05; font-weight:950; letter-spacing:.1px; color:#243247; }
@@ -2083,7 +2082,6 @@ html,body { margin:0; padding:0; overflow:hidden; background:transparent; font-f
 <div class="deck">
   <div class="signal-card" id="signalCard">
     <div class="topline">
-      <div class="flower-wrap">
       <svg class="flower" viewBox="0 0 120 72" aria-hidden="true">
         <defs><linearGradient id="headerFlowerShimmer" x1="-100%" y1="0%" x2="0%" y2="0%">
           <stop id="flowerStop1" offset="0%" stop-color="#1769AA"/>
@@ -2103,7 +2101,6 @@ html,body { margin:0; padding:0; overflow:hidden; background:transparent; font-f
           <path d="M34 64 Q60 69 86 64"/>
         </g>
       </svg>
-      </div>
       <div class="brand">6THSENSE-VARDAAN</div>
     </div>
     <div class="stockline">
