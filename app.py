@@ -4767,6 +4767,11 @@ def render_index_toppers_dashboard():
                     "Open": quote.get("open"),
                     "High": quote.get("high"),
                     "Low": quote.get("low"),
+                    "TR.t": quote.get("tr_t"),
+                    "TR.y": quote.get("tr_y"),
+                    "TR.py": quote.get("tr_py"),
+                    "TR7": quote.get("tr7"),
+                    "TR20": quote.get("tr20"),
                 })
             index_rows.sort(key=lambda row: row["% Chg"], reverse=True)
             for row in index_rows[:5]:
@@ -4983,6 +4988,11 @@ def render_index_toppers_dashboard():
                 "Open": row.get("Open"),
                 "High": row.get("High"),
                 "Low": row.get("Low"),
+                "TR.t": row.get("TR.t"),
+                "TR.y": row.get("TR.y"),
+                "TR.py": row.get("TR.py"),
+                "TR7": row.get("TR7"),
+                "TR20": row.get("TR20"),
                 **{header: dated_o2h_record.get(header, "—") for header in dated_o2h_headers},
                 **dated_values.get(symbol_key, {}),
                 "Avg.O2L.4": f'({master_values.get(symbol_key, {}).get("16< D-B / Avg.4", "—")})',
@@ -5100,7 +5110,7 @@ def render_index_toppers_dashboard():
 
         with st.expander("TOP 5 LIVE % GAINERS · EACH INDEX", expanded=False):
             if candidates:
-                columns = ["Stock Name", "3+3 Pattern", "Index", "% Chg", "Price", "O2L%", "O2H%", "Open", "High", "Low", *dated_o2h_headers, *dated_headers, "Avg.O2L.4", "Avg.O2H.4"]
+                columns = ["Stock Name", "3+3 Pattern", "Index", "% Chg", "Price", "O2L%", "O2H%", "Open", "High", "Low", "TR.t", "TR.y", "TR.py", "TR7", "TR20", *dated_o2h_headers, *dated_headers, "Avg.O2L.4", "Avg.O2H.4"]
                 # Native Streamlit dataframe enables sorting by clicking every column heading.
                 # Preserve the existing highlights for the lowest-three candidates and Top Choice.
                 table_df = pd.DataFrame(table_rows, columns=columns)
@@ -5210,6 +5220,11 @@ def render_index_toppers_dashboard():
                         "Open": "₹{:,.2f}",
                         "High": "₹{:,.2f}",
                         "Low": "₹{:,.2f}",
+                        "TR.t": "{:.2f}",
+                        "TR.y": "{:.2f}",
+                        "TR.py": "{:.2f}",
+                        "TR7": "{:.2f}",
+                        "TR20": "{:.2f}",
                     }, na_rep="—")
                 )
                 st.dataframe(
