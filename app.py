@@ -5323,7 +5323,7 @@ def render_index_toppers_dashboard():
             below_2_count = int((displayed_changes < 2.0).sum())
             below_1_count = int((displayed_changes < 1.0).sum())
             expander_heading = (
-                f"TOP 5 LIVE % GAINERS · {index_label}  \\n"
+                f"TOP 5 LIVE % GAINERS · {index_label}  \n"
                 f"O2L < -2% = {o2l_below_minus_2}　 O2L.All {o2l_all_total:+.2f}　 "
                 f"{below_2_count}<2%　 {below_1_count}<1%"
             )
