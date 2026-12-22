@@ -5437,9 +5437,11 @@ def render_index_toppers_dashboard():
                 font-size: 22px;
                 font-weight: 900;
                 letter-spacing: 1.2px;
-                color: {market_direction_color};
+                color: {market_direction_color} !important;
             ">
-                {market_direction_label}
+                <span style="color: {market_direction_color} !important; -webkit-text-fill-color: {market_direction_color} !important;">
+                    {market_direction_label}
+                </span>
             </div>
             """,
             unsafe_allow_html=True,
