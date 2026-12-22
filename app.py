@@ -4911,6 +4911,7 @@ def render_index_toppers_dashboard():
                       <path d="M34 64 Q60 69 86 64"/>
                     </g>
                   </svg>
+                  <div style="font-size:15px;line-height:1;font-weight:950;letter-spacing:.7px;color:{_index_topper_base};text-align:center;margin-top:1px;">{html.escape(str(top_choice_table_row.get('3+3 Pattern', '—')))}</div>
                 </div>
                 <div class="index-topper-pill">TOP CHOICE</div>
               </div>
