@@ -4172,13 +4172,16 @@ def render_stock_of_the_day_dashboard():
         pattern_headers, dated_pattern_values = get_trstar_dated_o2l_values(
             master_bytes, all_symbols
         )
-        o2h_pattern_headers = pattern_headers[:3]
-        o2l_pattern_headers = pattern_headers[3:6]
-        for pattern_symbol in all_symbols:
-            dated_record = dated_pattern_values.get(pattern_symbol, {})
-            stock_day_pattern_values[pattern_symbol] = build_o2h_o2l_pattern(
-                dated_record, dated_record, o2h_pattern_headers, o2l_pattern_headers
-            )
+        if len(pattern_headers) >= 6:
+            o2h_pattern_headers = pattern_headers[:3]
+            o2l_pattern_headers = pattern_headers[3:6]
+            for pattern_symbol in all_symbols:
+                dated_record = dated_pattern_values.get(pattern_symbol, {})
+                stock_day_pattern_values[pattern_symbol] = build_o2h_o2l_pattern(
+                    dated_record, dated_record, o2h_pattern_headers, o2l_pattern_headers
+                )
+        else:
+            stock_day_pattern_values = {pattern_symbol: "—" for pattern_symbol in all_symbols}
     except Exception:
         stock_day_pattern_values = {pattern_symbol: "—" for pattern_symbol in all_symbols}
     if not all_symbols:
