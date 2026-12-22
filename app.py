@@ -9156,3 +9156,41 @@ st.markdown(
     """,
     unsafe_allow_html=True,
 )
+
+# Strong final override for all four Bottom 5 Losers expander headings.
+st.markdown(
+    """
+    <style>
+    .stApp .st-key-bottom-losers-pink [data-testid="stExpander"] > details > summary,
+    .stApp .st-key-bottom-losers-pink [data-testid="stExpander"] details > summary,
+    .stApp .st-key-bottom-losers-pink [data-testid="stExpander"] summary,
+    .stApp .st-key-bottom-losers-pink .streamlit-expanderHeader {
+        background:linear-gradient(180deg,#F2BFD0 0%,#F8D5E2 48%,#FFF0F5 100%) !important;
+        background-color:#F2BFD0 !important;
+        border:1px solid #D982A5 !important;
+        border-radius:11px !important;
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 3px 8px rgba(173,75,113,.14) !important;
+        color:#873653 !important;
+        -webkit-text-fill-color:#873653 !important;
+        font-weight:900 !important;
+    }
+    .stApp .st-key-bottom-losers-pink [data-testid="stExpander"] summary *,
+    .stApp .st-key-bottom-losers-pink [data-testid="stExpander"] summary p,
+    .stApp .st-key-bottom-losers-pink [data-testid="stExpander"] summary span,
+    .stApp .st-key-bottom-losers-pink [data-testid="stExpander"] summary svg,
+    .stApp .st-key-bottom-losers-pink .streamlit-expanderHeader * {
+        color:#873653 !important;
+        fill:#873653 !important;
+        -webkit-text-fill-color:#873653 !important;
+        font-weight:900 !important;
+    }
+    .stApp .st-key-bottom-losers-pink [data-testid="stExpander"] > details,
+    .stApp .st-key-bottom-losers-pink [data-testid="stExpander"] {
+        border:1px solid #D982A5 !important;
+        border-radius:12px !important;
+        overflow:hidden !important;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
