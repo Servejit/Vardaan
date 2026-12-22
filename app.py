@@ -9129,3 +9129,30 @@ st.markdown(
     """,
     unsafe_allow_html=True,
 )
+
+
+# Final scoped override: Bottom 5 Losers dropdown headings use a soft-pink glossy gradient.
+st.markdown(
+    """
+    <style>
+    .stApp .st-key-bottom-losers-pink [data-testid="stExpander"] summary,
+    .stApp .st-key-bottom-losers-pink [data-testid="stExpander"] summary:hover,
+    .stApp .st-key-bottom-losers-pink [data-testid="stExpander"] summary:focus {
+        background:linear-gradient(180deg,#F8D5E2 0%,#FCE4EC 48%,#FFF7FA 100%) !important;
+        background-color:#F8D5E2 !important;
+        border:1px solid #E8A9BE !important;
+        border-radius:11px !important;
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 2px 6px rgba(173,75,113,.10) !important;
+        color:#873653 !important;
+        font-weight:900 !important;
+    }
+    .stApp .st-key-bottom-losers-pink [data-testid="stExpander"] summary *,
+    .stApp .st-key-bottom-losers-pink [data-testid="stExpander"] summary svg {
+        color:#873653 !important;
+        fill:#873653 !important;
+        -webkit-text-fill-color:#873653 !important;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
