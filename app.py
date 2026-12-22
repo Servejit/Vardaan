@@ -2061,8 +2061,10 @@ html,body { margin:0; padding:0; overflow:hidden; background:transparent; font-f
   78%,100% { transform:translateX(70%) rotate(12deg); opacity:0; }
 }
 .signal-card.turn { transform:rotateY(78deg) scale(.97); opacity:.45; }
-.topline { display:flex; align-items:center; gap:4px; min-width:0; height:13px; position:relative; z-index:1; }
-.flower { width:18px; height:11px; flex:0 0 18px; overflow:visible; }
+.topline { display:flex; align-items:center; gap:4px; min-width:0; height:19px; position:relative; z-index:1; }
+.flower-wrap { width:18px; flex:0 0 18px; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; gap:0; }
+.flower { width:18px; height:11px; flex:0 0 11px; overflow:visible; }
+.pattern { width:28px; max-width:28px; overflow:visible; white-space:nowrap; text-align:center; font-size:5.5px; line-height:6px; font-weight:950; letter-spacing:0; color:#243247; }
 .brand { font-size:6px; line-height:1; font-weight:900; letter-spacing:.35px; white-space:nowrap; overflow:hidden; text-overflow:clip; }
 .stockline { display:flex; align-items:center; justify-content:space-between; gap:4px; margin-top:1px; position:relative; z-index:1; min-width:0; }
 .symbol { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:9px; line-height:1.05; font-weight:950; letter-spacing:.1px; color:#243247; }
@@ -2082,6 +2084,7 @@ html,body { margin:0; padding:0; overflow:hidden; background:transparent; font-f
 <div class="deck">
   <div class="signal-card" id="signalCard">
     <div class="topline">
+      <div class="flower-wrap">
       <svg class="flower" viewBox="0 0 120 72" aria-hidden="true">
         <defs><linearGradient id="headerFlowerShimmer" x1="-100%" y1="0%" x2="0%" y2="0%">
           <stop id="flowerStop1" offset="0%" stop-color="#1769AA"/>
@@ -2101,6 +2104,8 @@ html,body { margin:0; padding:0; overflow:hidden; background:transparent; font-f
           <path d="M34 64 Q60 69 86 64"/>
         </g>
       </svg>
+      <div class="pattern" id="patternValue">—</div>
+      </div>
       <div class="brand">6THSENSE-VARDAAN</div>
     </div>
     <div class="stockline">
@@ -2145,6 +2150,7 @@ function renderCard() {
   cardEl.style.setProperty("--soft",mixWithWhite(base,.25));
   flowerStops.forEach(stop => stop.setAttribute("stop-color",base));
   symbolEl.textContent = item.symbol;
+  document.getElementById("patternValue").textContent = item.pattern || "—";
   if (item.manual) {
     pillEl.textContent = item.achieved ? "TARGET ACHIEVED" : (item.side === "BUY" ? "BUY SIGNAL" : "SELL SIGNAL");
     entryEl.textContent = item.achieved ? "" : (item.entry ? formatPrice(item.entry) : "Add manually");
@@ -2289,6 +2295,32 @@ def build_compact_header_signal_cards(workbook_bytes):
     if not ordered_symbols:
         return []
 
+    # Build the same dated O2H/O2L streak and Master I/J label for sidebar cards.
+    sidebar_pattern_values = {}
+    try:
+        pattern_headers, dated_pattern_values = get_trstar_dated_o2l_values(
+            workbook_bytes, ordered_symbols
+        )
+        if len(pattern_headers) >= 6:
+            for pattern_symbol in ordered_symbols:
+                dated_record = dated_pattern_values.get(pattern_symbol, {})
+                base_pattern = build_o2h_o2l_pattern(
+                    dated_record, dated_record,
+                    pattern_headers[:3], pattern_headers[3:6],
+                )
+                sidebar_pattern_values[pattern_symbol] = base_pattern
+        else:
+            sidebar_pattern_values = {item: "—" for item in ordered_symbols}
+    except Exception:
+        sidebar_pattern_values = {item: "—" for item in ordered_symbols}
+
+    sidebar_ij_values = get_master_ij_values(workbook_bytes, ordered_symbols)
+    for pattern_symbol in ordered_symbols:
+        sidebar_pattern_values[pattern_symbol] = format_pattern_with_master_ij(
+            sidebar_pattern_values.get(pattern_symbol, "—"),
+            sidebar_ij_values.get(pattern_symbol),
+        )
+
     market_open = _stock_day_market_is_open()
     quotes = get_autogreen_live_prices(tuple(ordered_symbols))
     cards = []
@@ -2312,6 +2344,7 @@ def build_compact_header_signal_cards(workbook_bytes):
                 "achieved": achieved,
                 "next_session": not market_open,
                 "manual": False,
+                "pattern": sidebar_pattern_values.get(symbol, "—"),
                 "base": _HEADER_SIGNAL_ALPHABET_COLORS.get(
                     symbol[:1].upper(), "#485765"
                 ),
@@ -2347,12 +2380,16 @@ def build_compact_header_signal_cards(workbook_bytes):
             "achieved": achieved,
             "next_session": False,
             "manual": True,
+            "pattern": sidebar_pattern_values.get(symbol, "—"),
             "base": _HEADER_SIGNAL_ALPHABET_COLORS.get(
                 symbol[:1].upper(), "#485765"
             ),
         })
     if changed:
         save_stock_day_manual_entries(permanent_entries)
+    cards.sort(key=lambda item: pattern_sort_key(
+        item.get("pattern", "—"), item.get("symbol", "")
+    ))
     return cards
 
 
