@@ -5346,8 +5346,8 @@ def render_index_toppers_dashboard():
             below_1_count = int((displayed_changes < 1.0).sum())
             if "MIDCAP" in str(index_label).upper():
                 top_details = (
-                    f"O2H>+2%={o2h_above_plus_2} O2L<-2%={o2l_below_minus_2} "
-                    f"{below_2_count}<2% {below_1_count}<1%"
+                    f"O2H > +2% = {o2h_above_plus_2}  O2L < -2% = {o2l_below_minus_2}  "
+                    f"{below_2_count}<2%  {below_1_count}<1%"
                 )
             else:
                 top_details = (
@@ -5407,8 +5407,8 @@ def render_index_toppers_dashboard():
                 above_minus_1_count = int((displayed_loser_changes > -1.0).sum())
                 if "MIDCAP" in str(index_label).upper():
                     bottom_details = (
-                        f"O2H.All {o2h_all_total:+.2f} O2L.All {o2l_all_total:+.2f} "
-                        f"{above_minus_2_count}>-2% {above_minus_1_count}>-1%"
+                        f"O2H.All {o2h_all_total:+.2f}  O2L.All {o2l_all_total:+.2f}  "
+                        f"{above_minus_2_count}> -2%  {above_minus_1_count}> -1%"
                     )
                 else:
                     bottom_details = (
