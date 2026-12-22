@@ -5425,17 +5425,22 @@ def render_index_toppers_dashboard():
             market_direction_color = "#68707A"
             market_direction_background = "#F1F3F5"
 
-        # Give the signal its own class-based colour rule as well as inline colour.
-        # This protects the label from app-wide Streamlit theme/text styling.
+        # Match BUY to the pistachio Top Gainers and SELL to the pink Bottom Losers.
         if market_direction_label == "SELL":
             signal_css_class = "market-direction-sell"
-            signal_text_color = "#FF0000"
+            signal_text_color = "#8E3156"
+            signal_background = "#FCE4EC"
+            signal_border = "#E8A9BE"
         elif market_direction_label == "BUY":
             signal_css_class = "market-direction-buy"
-            signal_text_color = "#008000"
+            signal_text_color = "#365B3B"
+            signal_background = "#E8F1E0"
+            signal_border = "#8FAF72"
         else:
             signal_css_class = "market-direction-wait"
             signal_text_color = "#68707A"
+            signal_background = "#F1F3F5"
+            signal_border = "#C7CDD3"
 
         st.markdown(
             f"""
@@ -5453,8 +5458,8 @@ def render_index_toppers_dashboard():
                 margin: 10px 0 14px 0;
                 padding: 10px 14px;
                 text-align: center;
-                background: {market_direction_background};
-                border: 1px solid {signal_text_color}55;
+                background: {signal_background} !important;
+                border: 1px solid {signal_border} !important;
                 border-radius: 10px;
                 font-size: 22px;
                 font-weight: 900;
