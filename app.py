@@ -2064,7 +2064,6 @@ html,body { margin:0; padding:0; overflow:hidden; background:transparent; font-f
 .topline { display:flex; align-items:center; gap:4px; min-width:0; height:19px; position:relative; z-index:1; }
 .flower-wrap { width:18px; flex:0 0 18px; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; gap:0; }
 .flower { width:18px; height:11px; flex:0 0 11px; overflow:visible; }
-.pattern { width:28px; max-width:28px; overflow:visible; white-space:nowrap; text-align:center; font-size:5.5px; line-height:6px; font-weight:950; letter-spacing:0; color:#243247; }
 .brand { font-size:6px; line-height:1; font-weight:900; letter-spacing:.35px; white-space:nowrap; overflow:hidden; text-overflow:clip; }
 .stockline { display:flex; align-items:center; justify-content:space-between; gap:4px; margin-top:1px; position:relative; z-index:1; min-width:0; }
 .symbol { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:9px; line-height:1.05; font-weight:950; letter-spacing:.1px; color:#243247; }
@@ -2104,7 +2103,6 @@ html,body { margin:0; padding:0; overflow:hidden; background:transparent; font-f
           <path d="M34 64 Q60 69 86 64"/>
         </g>
       </svg>
-      <div class="pattern" id="patternValue">—</div>
       </div>
       <div class="brand">6THSENSE-VARDAAN</div>
     </div>
@@ -2150,7 +2148,6 @@ function renderCard() {
   cardEl.style.setProperty("--soft",mixWithWhite(base,.25));
   flowerStops.forEach(stop => stop.setAttribute("stop-color",base));
   symbolEl.textContent = item.symbol;
-  document.getElementById("patternValue").textContent = item.pattern || "—";
   if (item.manual) {
     pillEl.textContent = item.achieved ? "TARGET ACHIEVED" : (item.side === "BUY" ? "BUY SIGNAL" : "SELL SIGNAL");
     entryEl.textContent = item.achieved ? "" : (item.entry ? formatPrice(item.entry) : "Add manually");
