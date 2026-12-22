@@ -4357,6 +4357,15 @@ def render_stock_of_the_day_dashboard():
     # NEW, SEPARATE FUNCTION: manual signals saved from Master Excel admin panel.
     if permanent_entries:
         st.divider()
+        permanent_entries = sorted(
+            permanent_entries,
+            key=lambda record: pattern_sort_key(
+                stock_day_pattern_values.get(
+                    normalize_stock_symbol(record.get("symbol")), "—"
+                ),
+                normalize_stock_symbol(record.get("symbol")),
+            ),
+        )
         for record in permanent_entries:
             symbol = normalize_stock_symbol(record.get("symbol"))
             signal_type = str(record.get("side", "")).upper()
