@@ -5314,9 +5314,18 @@ def render_index_toppers_dashboard():
             index_table_rows = [
                 row for row in table_rows if row.get("Index") == index_label
             ]
+            # Keep the original two-line detail layout. The two percentage
+            # counts are calculated from the same five rows shown in this table.
+            displayed_changes = pd.to_numeric(
+                pd.Series([row.get("% Chg") for row in index_table_rows]),
+                errors="coerce",
+            ).dropna()
+            below_2_count = int((displayed_changes < 2.0).sum())
+            below_1_count = int((displayed_changes < 1.0).sum())
             expander_heading = (
                 f"TOP 5 LIVE % GAINERS · {index_label}  \\n"
-                f"O2L.All {o2l_all_total:+.2f}　 O2L < -2% = {o2l_below_minus_2}"
+                f"O2L < -2% = {o2l_below_minus_2}　 O2L.All {o2l_all_total:+.2f}　 "
+                f"{below_2_count}<2%　 {below_1_count}<1%"
             )
             with st.expander(expander_heading, expanded=False):
                 render_index_toppers_dataframe(index_table_rows)
