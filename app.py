@@ -3075,6 +3075,9 @@ def render_trstar_dashboard():
     dated_o2l_columns, dated_o2l_values = get_trstar_dated_o2l_values(
         master_bytes, [row["Stock"] for row in rows]
     )
+    master_ij_values = get_master_ij_values(
+        master_bytes, [row["Stock"] for row in rows]
+    )
     for stock_row in rows:
         symbol_key = normalize_stock_symbol(stock_row["Stock"])
         stock_row.update(dated_o2l_values.get(symbol_key, {}))
@@ -3083,10 +3086,17 @@ def render_trstar_dashboard():
             for header in dated_o2l_columns[:3]
         }
         dated_o2l_record = dated_o2l_values.get(symbol_key, {})
-        stock_row["3+3 Pattern"] = build_o2h_o2l_pattern(
+        base_pattern = build_o2h_o2l_pattern(
             dated_o2h_record, dated_o2l_record,
             dated_o2l_columns[:3], dated_o2l_columns[3:6],
         )
+        stock_row["3+3 Pattern"] = format_pattern_with_master_ij(
+            base_pattern, master_ij_values.get(symbol_key)
+        )
+
+    rows.sort(key=lambda row: pattern_sort_key(
+        row.get("3+3 Pattern"), row.get("Stock", "")
+    ))
 
     # Keep the dynamically attached dated O2L columns in the All Stocks table too.
     table = pd.DataFrame(rows)
@@ -3297,6 +3307,7 @@ def render_trstar_dashboard():
     def trstar_tr_t_sort_key(row):
         tr_t_value = signal_price_number(row.get("TR.t"))
         return (
+            pattern_sort_key(row.get("3+3 Pattern"), row.get("Stock", "")),
             tr_t_value is None,
             tr_t_value if tr_t_value is not None else float("inf"),
             str(row.get("Stock", "")).casefold(),
@@ -3693,6 +3704,78 @@ def render_trstar_dashboard():
             height=520,
             scrolling=False,
         )
+
+def get_master_ij_values(workbook_bytes, symbols):
+    """Read Master Excel columns I and J for matching stocks on the AutoGreen sheet."""
+    wanted = {
+        normalize_stock_symbol(symbol)
+        for symbol in symbols
+        if normalize_stock_symbol(symbol)
+    }
+    if not workbook_bytes or not wanted:
+        return {}
+    workbook = None
+
+    def numeric_value(value):
+        if value is None:
+            return None
+        raw = str(value).strip().replace(",", "").replace("%", "").replace("−", "-")
+        if raw.startswith("+"):
+            raw = raw[1:].strip()
+        try:
+            return float(raw)
+        except (TypeError, ValueError):
+            return None
+
+    try:
+        workbook = load_workbook(
+            io.BytesIO(workbook_bytes), data_only=True, read_only=True
+        )
+        preferred_names = ("autogreen", "autogreen (2)", "auto green", "autoblue")
+        sheets_by_name = {sheet.title.casefold(): sheet for sheet in workbook.worksheets}
+        ws = next(
+            (sheets_by_name[name] for name in preferred_names if name in sheets_by_name),
+            None,
+        )
+        if ws is None:
+            return {}
+        result = {}
+        for row in ws.iter_rows(min_row=2, values_only=True):
+            if not row:
+                continue
+            symbol = normalize_stock_symbol(row[0] if len(row) > 0 else None)
+            if symbol in wanted:
+                result[symbol] = (
+                    numeric_value(row[8] if len(row) > 8 else None),
+                    numeric_value(row[9] if len(row) > 9 else None),
+                )
+        return result
+    except Exception:
+        return {}
+    finally:
+        if workbook is not None:
+            workbook.close()
+
+
+def format_pattern_with_master_ij(pattern, ij_values):
+    """Bracket patterns when I/J are both positive; add VOL only when I > J."""
+    base = str(pattern or "—").strip()
+    if base in ("", "—", "None"):
+        return "—"
+    i_value, j_value = ij_values if ij_values is not None else (None, None)
+    if i_value is not None and j_value is not None and i_value > 0 and j_value > 0:
+        return f"({base}) + VOL" if i_value > j_value else f"({base})"
+    return base
+
+
+def pattern_sort_key(pattern, symbol=""):
+    """Sort patterns by O2H streak descending, then O2L streak descending."""
+    import re
+    match = re.search(r"(\d+)\s*\+\s*(\d+)", str(pattern or ""))
+    if not match:
+        return (1, 0, 0, str(symbol).casefold())
+    return (0, -int(match.group(1)), -int(match.group(2)), str(symbol).casefold())
+
 
 def build_o2h_o2l_pattern(dated_o2h_values, dated_o2l_values, o2h_headers, o2l_headers):
     """Count consecutive qualifying dated values from the newest date backwards."""
@@ -4184,6 +4267,14 @@ def render_stock_of_the_day_dashboard():
             stock_day_pattern_values = {pattern_symbol: "—" for pattern_symbol in all_symbols}
     except Exception:
         stock_day_pattern_values = {pattern_symbol: "—" for pattern_symbol in all_symbols}
+
+    stock_day_ij_values = get_master_ij_values(master_bytes, all_symbols)
+    for pattern_symbol in all_symbols:
+        stock_day_pattern_values[pattern_symbol] = format_pattern_with_master_ij(
+            stock_day_pattern_values.get(pattern_symbol, "—"),
+            stock_day_ij_values.get(pattern_symbol),
+        )
+
     if not all_symbols:
         st.info("No Stock of the Day signals are currently saved.")
         return
@@ -4823,14 +4914,20 @@ def render_index_toppers_dashboard():
             [row["Stock Name"] for row in candidates],
         )
         dated_o2h_headers = dated_o2h_all_headers[:3]
+        index_ij_values = get_master_ij_values(
+            get_autogreen_master_bytes(), [row["Stock Name"] for row in candidates]
+        )
         table_rows = []
         for row in candidates:
             symbol_key = normalize_stock_symbol(row["Stock Name"])
             dated_o2h_record = dated_o2h_all_values.get(symbol_key, {})
             dated_o2l_record = dated_values.get(symbol_key, {})
-            pattern_value = build_o2h_o2l_pattern(
+            base_pattern = build_o2h_o2l_pattern(
                 dated_o2h_record, dated_o2l_record,
                 dated_o2h_headers, dated_headers,
+            )
+            pattern_value = format_pattern_with_master_ij(
+                base_pattern, index_ij_values.get(symbol_key)
             )
             table_rows.append({
                 "Stock Name": row["Stock Name"],
@@ -4964,6 +5061,17 @@ def render_index_toppers_dashboard():
                 # Native Streamlit dataframe enables sorting by clicking every column heading.
                 # Preserve the existing highlights for the lowest-three candidates and Top Choice.
                 table_df = pd.DataFrame(table_rows, columns=columns)
+                table_df["_pattern_order"] = table_df.apply(
+                    lambda item: pattern_sort_key(
+                        item.get("3+3 Pattern"), item.get("Stock Name")
+                    ),
+                    axis=1,
+                )
+                table_df = (
+                    table_df.sort_values("_pattern_order", kind="stable")
+                    .drop(columns=["_pattern_order"])
+                    .reset_index(drop=True)
+                )
 
                 # Keep the complete Index Toppers table in the shared Pistachio theme.
                 pistachio_table = True
