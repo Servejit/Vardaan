@@ -5108,132 +5108,131 @@ def render_index_toppers_dashboard():
             </div>
             """, unsafe_allow_html=True)
 
+        columns = ["Stock Name", "3+3 Pattern", "Index", "% Chg", "Price", "O2L%", "O2H%", "Open", "High", "Low", "TR.t", "TR.y", "TR.py", "TR7", "TR20", *dated_o2h_headers, *dated_headers, "Avg.O2L.4", "Avg.O2H.4"]
+
+        def render_index_toppers_dataframe(rows_to_show):
+            """Render one Index Toppers table with the same styling and sortable columns."""
+            if not rows_to_show:
+                st.warning("Live stock quotes are not available for this index right now.")
+                return
+
+            table_df = pd.DataFrame(rows_to_show, columns=columns)
+            table_df["_pattern_order"] = table_df.apply(
+                lambda item: pattern_sort_key(
+                    item.get("3+3 Pattern"), item.get("Stock Name")
+                ),
+                axis=1,
+            )
+            table_df = (
+                table_df.sort_values("_pattern_order", kind="stable")
+                .drop(columns=["_pattern_order"])
+                .reset_index(drop=True)
+            )
+
+            pistachio_table = True
+            top_choice_row_style = "background-color: #B7D7A8; color: #365B3B; font-weight: 900;"
+            highlighted_row_style = "background-color: #DDEBCF; color: #365B3B; font-weight: 800;"
+            base_row_style = "background-color: #F4F8EF; color: #365B3B;"
+
+            def highlight_index_topper_row(row):
+                stock_name = row.get("Stock Name")
+                if top_choice and stock_name == top_choice["Stock Name"]:
+                    style = top_choice_row_style
+                elif any(stock_name == item["Stock Name"] for item in highlighted_candidates):
+                    style = highlighted_row_style
+                else:
+                    style = base_row_style
+                return [style] * len(row)
+
+            table_header_background = "#B7D7A8"
+            table_header_text = "#365B3B"
+            table_header_border = "#658B4E"
+            table_cell_border = "#C8DDB5"
+            table_cell_text = "#365B3B"
+
+            styled_table = (
+                table_df.style
+                .set_table_styles([
+                    {
+                        "selector": "th",
+                        "props": [
+                            ("background-color", table_header_background),
+                            ("color", table_header_text),
+                            ("font-weight", "900"),
+                            ("border-bottom", f"2px solid {table_header_border}"),
+                        ],
+                    },
+                    {
+                        "selector": "tbody tr:nth-child(odd) td",
+                        "props": [
+                            ("background-color", "#F4F8EF"),
+                            ("color", table_cell_text),
+                            ("border-bottom", f"1px solid {table_cell_border}"),
+                        ],
+                    },
+                    {
+                        "selector": "tbody tr:nth-child(even) td",
+                        "props": [
+                            ("background-color", "#FFFFFF"),
+                            ("color", table_cell_text),
+                            ("border-bottom", f"1px solid {table_cell_border}"),
+                        ],
+                    },
+                    {
+                        "selector": "table",
+                        "props": [
+                            ("background-color", "#F4F8EF"),
+                            ("border", "1px solid #8FAF72"),
+                            ("border-collapse", "collapse"),
+                        ],
+                    },
+                ])
+                .set_table_styles([
+                    {
+                        "selector": "th:nth-child(10), td:nth-child(10), th:nth-child(11), td:nth-child(11)",
+                        "props": [
+                            ("width", "112px"),
+                            ("min-width", "112px"),
+                            ("max-width", "112px"),
+                            ("white-space", "nowrap"),
+                            ("text-align", "center"),
+                        ],
+                    },
+                ], overwrite=False)
+                .apply(highlight_index_topper_row, axis=1)
+                .format({
+                    "% Chg": "{:+.2f}%",
+                    "Price": "₹{:,.2f}",
+                    "O2L%": "{:+.2f}%",
+                    "O2H%": "{:+.2f}%",
+                    "Open": "₹{:,.2f}",
+                    "High": "₹{:,.2f}",
+                    "Low": "₹{:,.2f}",
+                    "TR.t": "{:.2f}",
+                    "TR.y": "{:.2f}",
+                    "TR.py": "{:.2f}",
+                    "TR7": "{:.2f}",
+                    "TR20": "{:.2f}",
+                }, na_rep="—")
+            )
+            st.dataframe(
+                styled_table,
+                hide_index=True,
+                use_container_width=True,
+            )
+
+        # Combined dropdown: the five highest live % gainers from each of the
+        # three index groups (up to 15 stocks total).
         with st.expander("TOP 5 LIVE % GAINERS · EACH INDEX", expanded=False):
-            if candidates:
-                columns = ["Stock Name", "3+3 Pattern", "Index", "% Chg", "Price", "O2L%", "O2H%", "Open", "High", "Low", "TR.t", "TR.y", "TR.py", "TR7", "TR20", *dated_o2h_headers, *dated_headers, "Avg.O2L.4", "Avg.O2H.4"]
-                # Native Streamlit dataframe enables sorting by clicking every column heading.
-                # Preserve the existing highlights for the lowest-three candidates and Top Choice.
-                table_df = pd.DataFrame(table_rows, columns=columns)
-                table_df["_pattern_order"] = table_df.apply(
-                    lambda item: pattern_sort_key(
-                        item.get("3+3 Pattern"), item.get("Stock Name")
-                    ),
-                    axis=1,
-                )
-                table_df = (
-                    table_df.sort_values("_pattern_order", kind="stable")
-                    .drop(columns=["_pattern_order"])
-                    .reset_index(drop=True)
-                )
+            render_index_toppers_dataframe(table_rows)
 
-                # Keep the complete Index Toppers table in the shared Pistachio theme.
-                pistachio_table = True
-                top_choice_row_style = (
-                    "background-color: #B7D7A8; color: #365B3B; font-weight: 900;"
-                    if pistachio_table else
-                    "background-color: #C99D7B; color: #3B2118; font-weight: 900;"
-                )
-                highlighted_row_style = (
-                    "background-color: #DDEBCF; color: #365B3B; font-weight: 800;"
-                    if pistachio_table else
-                    "background-color: #EAD9CC; color: #4A2B20; font-weight: 800;"
-                )
-                base_row_style = (
-                    "background-color: #F4F8EF; color: #365B3B;"
-                    if pistachio_table else
-                    "background-color: #FFFFFF; color: #3B2118;"
-                )
-
-                def highlight_index_topper_row(row):
-                    stock_name = row.get("Stock Name")
-                    if top_choice and stock_name == top_choice["Stock Name"]:
-                        style = top_choice_row_style
-                    elif any(stock_name == item["Stock Name"] for item in highlighted_candidates):
-                        style = highlighted_row_style
-                    else:
-                        style = base_row_style
-                    return [style] * len(row)
-
-                table_header_background = "#B7D7A8" if pistachio_table else "#D9B89C"
-                table_header_text = "#365B3B" if pistachio_table else "#4A2B20"
-                table_header_border = "#658B4E" if pistachio_table else "#8A5638"
-                table_cell_border = "#C8DDB5" if pistachio_table else "#E1CDBD"
-                table_background = "#F4F8EF" if pistachio_table else "#F7F0EA"
-                table_border = "#8FAF72" if pistachio_table else "#A97858"
-                table_cell_text = "#365B3B" if pistachio_table else "#3B2118"
-
-                styled_table = (
-                    table_df.style
-                    .set_table_styles([
-                        {
-                            "selector": "th",
-                            "props": [
-                                ("background-color", table_header_background),
-                                ("color", table_header_text),
-                                ("font-weight", "900"),
-                                ("border-bottom", f"2px solid {table_header_border}"),
-                            ],
-                        },
-                        {
-                            "selector": "tbody tr:nth-child(odd) td",
-                            "props": [
-                                ("background-color", "#F4F8EF" if pistachio_table else "#FFFFFF"),
-                                ("color", table_cell_text),
-                                ("border-bottom", f"1px solid {table_cell_border}"),
-                            ],
-                        },
-                        {
-                            "selector": "tbody tr:nth-child(even) td",
-                            "props": [
-                                ("background-color", "#FFFFFF"),
-                                ("color", table_cell_text),
-                                ("border-bottom", f"1px solid {table_cell_border}"),
-                            ],
-                        },
-                        {
-                            "selector": "table",
-                            "props": [
-                                ("background-color", table_background),
-                                ("border", f"1px solid {table_border}"),
-                                ("border-collapse", "collapse"),
-                            ],
-                        },
-                    ])
-                    .set_table_styles([
-                        {
-                            "selector": "th:nth-child(10), td:nth-child(10), th:nth-child(11), td:nth-child(11)",
-                            "props": [
-                                ("width", "112px"),
-                                ("min-width", "112px"),
-                                ("max-width", "112px"),
-                                ("white-space", "nowrap"),
-                                ("text-align", "center"),
-                            ],
-                        },
-                    ], overwrite=False)
-                    .apply(highlight_index_topper_row, axis=1)
-                    .format({
-                        "% Chg": "{:+.2f}%",
-                        "Price": "₹{:,.2f}",
-                        "O2L%": "{:+.2f}%",
-                        "O2H%": "{:+.2f}%",
-                        "Open": "₹{:,.2f}",
-                        "High": "₹{:,.2f}",
-                        "Low": "₹{:,.2f}",
-                        "TR.t": "{:.2f}",
-                        "TR.y": "{:.2f}",
-                        "TR.py": "{:.2f}",
-                        "TR7": "{:.2f}",
-                        "TR20": "{:.2f}",
-                    }, na_rep="—")
-                )
-                st.dataframe(
-                    styled_table,
-                    hide_index=True,
-                    use_container_width=True,
-                )
-            else:
-                st.warning("Live stock quotes are not available for the selected indices right now.")
+        # Separate dropdowns: the top five live % gainers within each index.
+        for index_label, _group_key in index_specs:
+            with st.expander(f"TOP 5 LIVE % GAINERS · {index_label}", expanded=False):
+                index_table_rows = [
+                    row for row in table_rows if row.get("Index") == index_label
+                ]
+                render_index_toppers_dataframe(index_table_rows)
 
     except Exception as error:
         st.error(f"Index Toppers could not be loaded: {error}")
