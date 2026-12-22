@@ -4965,17 +4965,22 @@ def render_index_toppers_dashboard():
         # Build the display table rows first. The Top Choice card reads its
         # two Master metrics directly from this same table row.
         master_values = index_toppers_master_values
-        dated_headers, dated_values = get_index_toppers_dated_o2l_values(
+        # Load dated O2H/O2L and Master I/J values for both Gainers and Losers.
+        index_toppers_symbols = list(dict.fromkeys(
             [row["Stock Name"] for row in candidates]
+            + [row["Stock Name"] for row in loser_candidates]
+        ))
+        dated_headers, dated_values = get_index_toppers_dated_o2l_values(
+            index_toppers_symbols
         )
         # Reuse the exact dated O2H source columns and formatting from TR.Star (Master K:M).
         dated_o2h_all_headers, dated_o2h_all_values = get_trstar_dated_o2l_values(
             get_autogreen_master_bytes(),
-            [row["Stock Name"] for row in candidates],
+            index_toppers_symbols,
         )
         dated_o2h_headers = dated_o2h_all_headers[:3]
         index_ij_values = get_master_ij_values(
-            get_autogreen_master_bytes(), [row["Stock Name"] for row in candidates]
+            get_autogreen_master_bytes(), index_toppers_symbols
         )
         table_rows = []
         for row in candidates:
@@ -5015,8 +5020,9 @@ def render_index_toppers_dashboard():
         for row in loser_candidates:
             symbol_key = normalize_stock_symbol(row["Stock Name"])
             dated_o2h_record = dated_o2h_all_values.get(symbol_key, {})
+            dated_o2l_record = dated_values.get(symbol_key, {})
             base_pattern = build_o2h_o2l_pattern(
-                dated_o2h_record, dated_values.get(symbol_key, {}),
+                dated_o2h_record, dated_o2l_record,
                 dated_o2h_headers, dated_headers,
             )
             pattern_value = format_pattern_with_master_ij(
@@ -5039,7 +5045,7 @@ def render_index_toppers_dashboard():
                 "TR7": row.get("TR7"),
                 "TR20": row.get("TR20"),
                 **{header: dated_o2h_record.get(header, "—") for header in dated_o2h_headers},
-                **dated_values.get(symbol_key, {}),
+                **dated_o2l_record,
                 "Avg.O2L.4": f'({master_values.get(symbol_key, {}).get("16< D-B / Avg.4", "—")})',
                 "Avg.O2H.4": f'({master_values.get(symbol_key, {}).get("16> C-B / Avg.4", "—")})',
             })
