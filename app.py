@@ -5425,38 +5425,47 @@ def render_index_toppers_dashboard():
             market_direction_color = "#68707A"
             market_direction_background = "#F1F3F5"
 
-        # Use literal per-signal colours so Streamlit theme CSS cannot turn SELL green.
+        # Give the signal its own class-based colour rule as well as inline colour.
+        # This protects the label from app-wide Streamlit theme/text styling.
         if market_direction_label == "SELL":
-            market_direction_text_html = (
-                '<span style="color:#FF0000 !important;'
-                '-webkit-text-fill-color:#FF0000 !important;">SELL</span>'
-            )
+            signal_css_class = "market-direction-sell"
+            signal_text_color = "#FF0000"
         elif market_direction_label == "BUY":
-            market_direction_text_html = (
-                '<span style="color:#008000 !important;'
-                '-webkit-text-fill-color:#008000 !important;">BUY</span>'
-            )
+            signal_css_class = "market-direction-buy"
+            signal_text_color = "#008000"
         else:
-            market_direction_text_html = (
-                '<span style="color:#68707A !important;'
-                '-webkit-text-fill-color:#68707A !important;">WAIT</span>'
-            )
+            signal_css_class = "market-direction-wait"
+            signal_text_color = "#68707A"
 
         st.markdown(
             f"""
-            <div style="
+            <style>
+            div.{signal_css_class},
+            div.{signal_css_class} span {{
+                color: {signal_text_color} !important;
+                -webkit-text-fill-color: {signal_text_color} !important;
+            }}
+            div.{signal_css_class} span {{
+                font-weight: 900 !important;
+            }}
+            </style>
+            <div class="{signal_css_class}" style="
                 margin: 10px 0 14px 0;
                 padding: 10px 14px;
                 text-align: center;
                 background: {market_direction_background};
-                border: 1px solid {market_direction_color}55;
+                border: 1px solid {signal_text_color}55;
                 border-radius: 10px;
                 font-size: 22px;
                 font-weight: 900;
                 letter-spacing: 1.2px;
-                color: inherit;
+                color: {signal_text_color} !important;
+                -webkit-text-fill-color: {signal_text_color} !important;
             ">
-                {market_direction_text_html}
+                <span style="color:{signal_text_color} !important;
+                             -webkit-text-fill-color:{signal_text_color} !important;">
+                    {market_direction_label}
+                </span>
             </div>
             """,
             unsafe_allow_html=True,
