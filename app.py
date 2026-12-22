@@ -4134,7 +4134,7 @@ def render_stock_day_signal_card(symbol, signal_type, entry_price, target_price,
         f'<div class="index-topper-card" style="{_stock_day_card_style(symbol)}">'
         '<div class="index-topper-card-label">6THSENSE-VARDAAN</div>'
         '<div style="display:flex;align-items:flex-start;justify-content:space-between;'
-        'gap:12px;margin-top:16px;flex-wrap:wrap;">'
+        'gap:10px;margin-top:8px;flex-wrap:wrap;">'
         '<div style="display:flex;flex-direction:column;align-items:flex-start;">'
         f'<div class="index-topper-symbol">{html.escape(str(symbol))}</div>'
         '<svg aria-hidden="true" viewBox="0 0 120 72" width="76" height="52" '
@@ -4166,7 +4166,7 @@ def render_stock_day_signal_card(symbol, signal_type, entry_price, target_price,
         + (
             '<div style="margin-top:18px;text-align:center;font-weight:950;letter-spacing:1.4px;">TARGET ACHIEVED</div>'
             if (manual_prices and target_achieved) else
-            '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;">'
+            '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;">'
             '<div><div class="index-topper-metric-label">ENTRY PRICE</div>'
             f'<div class="index-topper-metric-value">{html.escape(entry_display)}</div></div>'
             '<div><div class="index-topper-metric-label">TARGET PRICE</div>'
@@ -5050,12 +5050,12 @@ def render_index_toppers_dashboard():
                 f"--trstar-ink:#365B3B;"
             )
             st.markdown(f"""
-            <div class="index-topper-card" style="{top_choice_card_style}">
+            <div class="index-topper-card" style="{top_choice_card_style}padding:14px 17px;max-width:760px;width:100%;margin:10px auto 16px;border-radius:14px;box-sizing:border-box;">
               <div class="index-topper-card-label">6THSENSE · INDEX TOPPERS SIGNAL</div>
               <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;flex-wrap:wrap;">
                 <div style="display:flex;flex-direction:column;align-items:flex-start;">
                   <div class="index-topper-symbol">{html.escape(top_choice["Stock Name"])}</div>
-                  <svg aria-hidden="true" viewBox="0 0 120 72" width="76" height="52" style="display:block;width:76px;height:52px;margin:7px 0 0;overflow:visible;" xmlns="http://www.w3.org/2000/svg">
+                  <svg aria-hidden="true" viewBox="0 0 120 72" width="66" height="45" style="display:block;width:66px;height:45px;margin:5px 0 0;overflow:visible;" xmlns="http://www.w3.org/2000/svg">
                     <defs><linearGradient id="indexTopperFlowerShimmer" x1="-100%" y1="0%" x2="0%" y2="0%">
                       <stop offset="0%" stop-color="{_index_topper_base}"/><stop offset="38%" stop-color="{_index_topper_base}"/>
                       <stop offset="50%" stop-color="#FFFFFF"/><stop offset="62%" stop-color="{_index_topper_base}"/><stop offset="100%" stop-color="{_index_topper_base}"/>
@@ -5071,18 +5071,18 @@ def render_index_toppers_dashboard():
                       <path d="M34 64 Q60 69 86 64"/>
                     </g>
                   </svg>
-                  <div style="font-size:15px;line-height:1;font-weight:950;letter-spacing:.7px;color:{_index_topper_base};text-align:center;width:76px;box-sizing:border-box;display:block;white-space:nowrap;margin-top:1px;">{html.escape(str(top_choice_table_row.get('3+3 Pattern', '—')))}</div>
+                  <div style="font-size:15px;line-height:1;font-weight:950;letter-spacing:.7px;color:{_index_topper_base};text-align:center;width:66px;box-sizing:border-box;display:block;white-space:nowrap;margin-top:1px;">{html.escape(str(top_choice_table_row.get('3+3 Pattern', '—')))}</div>
                 </div>
                 <div class="index-topper-pill">TOP CHOICE</div>
               </div>
-              <div style="height:0;margin:20px 0 17px;"></div>
+              <div style="height:0;margin:10px 0 8px;"></div>
               <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;">
                 <div><div class="index-topper-metric-label">OPEN PRICE</div>
-                  <div class="index-topper-metric-value">₹{entry:,.2f}</div></div>
+                  <div class="index-topper-metric-value" style="font-size:clamp(19px,2.5vw,24px);">₹{entry:,.2f}</div></div>
                 <div><div class="index-topper-metric-label">TARGET PRICE</div>
-                  <div class="index-topper-metric-value index-topper-target">₹{target:,.2f}</div></div>
+                  <div class="index-topper-metric-value index-topper-target" style="font-size:clamp(19px,2.5vw,24px);">₹{target:,.2f}</div></div>
               </div>
-              <div style="font-size:11px;color:#365B3B;margin-top:12px;letter-spacing:.8px;line-height:1.7;">
+              <div style="font-size:10px;color:#365B3B;margin-top:8px;letter-spacing:.6px;line-height:1.5;">
                 {html.escape(top_choice["Index"])} · Live % Chg {top_choice["% Chg"]:+.2f}% · O2L {top_choice["O2L%"]:+.2f}% · O2H {top_choice["O2H%"]:+.2f}%{top_choice_master_line}
               </div>
             </div>
