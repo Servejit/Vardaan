@@ -2791,7 +2791,7 @@ def get_trstar_live_prices(symbols):
     # symbol. Retry empty results once instead of immediately blanking its row.
     def fetch_one(symbol):
         last_quote = None
-        for attempt in range(2):
+        for attempt in range(3):
             result_symbol, quote = fetch_one_once(symbol)
             last_quote = quote
             if quote and any(
@@ -2799,15 +2799,17 @@ def get_trstar_live_prices(symbols):
                 for field in ("price", "open", "high", "low", "tr_t", "tr_y", "tr_py", "tr7", "tr20")
             ):
                 return result_symbol, quote
-            if attempt == 0:
-                time.sleep(0.4)
+            # Give Yahoo more breathing room after an empty/throttled response.
+            if attempt < 2:
+                time.sleep(0.8 * (attempt + 1))
         return symbol, last_quote or {}
 
     results = {}
     unique_symbols = list(dict.fromkeys(symbols))
     if not unique_symbols:
         return results
-    with ThreadPoolExecutor(max_workers=min(4, len(unique_symbols))) as pool:
+    # Keep concurrency low: large Master lists can otherwise trigger Yahoo throttling.
+    with ThreadPoolExecutor(max_workers=min(2, len(unique_symbols))) as pool:
         futures = [pool.submit(fetch_one, symbol) for symbol in unique_symbols]
         for future in as_completed(futures):
             symbol, quote = future.result()
