@@ -5250,8 +5250,8 @@ def render_index_toppers_dashboard():
                 and float(row.get("% Chg")) < 2
             )
             expander_heading = (
-                f"TOP 5 LIVE % GAINERS · {index_label}  \\n"
-                f"%Chg {total_change:+.2f}　　　 O2L.All {total_o2l:+.2f}  \\n"
+                f"TOP 5 LIVE % GAINERS · {index_label}  \n"
+                f"%Chg {total_change:+.2f}　　　 O2L.All {total_o2l:+.2f}  \n"
                 f"{under_2_count}<2%"
             )
             with st.expander(expander_heading, expanded=False):
