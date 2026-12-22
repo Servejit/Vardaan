@@ -5183,10 +5183,33 @@ def render_index_toppers_dashboard():
                 table_df = table_df.sort_values("_pattern_order", kind="stable").drop(columns=["_pattern_order"])
             table_df = table_df.reset_index(drop=True)
 
-            pistachio_table = True
-            top_choice_row_style = "background-color: #B7D7A8; color: #365B3B; font-weight: 900;"
-            highlighted_row_style = "background-color: #DDEBCF; color: #365B3B; font-weight: 800;"
-            base_row_style = "background-color: #F4F8EF; color: #365B3B;"
+            # Gainers keep the original pistachio table; Losers use a matching soft-pink table.
+            if sort_by_change:
+                top_choice_row_style = "background-color: #F8D5E2; color: #873653; font-weight: 900;"
+                highlighted_row_style = "background-color: #FCE4EC; color: #873653; font-weight: 800;"
+                base_row_style = "background-color: #FFF7FA; color: #873653;"
+                table_header_background = "#F2BFD0"
+                table_header_text = "#873653"
+                table_header_border = "#D982A5"
+                table_cell_border = "#EBC1D0"
+                table_cell_text = "#873653"
+                odd_row_background = "#FFF0F5"
+                even_row_background = "#FFF9FB"
+                table_background = "#FFF7FA"
+                table_border = "#E8A9BE"
+            else:
+                top_choice_row_style = "background-color: #B7D7A8; color: #365B3B; font-weight: 900;"
+                highlighted_row_style = "background-color: #DDEBCF; color: #365B3B; font-weight: 800;"
+                base_row_style = "background-color: #F4F8EF; color: #365B3B;"
+                table_header_background = "#B7D7A8"
+                table_header_text = "#365B3B"
+                table_header_border = "#658B4E"
+                table_cell_border = "#C8DDB5"
+                table_cell_text = "#365B3B"
+                odd_row_background = "#F4F8EF"
+                even_row_background = "#FFFFFF"
+                table_background = "#F4F8EF"
+                table_border = "#8FAF72"
 
             def highlight_index_topper_row(row):
                 stock_name = row.get("Stock Name")
@@ -5197,12 +5220,6 @@ def render_index_toppers_dashboard():
                 else:
                     style = base_row_style
                 return [style] * len(row)
-
-            table_header_background = "#B7D7A8"
-            table_header_text = "#365B3B"
-            table_header_border = "#658B4E"
-            table_cell_border = "#C8DDB5"
-            table_cell_text = "#365B3B"
 
             styled_table = (
                 table_df.style
@@ -5219,7 +5236,7 @@ def render_index_toppers_dashboard():
                     {
                         "selector": "tbody tr:nth-child(odd) td",
                         "props": [
-                            ("background-color", "#F4F8EF"),
+                            ("background-color", odd_row_background),
                             ("color", table_cell_text),
                             ("border-bottom", f"1px solid {table_cell_border}"),
                         ],
@@ -5227,7 +5244,7 @@ def render_index_toppers_dashboard():
                     {
                         "selector": "tbody tr:nth-child(even) td",
                         "props": [
-                            ("background-color", "#FFFFFF"),
+                            ("background-color", even_row_background),
                             ("color", table_cell_text),
                             ("border-bottom", f"1px solid {table_cell_border}"),
                         ],
@@ -5235,8 +5252,8 @@ def render_index_toppers_dashboard():
                     {
                         "selector": "table",
                         "props": [
-                            ("background-color", "#F4F8EF"),
-                            ("border", "1px solid #8FAF72"),
+                            ("background-color", odd_row_background),
+                            ("border", f"1px solid {table_border}"),
                             ("border-collapse", "collapse"),
                         ],
                     },
