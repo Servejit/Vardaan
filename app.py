@@ -3134,6 +3134,12 @@ def render_trstar_dashboard():
             else:
                 repeat_table = target_table.iloc[0:0].copy()
 
+            # Keep the 3+3 Pattern directly after Stock in TR Repeat and its CSV.
+            if "3+3 Pattern" in repeat_table.columns:
+                repeat_columns = list(repeat_table.columns)
+                repeat_columns.insert(1, repeat_columns.pop(repeat_columns.index("3+3 Pattern")))
+                repeat_table = repeat_table.reindex(columns=repeat_columns)
+
             if not repeat_table.empty:
                 repeat_styled_table = (
                     repeat_table.style
