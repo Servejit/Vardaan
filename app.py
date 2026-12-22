@@ -5310,12 +5310,13 @@ def render_index_toppers_dashboard():
         for index_label, _group_key in index_specs:
             totals = index_totals.get(index_label, {})
             o2l_below_minus_2 = totals.get("o2l_below_minus_2", 0)
+            o2l_all_total = totals.get("o2l", 0.0)
             index_table_rows = [
                 row for row in table_rows if row.get("Index") == index_label
             ]
             expander_heading = (
-                f"TOP 5 LIVE % GAINERS · {index_label}  \n"
-                f"O2L < -2% = {o2l_below_minus_2}"
+                f"TOP 5 LIVE % GAINERS · {index_label}  \\n"
+                f"O2L.All {o2l_all_total:+.2f}　 O2L < -2% = {o2l_below_minus_2}"
             )
             with st.expander(expander_heading, expanded=False):
                 render_index_toppers_dataframe(index_table_rows)
@@ -5353,12 +5354,13 @@ def render_index_toppers_dashboard():
             for index_label, _group_key in index_specs:
                 totals = index_totals.get(index_label, {})
                 o2h_above_plus_2 = totals.get("o2h_above_plus_2", 0)
+                o2h_all_total = totals.get("o2h", 0.0)
                 index_loser_rows = [
                     row for row in loser_table_rows if row.get("Index") == index_label
                 ]
                 loser_heading = (
-                    f"BOTTOM 5 LIVE % LOSERS · {index_label}  \n"
-                    f"O2H > +2% = {o2h_above_plus_2}"
+                    f"BOTTOM 5 LIVE % LOSERS · {index_label}  \\n"
+                    f"O2H.All {o2h_all_total:+.2f}　 O2H > +2% = {o2h_above_plus_2}"
                 )
                 with st.expander(loser_heading, expanded=False):
                     render_index_toppers_dataframe(index_loser_rows, sort_by_change=True)
