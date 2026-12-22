@@ -5242,7 +5242,7 @@ def render_index_toppers_dashboard():
             total_change = totals.get("change", 0.0)
             total_o2l = totals.get("o2l", 0.0)
             expander_heading = (
-                f"TOP 5 LIVE % GAINERS · {index_label}    "
+                f"TOP 5 LIVE % GAINERS · {index_label}  \n"
                 f"%Chg {total_change:+.2f}    O2L.All {total_o2l:+.2f}"
             )
             with st.expander(expander_heading, expanded=False):
