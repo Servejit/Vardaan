@@ -5241,14 +5241,20 @@ def render_index_toppers_dashboard():
             totals = index_totals.get(index_label, {})
             total_change = totals.get("change", 0.0)
             total_o2l = totals.get("o2l", 0.0)
+            index_table_rows = [
+                row for row in table_rows if row.get("Index") == index_label
+            ]
+            under_2_count = sum(
+                1 for row in index_table_rows
+                if pd.notna(row.get("% Chg"))
+                and float(row.get("% Chg")) < 2
+            )
             expander_heading = (
-                f"TOP 5 LIVE % GAINERS · {index_label}  \n"
-                f"%Chg {total_change:+.2f}　　　 O2L.All {total_o2l:+.2f}"
+                f"TOP 5 LIVE % GAINERS · {index_label}  \\n"
+                f"%Chg {total_change:+.2f}　　　 O2L.All {total_o2l:+.2f}  \\n"
+                f"{under_2_count}<2%"
             )
             with st.expander(expander_heading, expanded=False):
-                index_table_rows = [
-                    row for row in table_rows if row.get("Index") == index_label
-                ]
                 render_index_toppers_dataframe(index_table_rows)
 
     except Exception as error:
