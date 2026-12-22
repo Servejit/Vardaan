@@ -5442,7 +5442,7 @@ def render_index_toppers_dashboard():
             signal_background = "#F1F3F5"
             signal_border = "#C7CDD3"
 
-        st.markdown(
+        st.html(
             f"""
             <style>
             div.{signal_css_class},
@@ -5473,7 +5473,6 @@ def render_index_toppers_dashboard():
                 </span>
             </div>
             """,
-            unsafe_allow_html=True,
         )
 
         # Bottom 5 Losers dropdowns use a separate soft-pink accent.
