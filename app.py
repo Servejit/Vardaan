@@ -5372,11 +5372,11 @@ def render_index_toppers_dashboard():
                     ).dropna()
                 else:
                     displayed_changes = pd.Series(dtype="float64")
-                below_2_count = int((displayed_changes < -2.0).sum())
-                below_1_count = int((displayed_changes < -1.0).sum())
+                above_2_count = int((displayed_changes > -2.0).sum())
+                above_1_count = int((displayed_changes > -1.0).sum())
                 loser_heading = (
                     f"BOTTOM 5 LIVE % LOSERS · {index_label}  \n"
-                    f"%Chg {total_change:+.2f}　 O2H.All {total_o2h:+.2f}　 {below_2_count}> -2%　 {below_1_count}> -1%"
+                    f"%Chg {total_change:+.2f}　 O2H.All {total_o2h:+.2f}　 {above_2_count}> -2%　 {above_1_count}> -1%"
                 )
                 with st.expander(loser_heading, expanded=False):
                     render_index_toppers_dataframe(index_loser_rows, sort_by_change=True)
