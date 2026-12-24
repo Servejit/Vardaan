@@ -5193,6 +5193,11 @@ def render_index_toppers_dashboard():
                 "Avg.O2H.4": f'({master_values.get(symbol_key, {}).get("16> C-B / Avg.4", "—")})',
             })
 
+        _pattern_by_symbol = {
+            normalize_stock_symbol(item.get("Stock Name")): item.get("3+3 Pattern", "—")
+            for item in table_rows + loser_table_rows
+        }
+
         # 20D HL-based Index Toppers signal card.
         # BUY requires proximity to the 20-day high plus a T1-T5 index rank.
         # SELL requires proximity to the 20-day low plus a B1-B5 index rank.
@@ -5243,6 +5248,7 @@ def render_index_toppers_dashboard():
                                 "price": _hl_row.get("Live Price"),
                                 "previous_close": _hl_row.get("Previous Close"),
                                 "index": _index_row.get("Index", ""),
+                                "pattern": _pattern_by_symbol.get(_symbol, "—"),
                                 "target_price": _hl_row.get("20D Highest High"),
                                 "details": {
                                     "D-B": _index_row.get("D-B"),
@@ -5262,6 +5268,7 @@ def render_index_toppers_dashboard():
                                 "price": _hl_row.get("Live Price"),
                                 "previous_close": _hl_row.get("Previous Close"),
                                 "index": _index_row.get("Index", ""),
+                                "pattern": _pattern_by_symbol.get(_symbol, "—"),
                                 "target_price": _hl_row.get("20D Lowest Low"),
                                 "details": {
                                     "D-B": _index_row.get("D-B"),
@@ -5500,7 +5507,7 @@ def render_index_toppers_dashboard():
                             f"""
                             <div class="index-topper-card" style="{_card_style}">
                               <div class="index-topper-card-label">6THSENSE-VARDAAN</div>
-                              <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-top:12px;flex-wrap:wrap;">
+                              <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-top:4px;flex-wrap:wrap;">
                                 <div style="display:flex;flex-direction:column;align-items:flex-start;">
                                   <div class="index-topper-symbol">{html.escape(_card_symbol)}</div>
                                   <svg aria-hidden="true" viewBox="0 0 120 72" width="70" height="46"
@@ -5526,16 +5533,17 @@ def render_index_toppers_dashboard():
                                       <path d="M34 64 Q60 69 86 64"/>
                                     </g>
                                   </svg>
+                                  <div style="font-size:11px;line-height:1;font-weight:850;letter-spacing:.2px;color:{_card_base};white-space:nowrap;margin-top:1px;">{html.escape(str(_chosen_signal.get("pattern", "—")))}</div>
                                 </div>
                                 <div class="index-topper-pill" style="background:{_badge_background};">{_signal_label}</div>
                               </div>
-                              <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;">
+                              <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">
                                 <div><div class="index-topper-metric-label">ENTRY PRICE</div>
                                   <div class="index-topper-metric-value">₹{_entry_display}</div></div>
                                 <div><div class="index-topper-metric-label">TARGET PRICE</div>
                                   <div class="index-topper-metric-value index-topper-target">₹{_target_display}</div>{_hit_html}</div>
                               </div>
-                              <div style="font-size:13px;line-height:1.2;font-weight:850;letter-spacing:.3px;color:{_card_base};text-align:center;margin-top:8px;white-space:nowrap;">
+                              <div style="font-size:13px;line-height:1.2;font-weight:850;letter-spacing:.3px;color:{_card_base};text-align:center;margin-top:7px;white-space:nowrap;">
                                 {html.escape(str(_chosen_signal.get("rank", "20D HL")).split(", ", 1)[0])}, {float(_chosen_signal.get("distance", 0)):.2f}%, {html.escape(str(_chosen_signal.get("rank", "20D HL")).split(", ", 1)[1] if ", " in str(_chosen_signal.get("rank", "20D HL")) else "")}
                               </div>
                             </div>
