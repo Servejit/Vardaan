@@ -2977,6 +2977,7 @@ def render_header_flower_refresh():
         """
         <style>
         [data-testid="stAppViewContainer"] .st-key-header_flower_refresh {
+            overflow:visible !important;
             position:relative !important;
             display:flex !important;
             justify-content:center !important;
@@ -3038,13 +3039,13 @@ def render_header_flower_refresh():
 
         @keyframes headerFlowerSoftRipple {
             0% {
-                box-shadow:0 1px 3px rgba(39,135,71,.12), 0 0 0 0 rgba(255,228,236,.72);
+                box-shadow:0 1px 3px rgba(39,135,71,.12), 0 0 0 0 rgba(255,228,236,.68);
             }
-            65% {
-                box-shadow:0 1px 3px rgba(39,135,71,.12), 0 0 0 17px rgba(255,228,236,.20);
+            55% {
+                box-shadow:0 1px 3px rgba(39,135,71,.12), 0 0 0 64px rgba(255,228,236,.22);
             }
             100% {
-                box-shadow:0 1px 3px rgba(39,135,71,.12), 0 0 0 27px rgba(255,228,236,0);
+                box-shadow:0 1px 3px rgba(39,135,71,.12), 0 0 0 120px rgba(255,228,236,0);
             }
         }
 
