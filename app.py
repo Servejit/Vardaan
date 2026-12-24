@@ -3061,10 +3061,10 @@ def render_20d_hl_signal_dashboard():
     )
     display["Near 20-day Low"] = display["20D Low Distance"].notna() & (display["20D Low Distance"] <= 1.0)
     display["Near 20-day High"] = display["20D High Distance"].notna() & (display["20D High Distance"] <= 1.0)
-    display["Low dashboard O2L condition"] = display["O2L (%)"].notna() & display["O2L Average (%)"].notna() & (display["O2L (%)"] <= display["O2L Average (%)"])
-    display["Low dashboard O2H condition"] = display["O2H (%)"].notna() & display["O2H Average (%)"].notna() & (display["O2H (%)"] <= display["O2H Average (%)"])
-    display["High dashboard O2H condition"] = display["O2H (%)"].notna() & display["O2H Average (%)"].notna() & (display["O2H (%)"] > display["O2H Average (%)"])
-    display["High dashboard O2L condition"] = display["O2L (%)"].notna() & display["O2L Average (%)"].notna() & (display["O2L (%)"] < display["O2L Average (%)"])
+    display["Low dashboard O2L condition"] = o2l_values.notna() & o2l_averages.notna() & (o2l_values <= o2l_averages)
+    display["Low dashboard O2H condition"] = o2h_values.notna() & o2h_averages.notna() & (o2h_values <= o2h_averages)
+    display["High dashboard O2H condition"] = o2h_values.notna() & o2h_averages.notna() & (o2h_values > o2h_averages)
+    display["High dashboard O2L condition"] = o2l_values.notna() & o2l_averages.notna() & (o2l_values < o2l_averages)
     display["Low dashboard MATCH"] = display["Near 20-day Low"] & display["Low dashboard O2L condition"] & display["Low dashboard O2H condition"]
     display["High dashboard MATCH"] = display["Near 20-day High"] & display["High dashboard O2H condition"] & display["High dashboard O2L condition"]
     display["MATCH"] = display["Low dashboard MATCH"] | display["High dashboard MATCH"]
