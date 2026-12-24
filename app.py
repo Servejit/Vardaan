@@ -3051,7 +3051,7 @@ def render_20d_hl_signal_dashboard():
         "Today Open", "Today High", "Today Low", "% Chg", "O2L (%)", "O2H (%)",
         "Price vs 20D High", "Price vs 20D Low", "Quote status", "Sessions Checked",
     ]
-    styled_display = styled_display[[column for column in table_columns if column in styled_display.columns]]
+    styled_display.data = styled_display.data[[column for column in table_columns if column in styled_display.data.columns]]
 
     st.dataframe(
         styled_display,
