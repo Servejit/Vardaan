@@ -4600,32 +4600,40 @@ def render_index_toppers_dashboard():
         """
         <style>
         div.st-key-index_topper_flower_refresh button {
-            min-width:42px !important;
-            width:42px !important;
-            height:42px !important;
+            width:76px !important;
+            min-width:76px !important;
+            height:52px !important;
             padding:0 !important;
             border:0 !important;
-            border-radius:50% !important;
-            background:transparent !important;
-            color:inherit !important;
-            font-size:30px !important;
-            line-height:1 !important;
+            border-radius:0 !important;
+            background:linear-gradient(110deg,var(--brand-flower-color,#658B4E) 0%,var(--brand-flower-color,#658B4E) 30%,rgba(255,255,255,.96) 48%,var(--brand-flower-color,#658B4E) 66%,var(--brand-flower-color,#658B4E) 100%) !important;
+            background-size:300% 300% !important;
+            -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 72' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M60 58 C43 43 43 24 60 8 C77 24 77 43 60 58Z'/%3E%3Cpath d='M55 58 C34 51 22 35 27 20 C43 26 54 40 55 58Z'/%3E%3Cpath d='M65 58 C86 51 98 35 93 20 C77 26 66 40 65 58Z'/%3E%3Cpath d='M49 59 C30 60 16 52 10 40 C28 38 43 45 49 59Z'/%3E%3Cpath d='M71 59 C90 60 104 52 110 40 C92 38 77 45 71 59Z'/%3E%3Cpath d='M34 64 Q60 69 86 64'/%3E%3C/svg%3E") center/contain no-repeat;
+            mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 72' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M60 58 C43 43 43 24 60 8 C77 24 77 43 60 58Z'/%3E%3Cpath d='M55 58 C34 51 22 35 27 20 C43 26 54 40 55 58Z'/%3E%3Cpath d='M65 58 C86 51 98 35 93 20 C77 26 66 40 65 58Z'/%3E%3Cpath d='M49 59 C30 60 16 52 10 40 C28 38 43 45 49 59Z'/%3E%3Cpath d='M71 59 C90 60 104 52 110 40 C92 38 77 45 71 59Z'/%3E%3Cpath d='M34 64 Q60 69 86 64'/%3E%3C/svg%3E") center/contain no-repeat;
+            animation:indexTopperFlowerShimmer 4.2s linear infinite !important;
             box-shadow:none !important;
-            animation:indexTopperFlowerShimmer 2.2s ease-in-out infinite;
         }
         div.st-key-index_topper_flower_refresh button:hover {
-            background:rgba(255,255,255,.18) !important;
-            transform:scale(1.08);
+            filter:brightness(1.18) drop-shadow(0 0 5px rgba(255,255,255,.9)) !important;
+            transform:scale(1.06);
         }
         @keyframes indexTopperFlowerShimmer {
-            0%,100% { filter:brightness(1); }
-            50% { filter:brightness(1.65) drop-shadow(0 0 5px rgba(255,255,255,.9)); }
+            0% { background-position:0% 50%; }
+            50% { background-position:100% 50%; }
+            100% { background-position:0% 50%; }
         }
         </style>
         """,
         unsafe_allow_html=True,
     )
-    if st.button("✿", key="index_topper_flower_refresh", help="Refresh Index Toppers and dropdowns"):
+    _flower_spacer_left, _flower_button_col, _flower_spacer_right = st.columns([1, 1, 1])
+    with _flower_button_col:
+        _flower_refresh_clicked = st.button(
+            " ",
+            key="index_topper_flower_refresh",
+            help="Tap the SHIMMERING FLOWER to refresh Index Toppers and dropdowns",
+        )
+    if _flower_refresh_clicked:
         # Refresh constituent dropdowns and cached index data together.
         for cache_name in (
             "load_github_index_groups",
