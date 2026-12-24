@@ -3022,17 +3022,17 @@ def render_header_flower_refresh():
             transition:background .18s ease,border-color .18s ease,transform .18s ease,box-shadow .18s ease !important;
         }
         @keyframes headerFlowerHourlyBoundary {
-            0.000%, 9.999% { box-shadow:0 0 0 6px #14213D, 0 0 0 4px #FFE4EC, 0 0 0 2px #9B1838; }
-            10.000%, 19.999% { box-shadow:0 0 0 6px #00545A, 0 0 0 4px #F0E1FF, 0 0 0 2px #51266E; }
-            20.000%, 29.999% { box-shadow:0 0 0 6px #701C35, 0 0 0 4px #E2F2FF, 0 0 0 2px #174A8B; }
-            30.000%, 39.999% { box-shadow:0 0 0 6px #70263B, 0 0 0 4px #FFF1D0, 0 0 0 2px #14532D; }
-            40.000%, 49.999% { box-shadow:0 0 0 6px #172A50, 0 0 0 4px #FFE1E8, 0 0 0 2px #4A102A; }
-            50.000%, 59.999% { box-shadow:0 0 0 6px #582C65, 0 0 0 4px #E4F8E9, 0 0 0 2px #07543D; }
-            60.000%, 69.999% { box-shadow:0 0 0 6px #681B32, 0 0 0 4px #FFF0F1, 0 0 0 2px #173A78; }
-            70.000%, 79.999% { box-shadow:0 0 0 6px #30266B, 0 0 0 4px #FFF0C7, 0 0 0 2px #20543A; }
-            80.000%, 89.999% { box-shadow:0 0 0 6px #54266F, 0 0 0 4px #FFE0C2, 0 0 0 2px #004D50; }
-            90.000%, 99.999% { box-shadow:0 0 0 6px #06445C, 0 0 0 4px #F1F3F8, 0 0 0 2px #A71935; }
-            100% { box-shadow:0 0 0 6px #14213D, 0 0 0 4px #FFE4EC, 0 0 0 2px #9B1838; }
+            0.000%, 9.999% { box-shadow:0 0 0 6px #FFE4EC, 0 0 0 4px #9B1838, 0 0 0 2px #14213D; }
+            10.000%, 19.999% { box-shadow:0 0 0 6px #F0E1FF, 0 0 0 4px #51266E, 0 0 0 2px #00545A; }
+            20.000%, 29.999% { box-shadow:0 0 0 6px #E2F2FF, 0 0 0 4px #174A8B, 0 0 0 2px #701C35; }
+            30.000%, 39.999% { box-shadow:0 0 0 6px #FFF1D0, 0 0 0 4px #14532D, 0 0 0 2px #70263B; }
+            40.000%, 49.999% { box-shadow:0 0 0 6px #FFE1E8, 0 0 0 4px #4A102A, 0 0 0 2px #172A50; }
+            50.000%, 59.999% { box-shadow:0 0 0 6px #E4F8E9, 0 0 0 4px #07543D, 0 0 0 2px #582C65; }
+            60.000%, 69.999% { box-shadow:0 0 0 6px #FFF0F1, 0 0 0 4px #173A78, 0 0 0 2px #681B32; }
+            70.000%, 79.999% { box-shadow:0 0 0 6px #FFF0C7, 0 0 0 4px #20543A, 0 0 0 2px #30266B; }
+            80.000%, 89.999% { box-shadow:0 0 0 6px #FFE0C2, 0 0 0 4px #004D50, 0 0 0 2px #54266F; }
+            90.000%, 99.999% { box-shadow:0 0 0 6px #F1F3F8, 0 0 0 4px #A71935, 0 0 0 2px #06445C; }
+            100% { box-shadow:0 0 0 6px #FFE4EC, 0 0 0 4px #9B1838, 0 0 0 2px #14213D; }
         }
 
         @keyframes headerFlowerHourlyPalette {
