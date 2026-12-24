@@ -11,7 +11,6 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 import streamlit as st
 import streamlit.components.v1 as components
-from streamlit_autorefresh import st_autorefresh
 from openpyxl import load_workbook
 from supabase import create_client, ClientOptions
 
@@ -2986,11 +2985,6 @@ def render_20d_hl_signal_dashboard():
         and market_now.hour * 60 + market_now.minute >= 9 * 60 + 15
         and market_now.hour * 60 + market_now.minute <= 15 * 60 + 30
     )
-    st_autorefresh(
-        interval=60_000 if market_open else 300_000,
-        limit=None,
-        key="twenty_d_hl_signal_refresh",
-    )
 
 
     st.title("20D HL Signal")
@@ -3311,11 +3305,6 @@ def render_trstar_dashboard():
         market_now.weekday() < 5
         and market_now.hour * 60 + market_now.minute >= 9 * 60 + 15
         and market_now.hour * 60 + market_now.minute <= 15 * 60 + 30
-    )
-    st_autorefresh(
-        interval=15_000 if market_open else 60_000,
-        limit=None,
-        key="trstar_live_market_refresh",
     )
 
     try:
@@ -4373,11 +4362,6 @@ def render_stock_of_the_day_dashboard():
         and market_now.hour * 60 + market_now.minute >= 9 * 60 + 15
         and market_now.hour * 60 + market_now.minute <= 15 * 60 + 30
     )
-    st_autorefresh(
-        interval=15_000 if market_open else 60_000,
-        limit=None,
-        key="stock_of_the_day_font_cards_refresh",
-    )
 
     # Load automatic white-font signals and manually saved signals independently.
     try:
@@ -4619,11 +4603,6 @@ def render_index_toppers_dashboard():
         market_now.weekday() < 5
         and market_now.hour * 60 + market_now.minute >= 9 * 60 + 15
         and market_now.hour * 60 + market_now.minute <= 15 * 60 + 30
-    )
-    st_autorefresh(
-        interval=15_000 if market_open else 60_000,
-        limit=None,
-        key="index_toppers_live_refresh",
     )
 
     st.markdown("""
@@ -7287,7 +7266,6 @@ if (
 if st.session_state.user is None:
 
     # Login palette changes automatically according to Indian Standard Time.
-    st_autorefresh(interval=30_000, key="vardaan_login_theme_refresh")
     login_clock = datetime.now(ZoneInfo("Asia/Kolkata"))
     login_minute = login_clock.hour * 60 + login_clock.minute
 
