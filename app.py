@@ -7330,7 +7330,7 @@ if st.session_state.user is None:
             top: 0;
             width: 76px;
             height: 52px;
-            transform: translate(-50%, calc(-100% - 4px));
+            transform: translate(-50%, calc(-100% + 8px));
             background: linear-gradient(110deg, var(--brand-flower-color) 0%, var(--brand-flower-color) 30%, rgba(255,255,255,.96) 48%, var(--brand-flower-color) 66%, var(--brand-flower-color) 100%);
             background-size: 300% 300%;
             animation: dependentSignalShimmer 4.2s linear infinite;
