@@ -5265,20 +5265,59 @@ def render_index_toppers_dashboard():
                 hl_signal_rows.sort(key=lambda item: item["distance"])
                 _chosen_signal = hl_signal_rows[0]
                 _is_buy = _chosen_signal["signal"] == "BUY"
-                _signal_bg = "#E8F1E0" if _is_buy else "#FCE4EC"
-                _signal_border = "#8FAF72" if _is_buy else "#E8A9BE"
-                _signal_ink = "#365B3B" if _is_buy else "#873653"
                 _distance_label = "20D High Distance" if _is_buy else "20D Low Distance"
+                _card_symbol = str(_chosen_signal["symbol"])
+                _card_base = _TRSTAR_ALPHABET_COLORS.get(
+                    _card_symbol.strip()[:1].upper(), "#485765"
+                )
+                _flower_id = "indexTopperHLFlower_" + re.sub(
+                    r"[^A-Za-z0-9_-]", "_", _card_symbol
+                )
+                _signal_label = "BUY SIGNAL" if _is_buy else "SELL SIGNAL"
                 st.markdown(
                     f"""
-                    <div style="margin:14px 0 20px;padding:18px 20px;border:1.5px solid {_signal_border};
-                                border-radius:16px;background:linear-gradient(135deg,#FBFDF7 0%,{_signal_bg} 100%);
-                                color:{_signal_ink};text-align:center;box-shadow:0 7px 20px rgba(54,91,59,.10);">
-                      <div style="font-size:11px;font-weight:900;letter-spacing:2px;">20D HL SIGNAL · INDEX RANK CONFIRMED</div>
-                      <div style="font-size:30px;font-weight:950;letter-spacing:1.5px;margin:5px 0;">{_chosen_signal["signal"]}</div>
-                      <div style="font-size:22px;font-weight:900;">{_chosen_signal["symbol"]}</div>
-                      <div style="font-size:13px;font-weight:750;margin-top:7px;">
-                        {_chosen_signal["rank"]} · {_chosen_signal["index"]} · {_distance_label}: {_chosen_signal["distance"]:.2f}% · Price: ₹{float(_chosen_signal["price"]):,.2f}
+                    <div class="index-topper-card" style="{_stock_day_card_style(_card_symbol)}margin:14px 0 20px;padding:18px 20px;text-align:center;">
+                      <div class="index-topper-card-label">6THSENSE-VARDAAN</div>
+                      <div style="font-size:11px;font-weight:900;letter-spacing:1.8px;margin-top:10px;color:var(--trstar-ink);">
+                        20D HL SIGNAL · INDEX RANK CONFIRMED
+                      </div>
+                      <div style="font-size:28px;font-weight:950;letter-spacing:1.2px;margin:5px 0;color:var(--trstar-ink);">
+                        {_signal_label}
+                      </div>
+                      <div style="font-size:25px;font-weight:950;line-height:1.15;color:var(--trstar-ink);">
+                        {html.escape(_card_symbol)}
+                      </div>
+                      <svg aria-hidden="true" viewBox="0 0 120 72" width="76" height="52"
+                           style="display:block;width:76px;height:52px;margin:6px auto 3px;overflow:visible;"
+                           xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                          <linearGradient id="{_flower_id}" x1="-100%" y1="0%" x2="0%" y2="0%">
+                            <stop offset="0%" stop-color="{_card_base}"/>
+                            <stop offset="38%" stop-color="{_card_base}"/>
+                            <stop offset="50%" stop-color="#FFFFFF"/>
+                            <stop offset="62%" stop-color="{_card_base}"/>
+                            <stop offset="100%" stop-color="{_card_base}"/>
+                            <animate attributeName="x1" values="-100%;100%;-100%" dur="4.2s" repeatCount="indefinite"/>
+                            <animate attributeName="x2" values="0%;200%;0%" dur="4.2s" repeatCount="indefinite"/>
+                          </linearGradient>
+                        </defs>
+                        <g fill="none" stroke="url(#{_flower_id})" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M60 58 C43 43 43 24 60 8 C77 24 77 43 60 58Z"/>
+                          <path d="M55 58 C34 51 22 35 27 20 C43 26 54 40 55 58Z"/>
+                          <path d="M65 58 C86 51 98 35 93 20 C77 26 66 40 65 58Z"/>
+                          <path d="M49 59 C30 60 16 52 10 40 C28 38 43 45 49 59Z"/>
+                          <path d="M71 59 C90 60 104 52 110 40 C92 38 77 45 71 59Z"/>
+                          <path d="M34 64 Q60 69 86 64"/>
+                        </g>
+                      </svg>
+                      <div style="font-size:13px;font-weight:850;margin-top:5px;color:var(--trstar-ink);">
+                        {_chosen_signal["rank"]}
+                      </div>
+                      <div style="font-size:13px;font-weight:750;margin-top:6px;color:var(--trstar-ink);">
+                        {_chosen_signal["index"]} · {_distance_label}: {_chosen_signal["distance"]:.2f}%
+                      </div>
+                      <div style="font-size:17px;font-weight:900;margin-top:7px;color:var(--trstar-ink);">
+                        Price: ₹{float(_chosen_signal["price"]):,.2f}
                       </div>
                     </div>
                     """,
