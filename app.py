@@ -5276,19 +5276,19 @@ def render_index_toppers_dashboard():
                 _signal_label = "BUY SIGNAL" if _is_buy else "SELL SIGNAL"
                 st.markdown(
                     f"""
-                    <div class="index-topper-card" style="{_stock_day_card_style(_card_symbol)}margin:14px 0 20px;padding:18px 20px;text-align:center;">
+                    <div class="index-topper-card" style="{_stock_day_card_style(_card_symbol)}width:100%;max-width:430px;margin:8px auto 14px;padding:10px 12px;text-align:center;border-radius:16px;">
                       <div class="index-topper-card-label">6THSENSE-VARDAAN</div>
-                      <div style="font-size:11px;font-weight:900;letter-spacing:1.8px;margin-top:10px;color:var(--trstar-ink);">
+                      <div style="font-size:9px;font-weight:900;letter-spacing:1.2px;margin-top:4px;color:var(--trstar-ink);">
                         20D HL SIGNAL · INDEX RANK CONFIRMED
                       </div>
-                      <div style="font-size:28px;font-weight:950;letter-spacing:1.2px;margin:5px 0;color:var(--trstar-ink);">
+                      <div style="font-size:20px;font-weight:950;letter-spacing:1px;margin:3px 0;color:var(--trstar-ink);">
                         {_signal_label}
                       </div>
-                      <div style="font-size:25px;font-weight:950;line-height:1.15;color:var(--trstar-ink);">
+                      <div style="font-size:20px;font-weight:950;line-height:1.1;color:var(--trstar-ink);">
                         {html.escape(_card_symbol)}
                       </div>
-                      <svg aria-hidden="true" viewBox="0 0 120 72" width="76" height="52"
-                           style="display:block;width:76px;height:52px;margin:6px auto 3px;overflow:visible;"
+                      <svg aria-hidden="true" viewBox="0 0 120 72" width="54" height="34"
+                           style="display:block;width:54px;height:34px;margin:3px auto 1px;overflow:visible;"
                            xmlns="http://www.w3.org/2000/svg">
                         <defs>
                           <linearGradient id="{_flower_id}" x1="-100%" y1="0%" x2="0%" y2="0%">
@@ -5310,13 +5310,13 @@ def render_index_toppers_dashboard():
                           <path d="M34 64 Q60 69 86 64"/>
                         </g>
                       </svg>
-                      <div style="font-size:13px;font-weight:850;margin-top:5px;color:var(--trstar-ink);">
+                      <div style="font-size:11px;font-weight:850;margin-top:2px;color:var(--trstar-ink);">
                         {_chosen_signal["rank"]}
                       </div>
-                      <div style="font-size:13px;font-weight:750;margin-top:6px;color:var(--trstar-ink);">
+                      <div style="font-size:11px;font-weight:750;margin-top:3px;color:var(--trstar-ink);">
                         {_chosen_signal["index"]} · {_distance_label}: {_chosen_signal["distance"]:.2f}%
                       </div>
-                      <div style="font-size:17px;font-weight:900;margin-top:7px;color:var(--trstar-ink);">
+                      <div style="font-size:14px;font-weight:900;margin-top:4px;color:var(--trstar-ink);">
                         Price: ₹{float(_chosen_signal["price"]):,.2f}
                       </div>
                     </div>
