@@ -5372,13 +5372,13 @@ def render_index_toppers_dashboard():
                             st.markdown(
                                 """
                                 <style>
-                                .st-key-refresh_index_toppers_manual button {
+                                [data-testid="stMainBlockContainer"] div.st-key-refresh_index_toppers_manual button {
                                     background:linear-gradient(110deg,REFRESH_BASE,REFRESH_LIGHT) !important;
                                     border:1px solid REFRESH_BASE !important;
                                     color:#FFFFFF !important;
                                     box-shadow:0 5px 14px rgba(0,0,0,.16) !important;
                                 }
-                                .st-key-refresh_index_toppers_manual button:hover {
+                                [data-testid="stMainBlockContainer"] div.st-key-refresh_index_toppers_manual button:hover {
                                     filter:brightness(1.10) !important;
                                     border-color:REFRESH_BASE !important;
                                 }
