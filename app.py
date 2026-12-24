@@ -9542,6 +9542,22 @@ st.markdown(
     }
     .stApp [data-testid="stMarkdownContainer"] .index-topper-card[style*="--trstar-base"] {
         position:relative !important;
+        /* Metallic finish: layered reflective highlights over each card's unchanged alphabet colour. */
+        background-image:
+            linear-gradient(112deg,
+                rgba(255,255,255,.58) 0%,
+                rgba(255,255,255,.14) 12%,
+                rgba(255,255,255,.42) 24%,
+                rgba(255,255,255,0) 39%,
+                rgba(0,0,0,.075) 51%,
+                rgba(255,255,255,.34) 66%,
+                rgba(255,255,255,0) 82%,
+                rgba(255,255,255,.18) 100%),
+            linear-gradient(135deg,
+                var(--trstar-card-light) 0%,
+                var(--trstar-card-lighter) 52%,
+                var(--trstar-card-soft) 100%) !important;
+        background-color:var(--trstar-card-light) !important;
         border:1px solid var(--trstar-base) !important;
         border-color:var(--trstar-base) !important;
         outline:0 !important;
