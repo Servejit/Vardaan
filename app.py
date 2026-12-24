@@ -7553,7 +7553,7 @@ with st.sidebar:
 
     # Match Signal: Stock of the Day is a navigation option only when
     # at least one green/red-font stock or valid manual signal is available.
-    dashboard_options = ["Index Toppers", "TR.Star"]
+    dashboard_options = ["Index Toppers", "TR.Star", "20D HL Signal"]
     if stock_day_nav_visible:
         dashboard_options.append("Stock of the Day")
     dashboard_options.append("Master Excel")
@@ -7578,6 +7578,7 @@ with st.sidebar:
         format_func=lambda item: {
             "Index Toppers": "🏆  Index Toppers",
             "TR.Star": "⭐  TR.Star",
+            "20D HL Signal": "📈  20D HL Signal",
             "Stock of the Day": "📅  Stock of the Day",
             "Master Excel": "📊  Master Excel",
         }[item],
@@ -7603,6 +7604,10 @@ if page == "Index Toppers":
 
 elif page == "TR.Star":
     render_trstar_dashboard()
+
+elif page == "20D HL Signal":
+    st.title("20D HL Signal")
+    st.caption("20-day High / Low Signal dashboard")
 
 elif page == "Stock of the Day":
     render_stock_of_the_day_dashboard()
