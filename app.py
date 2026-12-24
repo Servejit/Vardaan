@@ -5287,59 +5287,113 @@ def render_index_toppers_dashboard():
                 _flower_id = "indexTopperHLFlower_" + re.sub(
                     r"[^A-Za-z0-9_-]", "_", _card_symbol
                 )
-                _signal_label = "BUY SIGNAL" if _is_buy else "SELL SIGNAL"
-                _price_value = pd.to_numeric(_chosen_signal.get("price"), errors="coerce")
-                _price_display = f"₹{float(_price_value):,.2f}" if pd.notna(_price_value) else "Price unavailable"
+                _signal_label = "Buy Signal" if _is_buy else "Sell Signal"
+                _target_value = _chosen_signal.get("target_price")
+                _entry_value = _chosen_signal.get("price", "—")
+                _price_number = pd.to_numeric(_entry_value, errors="coerce")
+                _target_number = pd.to_numeric(_target_value, errors="coerce")
+                _limit_hit = (
+                    pd.notna(_price_number) and pd.notna(_target_number)
+                    and (
+                        float(_price_number) >= float(_target_number)
+                        if _is_buy else float(_price_number) <= float(_target_number)
+                    )
+                )
+                _hit_text = ("HIGH LIMIT HIT" if _is_buy else "LOW LIMIT HIT") if _limit_hit else ""
+                _hit_html = (
+                    f'<div style="display:inline-block;margin-top:4px;padding:3px 8px;'
+                    f'border-radius:999px;background:#D7F2D5;color:#176B2C;'
+                    f'font-size:10px;font-weight:900;letter-spacing:.35px;">{_hit_text}</div>'
+                    if _limit_hit else ""
+                )
+                _stock_rgb = tuple(int(_card_base[i:i + 2], 16) for i in (1, 3, 5))
+
+                def _blend_trstar_card(amount):
+                    return "#{:02X}{:02X}{:02X}".format(*(
+                        round(channel + (255 - channel) * amount)
+                        for channel in _stock_rgb
+                    ))
+
+                _card_style = (
+                    "background:linear-gradient(135deg,"
+                    + _blend_trstar_card(0.35) + " 0%,"
+                    + _blend_trstar_card(0.45) + " 52%,"
+                    + _blend_trstar_card(0.25) + " 100%) !important;"
+                    + "background-color:" + _blend_trstar_card(0.35) + " !important;"
+                    + "border:3px solid " + _card_base + " !important;"
+                    + "--trstar-base:" + _card_base + ";"
+                    + "--trstar-ink:" + "#{:02X}{:02X}{:02X}".format(*(
+                        round(channel * (1 - 0.38)) for channel in _stock_rgb
+                    )) + ";"
+                    + "--trstar-muted:" + "#{:02X}{:02X}{:02X}".format(*(
+                        round(channel * (1 - 0.22)) for channel in _stock_rgb
+                    )) + ";"
+                )
+                _flower_gradient_id = "trstarFlowerShimmer_20d_" + re.sub(
+                    r"[^A-Za-z0-9_-]", "_", _card_symbol
+                )
+                _badge_light = _blend_trstar_card(0.72)
+                _badge_lighter = _blend_trstar_card(0.82)
+                _badge_background = f"linear-gradient(110deg,{_badge_light},{_badge_lighter})"
+                _detail_line = (
+                    f'D-B {html.escape(str(_chosen_signal.get("details", {}).get("D-B", "—")))}'
+                    f' · C-B {html.escape(str(_chosen_signal.get("details", {}).get("C-B", "—")))}'
+                    f' · O2L {html.escape(str(_chosen_signal.get("details", {}).get("O2L%", "—")))}'
+                    f' · O2H {html.escape(str(_chosen_signal.get("details", {}).get("O2H%", "—")))}'
+                    f' · {_distance_label} {float(_chosen_signal["distance"]):.2f}%'
+                    f' · {html.escape(str(_chosen_signal.get("rank", "")))}'
+                )
+                _entry_display = html.escape(str(_entry_value))
+                _target_display = html.escape(str(_target_value if _target_value is not None else "—"))
                 st.markdown(
                     f"""
-                    <div class="index-topper-card" style="{_stock_day_card_style(_card_symbol)}width:100%;max-width:430px;margin:8px auto 14px;padding:10px 12px;text-align:center;border-radius:16px;">
+                    <div class="index-topper-card" style="{_card_style}">
                       <div class="index-topper-card-label">6THSENSE-VARDAAN</div>
-                      <div style="font-size:9px;font-weight:900;letter-spacing:1.2px;margin-top:4px;color:var(--trstar-ink);">
-                        20D HL SIGNAL · INDEX RANK CONFIRMED
+                      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-top:12px;flex-wrap:wrap;">
+                        <div style="display:flex;flex-direction:column;align-items:flex-start;">
+                          <div class="index-topper-symbol">{html.escape(_card_symbol)}</div>
+                          <svg aria-hidden="true" viewBox="0 0 120 72" width="70" height="46"
+                               style="display:block;width:70px;height:46px;margin:4px 0 0;overflow:visible;"
+                               xmlns="http://www.w3.org/2000/svg">
+                            <defs>
+                              <linearGradient id="{_flower_gradient_id}" x1="-100%" y1="0%" x2="0%" y2="0%">
+                                <stop offset="0%" stop-color="{_card_base}"/>
+                                <stop offset="38%" stop-color="{_card_base}"/>
+                                <stop offset="50%" stop-color="#FFFFFF"/>
+                                <stop offset="62%" stop-color="{_card_base}"/>
+                                <stop offset="100%" stop-color="{_card_base}"/>
+                                <animate attributeName="x1" values="-100%;100%;-100%" dur="4.2s" repeatCount="indefinite"/>
+                                <animate attributeName="x2" values="0%;200%;0%" dur="4.2s" repeatCount="indefinite"/>
+                              </linearGradient>
+                            </defs>
+                            <g fill="none" stroke="url(#{_flower_gradient_id})" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+                              <path d="M60 58 C43 43 43 24 60 8 C77 24 77 43 60 58Z"/>
+                              <path d="M55 58 C34 51 22 35 27 20 C43 26 54 40 55 58Z"/>
+                              <path d="M65 58 C86 51 98 35 93 20 C77 26 66 40 65 58Z"/>
+                              <path d="M49 59 C30 60 16 52 10 40 C28 38 43 45 49 59Z"/>
+                              <path d="M71 59 C90 60 104 52 110 40 C92 38 77 45 71 59Z"/>
+                              <path d="M34 64 Q60 69 86 64"/>
+                            </g>
+                          </svg>
+                          <div style="font-size:15px;line-height:1;font-weight:950;letter-spacing:.7px;color:{_card_base};text-align:center;width:70px;box-sizing:border-box;display:block;white-space:nowrap;margin-top:1px;">
+                            {html.escape(str(_chosen_signal.get("rank", "20D HL")))}
+                          </div>
+                        </div>
+                        <div class="index-topper-pill" style="background:{_badge_background};">{_signal_label}</div>
                       </div>
-                      <div style="font-size:20px;font-weight:950;letter-spacing:1px;margin:3px 0;color:var(--trstar-ink);">
-                        {_signal_label}
+                      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;">
+                        <div><div class="index-topper-metric-label">ENTRY PRICE</div>
+                          <div class="index-topper-metric-value">₹{_entry_display}</div></div>
+                        <div><div class="index-topper-metric-label">TARGET PRICE</div>
+                          <div class="index-topper-metric-value index-topper-target">₹{_target_display}</div>{_hit_html}</div>
                       </div>
-                      <div style="font-size:20px;font-weight:950;line-height:1.1;color:var(--trstar-ink);">
-                        {html.escape(_card_symbol)}
-                      </div>
-                      <svg aria-hidden="true" viewBox="0 0 120 72" width="54" height="34"
-                           style="display:block;width:54px;height:34px;margin:3px auto 1px;overflow:visible;"
-                           xmlns="http://www.w3.org/2000/svg">
-                        <defs>
-                          <linearGradient id="{_flower_id}" x1="-100%" y1="0%" x2="0%" y2="0%">
-                            <stop offset="0%" stop-color="{_card_base}"/>
-                            <stop offset="38%" stop-color="{_card_base}"/>
-                            <stop offset="50%" stop-color="#FFFFFF"/>
-                            <stop offset="62%" stop-color="{_card_base}"/>
-                            <stop offset="100%" stop-color="{_card_base}"/>
-                            <animate attributeName="x1" values="-100%;100%;-100%" dur="4.2s" repeatCount="indefinite"/>
-                            <animate attributeName="x2" values="0%;200%;0%" dur="4.2s" repeatCount="indefinite"/>
-                          </linearGradient>
-                        </defs>
-                        <g fill="none" stroke="url(#{_flower_id})" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
-                          <path d="M60 58 C43 43 43 24 60 8 C77 24 77 43 60 58Z"/>
-                          <path d="M55 58 C34 51 22 35 27 20 C43 26 54 40 55 58Z"/>
-                          <path d="M65 58 C86 51 98 35 93 20 C77 26 66 40 65 58Z"/>
-                          <path d="M49 59 C30 60 16 52 10 40 C28 38 43 45 49 59Z"/>
-                          <path d="M71 59 C90 60 104 52 110 40 C92 38 77 45 71 59Z"/>
-                          <path d="M34 64 Q60 69 86 64"/>
-                        </g>
-                      </svg>
-                      <div style="font-size:11px;font-weight:850;margin-top:2px;color:var(--trstar-ink);">
-                        {_chosen_signal["rank"]}
-                      </div>
-                      <div style="font-size:11px;font-weight:750;margin-top:3px;color:var(--trstar-ink);">
-                        {_chosen_signal["index"]} · {_distance_label}: {_chosen_signal["distance"]:.2f}%
-                      </div>
-                      <div style="font-size:14px;font-weight:900;margin-top:4px;color:var(--trstar-ink);">
-                        {_price_display}
+                      <div style="font-size:10px;line-height:1.25;color:var(--trstar-muted);margin-top:8px;letter-spacing:.25px;">
+                        {_detail_line}
                       </div>
                     </div>
                     """,
                     unsafe_allow_html=True,
                 )
-
             else:
                 st.info("20D HL Signal: No BUY/SELL candidate currently meets the required T1-T5 / B1-B5 index-rank condition.")
         except Exception as _hl_error:
