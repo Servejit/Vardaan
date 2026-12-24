@@ -2979,7 +2979,7 @@ def render_header_flower_refresh():
         [data-testid="stAppViewContainer"] .st-key-header_flower_refresh {
             position:fixed !important;
             top:0.38rem !important;
-            left:1rem !important;
+            left:2rem !important;
             right:auto !important;
             width:auto !important;
             height:2.45rem !important;
@@ -3030,7 +3030,7 @@ def render_header_flower_refresh():
         @media (max-width:640px) {
             [data-testid="stAppViewContainer"] .st-key-header_flower_refresh {
                 top:0.35rem !important;
-                left:0.6rem !important;
+                left:1.5rem !important;
                 right:auto !important;
             }
         }
