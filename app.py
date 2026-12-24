@@ -2972,7 +2972,7 @@ def get_20d_hl_signal_data(symbols):
 
 
 def render_header_flower_refresh():
-    """Render the deep-pistachio circular Refresh control in Streamlit's fixed top toolbar."""
+    """Render the soft-pistachio circular Refresh control in Streamlit's fixed top toolbar."""
     st.markdown(
         """
         <style>
@@ -2998,28 +2998,28 @@ def render_header_flower_refresh():
             min-height:2rem !important;
             padding:0 !important;
             margin:0 !important;
-            border:2px solid #769D61 !important;
+            border:1px solid #65A875 !important;
             border-radius:50% !important;
-            color:#365F2B !important;
-            -webkit-text-fill-color:#365F2B !important;
-            background:#D5E5C7 !important;
-            box-shadow:0 1px 3px rgba(54,95,43,.16) !important;
+            color:#278747 !important;
+            -webkit-text-fill-color:#278747 !important;
+            background:#E8F5E9 !important;
+            box-shadow:0 1px 3px rgba(39,135,71,.12) !important;
             cursor:pointer !important;
             transition:background .18s ease,border-color .18s ease,transform .18s ease,box-shadow .18s ease !important;
         }
         [data-testid="stAppViewContainer"] .st-key-header_flower_refresh button:hover {
             transform:rotate(18deg) !important;
-            border-color:#527D42 !important;
-            background:#C6DDB5 !important;
-            box-shadow:0 2px 6px rgba(54,95,43,.22) !important;
+            border-color:#4F9561 !important;
+            background:#DCEEDD !important;
+            box-shadow:0 2px 6px rgba(39,135,71,.18) !important;
         }
         [data-testid="stAppViewContainer"] .st-key-header_flower_refresh button:focus-visible {
-            outline:2px solid #769D61 !important;
+            outline:2px solid #65A875 !important;
             outline-offset:3px !important;
         }
         [data-testid="stAppViewContainer"] .st-key-header_flower_refresh button p {
-            color:#365F2B !important;
-            -webkit-text-fill-color:#365F2B !important;
+            color:#278747 !important;
+            -webkit-text-fill-color:#278747 !important;
             font-size:21px !important;
             font-weight:400 !important;
             line-height:1 !important;
