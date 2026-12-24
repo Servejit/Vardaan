@@ -5352,7 +5352,7 @@ def render_index_toppers_dashboard():
                             _display_signals.append(_second_signal)
 
                 _signal_columns = st.columns(max(1, len(_display_signals)))
-                for _signal_card_index, (_signal_col, _chosen_signal) in enumerate(zip(_signal_columns, _display_signals)):
+                for _signal_col, _chosen_signal in zip(_signal_columns, _display_signals):
                     with _signal_col:
                         _is_buy = _chosen_signal["signal"] == "BUY"
                         _distance_label = "20D High Distance" if _is_buy else "20D Low Distance"
@@ -5360,32 +5360,6 @@ def render_index_toppers_dashboard():
                         _card_base = _TRSTAR_ALPHABET_COLORS.get(
                             _card_symbol.strip()[:1].upper(), "#485765"
                         )
-                        # Match the shared Refresh button to the first (topmost) signal card.
-                        if _signal_card_index == 0:
-                            _refresh_rgb = tuple(
-                                int(_card_base[j:j + 2], 16) for j in (1, 3, 5)
-                            )
-                            _refresh_light = "#{:02X}{:02X}{:02X}".format(*(
-                                round(channel + (255 - channel) * 0.28)
-                                for channel in _refresh_rgb
-                            ))
-                            st.markdown(
-                                """
-                                <style>
-                                [data-testid="stMainBlockContainer"] div.st-key-refresh_index_toppers_manual button {
-                                    background:linear-gradient(110deg,REFRESH_BASE,REFRESH_LIGHT) !important;
-                                    border:1px solid REFRESH_BASE !important;
-                                    color:#FFFFFF !important;
-                                    box-shadow:0 5px 14px rgba(0,0,0,.16) !important;
-                                }
-                                [data-testid="stMainBlockContainer"] div.st-key-refresh_index_toppers_manual button:hover {
-                                    filter:brightness(1.10) !important;
-                                    border-color:REFRESH_BASE !important;
-                                }
-                                </style>
-                                """.replace("REFRESH_BASE", _card_base).replace("REFRESH_LIGHT", _refresh_light),
-                                unsafe_allow_html=True,
-                            )
                         _flower_id = "indexTopperHLFlower_" + re.sub(
                             r"[^A-Za-z0-9_-]", "_", _card_symbol
                         )
