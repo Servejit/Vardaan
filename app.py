@@ -2950,6 +2950,74 @@ def render_20d_hl_signal_dashboard():
         key="twenty_d_hl_signal_refresh",
     )
 
+
+    st.markdown(
+        """
+        <style>
+        /* 20D HL Signal: retain the Pistachio table and the flower SHIMMERING heading. */
+        [data-testid="stMainBlockContainer"] h1,
+        .block-container h1 {
+            position:relative;
+            color:#658B4E !important;
+            text-align:center !important;
+            font-weight:950 !important;
+            letter-spacing:1.1px !important;
+            padding-top:34px !important;
+            text-shadow:0 2px 10px rgba(101,139,78,.16);
+        }
+        [data-testid="stMainBlockContainer"] h1::before,
+        .block-container h1::before {
+            content:"";
+            position:absolute;
+            left:50%;
+            top:0;
+            width:76px;
+            height:48px;
+            transform:translateX(-50%);
+            z-index:2;
+            background:linear-gradient(110deg,#8FAF72 0%,#8FAF72 30%,rgba(255,255,255,.98) 48%,#8FAF72 66%,#8FAF72 100%);
+            background-size:300% 300%;
+            animation:twentyDFlowerShimmer 4.2s linear infinite;
+            -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 72' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M60 58 C43 43 43 24 60 8 C77 24 77 43 60 58Z'/%3E%3Cpath d='M55 58 C34 51 22 35 27 20 C43 26 54 40 55 58Z'/%3E%3Cpath d='M65 58 C86 51 98 35 93 20 C77 26 66 40 65 58Z'/%3E%3Cpath d='M49 59 C30 60 16 52 10 40 C28 38 43 45 49 59Z'/%3E%3Cpath d='M71 59 C90 60 104 52 110 40 C92 38 77 45 71 59Z'/%3E%3Cpath d='M34 64 Q60 69 86 64'/%3E%3C/svg%3E") center/contain no-repeat;
+            mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 72' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M60 58 C43 43 43 24 60 8 C77 24 77 43 60 58Z'/%3E%3Cpath d='M55 58 C34 51 22 35 27 20 C43 26 54 40 55 58Z'/%3E%3Cpath d='M65 58 C86 51 98 35 93 20 C77 26 66 40 65 58Z'/%3E%3Cpath d='M49 59 C30 60 16 52 10 40 C28 38 43 45 49 59Z'/%3E%3Cpath d='M71 59 C90 60 104 52 110 40 C92 38 77 45 71 59Z'/%3E%3Cpath d='M34 64 Q60 69 86 64'/%3E%3C/svg%3E") center/contain no-repeat;
+        }
+        @keyframes twentyDFlowerShimmer {
+            0% {background-position:0% 50%;filter:brightness(1);}
+            50% {background-position:100% 50%;filter:brightness(1.18);}
+            100% {background-position:0% 50%;filter:brightness(1);}
+        }
+        [data-testid="stDataFrame"] {
+            border:1.5px solid #8FAF72 !important;
+            border-radius:13px !important;
+            overflow:hidden !important;
+            background:linear-gradient(145deg,#FFFFFF 0%,#F4F8EF 68%,#DDEBCF 100%) !important;
+            box-shadow:0 8px 24px rgba(101,139,78,.14) !important;
+        }
+        [data-testid="stDataFrame"] [role="columnheader"] {
+            background:linear-gradient(110deg,#B7D7A8 0%,#DDEBCF 100%) !important;
+            color:#365B3B !important;
+            font-weight:900 !important;
+            border-bottom:1px solid #8FAF72 !important;
+        }
+        [data-testid="stDataFrame"] [role="gridcell"] {
+            background:#FBFDF7 !important;
+            color:#365B3B !important;
+            border-bottom:1px solid #E1EBD6 !important;
+        }
+        [data-testid="stDataFrame"] [role="row"]:nth-child(even) [role="gridcell"] {
+            background:#F4F8EF !important;
+        }
+        [data-testid="stDataFrame"] [role="gridcell"]:hover {
+            background:#DDEBCF !important;
+        }
+        [data-testid="stDataFrame"] [data-testid="glideDataEditor"] {
+            background:#F4F8EF !important;
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+
     st.title("20D HL Signal")
     st.caption(
         "One combined view of each stock's 20-session highest High and lowest Low. "
