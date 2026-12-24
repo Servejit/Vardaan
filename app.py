@@ -2982,7 +2982,7 @@ def render_header_flower_refresh():
             justify-content:center !important;
             align-items:center !important;
             width:100% !important;
-            height:3rem !important;
+            height:5.5rem !important;
             z-index:10 !important;
             margin:0.65rem auto 0.08rem auto !important;
             padding:0 !important;
@@ -2992,11 +2992,11 @@ def render_header_flower_refresh():
             display:flex !important;
             align-items:center !important;
             justify-content:center !important;
-            width:3rem !important;
-            min-width:3rem !important;
-            max-width:3rem !important;
-            height:3rem !important;
-            min-height:3rem !important;
+            width:5.5rem !important;
+            min-width:5.5rem !important;
+            max-width:5.5rem !important;
+            height:5.5rem !important;
+            min-height:5.5rem !important;
             padding:0 !important;
             margin:0 !important;
             border:1px solid #65A875 !important;
