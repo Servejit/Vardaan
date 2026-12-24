@@ -2909,6 +2909,15 @@ def get_20d_hl_signal_data(symbols):
                 "Today Open": day_open,
                 "Today High": day_high,
                 "Today Low": day_low,
+                "Previous Close": _autogreen_number(history["Close"].iloc[-2]) if len(history) >= 2 else None,
+                "% Chg": (
+                    ((price - _autogreen_number(history["Close"].iloc[-2])) / _autogreen_number(history["Close"].iloc[-2]) * 100)
+                    if len(history) >= 2 and _autogreen_number(history["Close"].iloc[-2]) not in (None, 0) and price is not None
+                    else None
+                ),
+                "O2L (%)": ((day_low - day_open) / day_open * 100) if day_low is not None and day_open not in (None, 0) else None,
+                "O2H (%)": ((day_high - day_open) / day_open * 100) if day_high is not None and day_open not in (None, 0) else None,
+                "Quote status": "Latest daily candle — not live intraday data",
                 "Sessions Checked": len(sessions),
             }
         except Exception:
@@ -2957,7 +2966,14 @@ def render_20d_hl_signal_dashboard():
 
     try:
         master_bytes = get_autogreen_master_bytes()
-        symbols = get_trstar_master_symbols(master_bytes)
+        display_symbols = get_trstar_master_symbols(master_bytes)
+        index_groups = load_github_index_groups()
+        index_members = {
+            "Nifty 50": [item["NSE Symbol"] for item in index_groups.get("50", [])],
+            "Nifty Next 50": [item["NSE Symbol"] for item in index_groups.get("NEXT 50", [])],
+            "Nifty Midcap 50": [item["NSE Symbol"] for item in index_groups.get("MID 50", [])],
+        }
+        symbols = list(dict.fromkeys(display_symbols + [s for members in index_members.values() for s in members]))
     except Exception as error:
         st.error(f"Could not read the Master file: {error}")
         return
@@ -2972,6 +2988,31 @@ def render_20d_hl_signal_dashboard():
     if display.empty:
         st.warning("No 20-session price history is currently available.")
         return
+
+    # Rank the strongest and weakest five daily % changers within each index.
+    index_rank_labels = {}
+    for index_name, members in index_members.items():
+        ranked = display[display["Symbol"].isin(members) & display["% Chg"].notna()].sort_values(
+            "% Chg", ascending=False, kind="stable"
+        )
+        for rank, symbol in enumerate(ranked.head(5)["Symbol"].tolist(), start=1):
+            index_rank_labels.setdefault(symbol, []).append(f"T{rank}, {index_name}")
+        for rank, symbol in enumerate(ranked.tail(5).sort_values("% Chg", ascending=True, kind="stable")["Symbol"].tolist(), start=1):
+            index_rank_labels.setdefault(symbol, []).append(f"B{rank}, {index_name}")
+
+    # Show only Master-file symbols; index constituents are included above only for accurate ranking.
+    display = display[display["Symbol"].isin(display_symbols)].copy()
+    display["Index Rank"] = display["Symbol"].map(
+        lambda symbol: " | ".join(index_rank_labels.get(symbol, [])) or "—"
+    )
+    display["Price vs 20D High"] = display.apply(
+        lambda row: f"₹{row['Live Price']:,.2f} vs ₹{row['20D Highest High']:,.2f} ({row['20D High Distance']:.2f}% below)"
+        if pd.notna(row["Live Price"]) and pd.notna(row["20D Highest High"]) and pd.notna(row["20D High Distance"]) else "—", axis=1
+    )
+    display["Price vs 20D Low"] = display.apply(
+        lambda row: f"₹{row['Live Price']:,.2f} vs ₹{row['20D Lowest Low']:,.2f} ({row['20D Low Distance']:.2f}% above)"
+        if pd.notna(row["Live Price"]) and pd.notna(row["20D Lowest Low"]) and pd.notna(row["20D Low Distance"]) else "—", axis=1
+    )
 
     st.caption(
         f"Date: {market_now:%Y-%m-%d} · Updated time: {market_now:%H:%M:%S} IST"
@@ -3004,6 +3045,14 @@ def render_20d_hl_signal_dashboard():
         ])
     )
 
+    table_columns = [
+        "Symbol", "Session Date", "Index Rank", "Live Price",
+        "20D Highest High", "20D High Distance", "20D Lowest Low", "20D Low Distance",
+        "Today Open", "Today High", "Today Low", "% Chg", "O2L (%)", "O2H (%)",
+        "Price vs 20D High", "Price vs 20D Low", "Quote status", "Sessions Checked",
+    ]
+    styled_display = styled_display[[column for column in table_columns if column in styled_display.columns]]
+
     st.dataframe(
         styled_display,
         use_container_width=True,
@@ -3012,6 +3061,7 @@ def render_20d_hl_signal_dashboard():
         column_config={
             "Symbol": st.column_config.TextColumn("Symbol", width="small"),
             "Session Date": st.column_config.TextColumn("Session Date", width="small"),
+            "Index Rank": st.column_config.TextColumn("Index Rank", width="medium"),
             "Live Price": st.column_config.NumberColumn("Live Price", format="₹%.2f"),
             "20D Highest High": st.column_config.NumberColumn("20D Highest High", format="₹%.2f"),
             "20D High Distance": st.column_config.NumberColumn("20D High Distance", format="%.2f%%"),
@@ -3020,6 +3070,9 @@ def render_20d_hl_signal_dashboard():
             "Today Open": st.column_config.NumberColumn("Today Open", format="₹%.2f"),
             "Today High": st.column_config.NumberColumn("Today High", format="₹%.2f"),
             "Today Low": st.column_config.NumberColumn("Today Low", format="₹%.2f"),
+            "% Chg": st.column_config.NumberColumn("% Chg", format="%.2f%%"),
+            "O2L (%)": st.column_config.NumberColumn("O2L (%)", format="%.2f%%"),
+            "O2H (%)": st.column_config.NumberColumn("O2H (%)", format="%.2f%%"),
         },
     )
 
