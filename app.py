@@ -2959,6 +2959,7 @@ def get_20d_hl_signal_data(symbols):
 
 
 
+@st.fragment(run_every="30s")
 def render_header_flower_refresh():
     """Render the circular full-app Refresh control with ten hourly three-colour palettes."""
     # Fixed hourly schedule in India time: 06:00 starts pattern 1; the ten-pattern
