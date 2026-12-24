@@ -2972,7 +2972,7 @@ def get_20d_hl_signal_data(symbols):
 
 
 def render_header_flower_refresh():
-    """Render the glowing full-app Refresh control in Streamlit's fixed top toolbar."""
+    """Render the neutral circular Refresh control in Streamlit's fixed top toolbar."""
     st.markdown(
         """
         <style>
@@ -2981,7 +2981,7 @@ def render_header_flower_refresh():
             top:0.62rem !important;
             left:4rem !important;
             right:auto !important;
-            width:auto !important;
+            width:2rem !important;
             height:2rem !important;
             z-index:1000000 !important;
             margin:0 !important;
@@ -2991,40 +2991,40 @@ def render_header_flower_refresh():
             display:flex !important;
             align-items:center !important;
             justify-content:center !important;
-            width:auto !important;
-            min-width:0 !important;
+            width:2rem !important;
+            min-width:2rem !important;
+            max-width:2rem !important;
             height:2rem !important;
             min-height:2rem !important;
-            padding:0 .65rem !important;
+            padding:0 !important;
             margin:0 !important;
-            border:1px solid transparent !important;
-            border-radius:6px !important;
+            border:1px solid rgba(128,128,128,.30) !important;
+            border-radius:50% !important;
             color:inherit !important;
             -webkit-text-fill-color:currentColor !important;
-            font-size:14px !important;
-            font-weight:500 !important;
-            line-height:1 !important;
             background:transparent !important;
             box-shadow:none !important;
             cursor:pointer !important;
-            transition:transform .18s ease,box-shadow .18s ease,filter .18s ease !important;
+            transition:background .18s ease,border-color .18s ease,transform .18s ease !important;
         }
         [data-testid="stAppViewContainer"] .st-key-header_flower_refresh button:hover {
-            transform:none !important;
-            border-color:rgba(128,128,128,.35) !important;
+            transform:rotate(18deg) !important;
+            border-color:rgba(128,128,128,.55) !important;
+            background:rgba(128,128,128,.12) !important;
             box-shadow:none !important;
-            background:rgba(128,128,128,.12) !important; filter:none !important;
         }
         [data-testid="stAppViewContainer"] .st-key-header_flower_refresh button:focus-visible {
-            outline:2px solid #C8FFE0 !important;
+            outline:2px solid rgba(128,128,128,.55) !important;
             outline-offset:3px !important;
         }
         [data-testid="stAppViewContainer"] .st-key-header_flower_refresh button p {
             color:inherit !important;
             -webkit-text-fill-color:currentColor !important;
-            font-size:14px !important;
+            font-size:21px !important;
+            font-weight:400 !important;
             line-height:1 !important;
             margin:0 !important;
+            padding:0 !important;
         }
         [data-testid="stMainBlockContainer"] h1::before { pointer-events:none !important; }
         @media (max-width:640px) {
@@ -3044,7 +3044,7 @@ def render_header_flower_refresh():
         unsafe_allow_html=True,
     )
     if st.button(
-        "Refresh",
+        "↻",
         key="header_flower_refresh",
         help="Refresh the entire app and reload repository data",
     ):
@@ -3057,7 +3057,6 @@ def render_header_flower_refresh():
         except Exception:
             pass
         st.rerun()
-
 def render_20d_hl_signal_dashboard():
     """Show 20-day High and Low distances together in one stock table."""
     from zoneinfo import ZoneInfo
