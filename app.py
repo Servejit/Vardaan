@@ -7416,7 +7416,6 @@ if st.session_state.user is None:
             background-clip: text;
             color: transparent;
         }}
-        [data-testid="stMainBlockContainer"] }
         [data-testid="stMainBlockContainer"] h2 {{
             color: {login_theme["heading"]};
             text-align: center;
