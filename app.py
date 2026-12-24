@@ -3116,9 +3116,34 @@ def render_20d_hl_signal_dashboard():
         f"Date: {market_now:%Y-%m-%d} · Updated time: {market_now:%H:%M:%S} IST"
     )
 
-    # Light pistachio styling for the combined 20D High / Low table.
+    # Show only the requested columns, ending at Price vs 20-day High.
+    table_columns = [
+        "Symbol", "Index Rank",
+        "20D High Distance", "20D Low Distance", "Today Open", "Today High", "Today Low",
+        "Price vs 20-day Low", "Price vs 20-day High",
+    ]
+    visible_display = display[[column for column in table_columns if column in display.columns]].copy()
+
+    # Add direction labels to the distance columns for clear interpretation.
+    def _format_20d_distance(value, direction):
+        if pd.isna(value):
+            return "—"
+        value = float(value)
+        suffix = " below" if direction == "high" else " above"
+        return f"{value:+.2f}%{suffix}"
+
+    if "20D High Distance" in visible_display.columns:
+        visible_display["20D High Distance"] = visible_display["20D High Distance"].apply(
+            lambda value: _format_20d_distance(value, "high")
+        )
+    if "20D Low Distance" in visible_display.columns:
+        visible_display["20D Low Distance"] = visible_display["20D Low Distance"].apply(
+            lambda value: _format_20d_distance(value, "low")
+        )
+
+    # Apply pistachio styling to the final visible dataframe.
     styled_display = (
-        display.style
+        visible_display.style
         .set_properties(**{
             "background-color": "#FBFDF7",
             "color": "#365B3B",
@@ -3142,33 +3167,6 @@ def render_20d_hl_signal_dashboard():
             ]},
         ])
     )
-
-    # Show only the requested columns, ending at Price vs 20-day High.
-    table_columns = [
-        "Symbol", "Index Rank",
-        "20D High Distance", "20D Low Distance", "Today Open", "Today High", "Today Low",
-        "Price vs 20-day Low", "Price vs 20-day High",
-    ]
-    visible_display = display[[column for column in table_columns if column in display.columns]].copy()
-
-    # Add direction labels to the distance columns for clear interpretation.
-    def _format_20d_distance(value, direction):
-        if pd.isna(value):
-            return "—"
-        value = float(value)
-        # Match Lowest Price dashboard formatting with direction labels.
-        suffix = " below" if direction == "high" else " above"
-        return f"{value:+.2f}%{suffix}"
-
-    if "20D High Distance" in visible_display.columns:
-        visible_display["20D High Distance"] = visible_display["20D High Distance"].apply(
-            lambda value: _format_20d_distance(value, "high")
-        )
-    if "20D Low Distance" in visible_display.columns:
-        visible_display["20D Low Distance"] = visible_display["20D Low Distance"].apply(
-            lambda value: _format_20d_distance(value, "low")
-        )
-    styled_display.data = visible_display
 
     st.dataframe(
         styled_display,
