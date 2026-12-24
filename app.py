@@ -5375,16 +5375,34 @@ def render_index_toppers_dashboard():
                         _target_number = pd.to_numeric(_target_value, errors="coerce")
                         _entry_display = f"{float(_entry_number):,.2f}" if pd.notna(_entry_number) else html.escape(str(_entry_value))
                         _target_display = f"{float(_target_number):,.2f}" if pd.notna(_target_number) else html.escape(str(_target_value if _target_value is not None else "—"))
-                        _limit_hit = (
-                            pd.notna(_entry_number) and pd.notna(_target_number)
-                            and (float(_entry_number) >= float(_target_number) if _is_buy else float(_entry_number) <= float(_target_number))
+                        _previous_close_for_hit = pd.to_numeric(
+                            _chosen_signal.get("previous_close"), errors="coerce"
                         )
-                        _hit_text = ("HIGH LIMIT HIT" if _is_buy else "LOW LIMIT HIT") if _limit_hit else ""
+                        _live_price_for_hit = pd.to_numeric(
+                            _chosen_signal.get("price"), errors="coerce"
+                        )
+                        _move_from_previous_close = (
+                            ((_live_price_for_hit - _previous_close_for_hit)
+                             / _previous_close_for_hit) * 100
+                            if pd.notna(_live_price_for_hit)
+                            and pd.notna(_previous_close_for_hit)
+                            and float(_previous_close_for_hit) > 0
+                            else None
+                        )
+                        _three_percent_hit = (
+                            _move_from_previous_close is not None
+                            and (
+                                float(_move_from_previous_close) >= 3.0
+                                if _is_buy
+                                else float(_move_from_previous_close) <= -3.0
+                            )
+                        )
+                        _hit_text = ("+3.00% HIT" if _is_buy else "-3.00% HIT") if _three_percent_hit else ""
                         _hit_html = (
                             f'<div style="display:inline-block;margin-top:4px;padding:3px 8px;'
                             f'border-radius:999px;background:#D7F2D5;color:#176B2C;'
                             f'font-size:10px;font-weight:900;letter-spacing:.35px;">{_hit_text}</div>'
-                            if _limit_hit else ""
+                            if _three_percent_hit else ""
                         )
                         st.markdown(
                             f"""
