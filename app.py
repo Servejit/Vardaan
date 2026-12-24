@@ -3118,6 +3118,26 @@ def render_20d_hl_signal_dashboard():
         "Price vs 20-day Low", "Price vs 20-day High",
     ]
     visible_display = display[[column for column in table_columns if column in display.columns]].copy()
+
+    # Add direction labels to the distance columns for clear interpretation.
+    def _format_20d_distance(value, direction):
+        if pd.isna(value):
+            return "—"
+        value = float(value)
+        if direction == "high":
+            label = "below" if value >= 0 else "above"
+        else:
+            label = "above" if value >= 0 else "below"
+        return f"{abs(value):.2f}% {label}"
+
+    if "20D High Distance" in visible_display.columns:
+        visible_display["20D High Distance"] = visible_display["20D High Distance"].apply(
+            lambda value: _format_20d_distance(value, "high")
+        )
+    if "20D Low Distance" in visible_display.columns:
+        visible_display["20D Low Distance"] = visible_display["20D Low Distance"].apply(
+            lambda value: _format_20d_distance(value, "low")
+        )
     styled_display.data = visible_display
 
     st.dataframe(
