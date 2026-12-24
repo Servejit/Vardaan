@@ -5278,10 +5278,12 @@ def render_index_toppers_dashboard():
                                     },
                                 })
             if hl_signal_rows:
-                # Keep the first BUY/SELL card visible. Once its live price
-                # reaches the +/-3% previous-close cap, add the next-best
-                # qualifying candidate of the same side without replacing it.
+                # Pin the first BUY/SELL stock for the trading session.
+                # A smaller-distance stock must not replace it during refresh.
+                # Once the first stock reaches +/-3% from previous close,
+                # permanently reveal the next-best qualifying stock for the session.
                 _display_signals = []
+                _signal_session = datetime.now().strftime("%Y%m%d")
                 for _signal_type in ("BUY", "SELL"):
                     _matching_signals = sorted(
                         [
@@ -5293,12 +5295,34 @@ def render_index_toppers_dashboard():
                     if not _matching_signals:
                         continue
 
-                    _first_signal = _matching_signals[0]
-                    _display_signals.append(_first_signal)
-                    _first_price = pd.to_numeric(_first_signal.get("price"), errors="coerce")
-                    _first_previous_close = pd.to_numeric(
-                        _first_signal.get("previous_close"), errors="coerce"
+                    _active_key = (
+                        "index_topper_20d_hl_active_" + _signal_session + "_" + _signal_type
                     )
+                    _known_symbols = {item["symbol"] for item in _matching_signals}
+                    _active_symbol = st.session_state.get(_active_key)
+                    _active_signal = next(
+                        (item for item in _matching_signals if item["symbol"] == _active_symbol),
+                        None,
+                    )
+                    if _active_signal is None:
+                        _active_signal = _matching_signals[0]
+                        st.session_state[_active_key] = _active_signal["symbol"]
+                        # A replacement primary starts a fresh two-card sequence.
+                        st.session_state.pop(
+                            "index_topper_20d_hl_second_enabled_" + _signal_session + "_" + _signal_type,
+                            None,
+                        )
+                        st.session_state.pop(
+                            "index_topper_20d_hl_second_symbol_" + _signal_session + "_" + _signal_type,
+                            None,
+                        )
+
+                    _display_signals.append(_active_signal)
+                    _first_price = pd.to_numeric(_active_signal.get("price"), errors="coerce")
+                    _first_previous_close = pd.to_numeric(
+                        _active_signal.get("previous_close"), errors="coerce"
+                    )
+                    _three_percent_achieved = False
                     if (
                         pd.notna(_first_price)
                         and pd.notna(_first_previous_close)
@@ -5312,8 +5336,40 @@ def render_index_toppers_dashboard():
                             if _signal_type == "BUY"
                             else float(_first_price) <= _three_percent_level
                         )
-                        if _three_percent_achieved and len(_matching_signals) > 1:
-                            _display_signals.append(_matching_signals[1])
+
+                    _second_enabled_key = (
+                        "index_topper_20d_hl_second_enabled_"
+                        + _signal_session + "_" + _signal_type
+                    )
+                    if _three_percent_achieved:
+                        st.session_state[_second_enabled_key] = True
+
+                    if st.session_state.get(_second_enabled_key) and len(_matching_signals) > 1:
+                        _second_symbol_key = (
+                            "index_topper_20d_hl_second_symbol_"
+                            + _signal_session + "_" + _signal_type
+                        )
+                        _second_symbol = st.session_state.get(_second_symbol_key)
+                        _second_signal = next(
+                            (
+                                item for item in _matching_signals
+                                if item["symbol"] != _active_signal["symbol"]
+                                and item["symbol"] == _second_symbol
+                            ),
+                            None,
+                        )
+                        if _second_signal is None:
+                            _second_signal = next(
+                                (
+                                    item for item in _matching_signals
+                                    if item["symbol"] != _active_signal["symbol"]
+                                ),
+                                None,
+                            )
+                            if _second_signal is not None:
+                                st.session_state[_second_symbol_key] = _second_signal["symbol"]
+                        if _second_signal is not None:
+                            _display_signals.append(_second_signal)
 
                 _signal_columns = st.columns(max(1, len(_display_signals)))
                 for _signal_col, _chosen_signal in zip(_signal_columns, _display_signals):
@@ -5332,6 +5388,7 @@ def render_index_toppers_dashboard():
                         _live_entry_number = pd.to_numeric(_live_entry_value, errors="coerce")
                         _entry_state_key = (
                             "index_topper_20d_hl_entry_"
+                            + datetime.now().strftime("%Y%m%d") + "_"
                             + ("BUY_" if _is_buy else "SELL_")
                             + re.sub(r"[^A-Za-z0-9_]", "_", _card_symbol)
                         )
@@ -5419,6 +5476,19 @@ def render_index_toppers_dashboard():
                                 else float(_live_price_for_hit) <= float(_target_number)
                             )
                         )
+                        _hit_state_suffix = (
+                            datetime.now().strftime("%Y%m%d") + "_"
+                            + ("BUY_" if _is_buy else "SELL_")
+                            + re.sub(r"[^A-Za-z0-9_]", "_", _card_symbol)
+                        )
+                        _three_hit_key = "index_topper_20d_hl_three_hit_" + _hit_state_suffix
+                        _limit_hit_key = "index_topper_20d_hl_limit_hit_" + _hit_state_suffix
+                        if _three_percent_hit:
+                            st.session_state[_three_hit_key] = True
+                        if _target_limit_hit:
+                            st.session_state[_limit_hit_key] = True
+                        _three_percent_hit = bool(st.session_state.get(_three_hit_key, False))
+                        _target_limit_hit = bool(st.session_state.get(_limit_hit_key, False))
                         _three_percent_badge = ("+3.00% HIT" if _is_buy else "-3.00% HIT") if _three_percent_hit else ""
                         _limit_badge = ("HIGH LIMIT HIT" if _is_buy else "LOW LIMIT HIT") if _target_limit_hit else ""
                         _hit_badges_html = (
