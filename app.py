@@ -4833,6 +4833,12 @@ def render_index_toppers_dashboard():
     """, unsafe_allow_html=True)
 
     st.title("6thSense-Vardaan")
+    _index_toppers_updated_at = datetime.now(ZoneInfo("Asia/Kolkata"))
+    st.caption(
+        "Last updated: "
+        + _index_toppers_updated_at.strftime("%d %b %Y, %I:%M:%S %p")
+        + " IST"
+    )
 
 
     index_specs = [
