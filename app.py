@@ -5250,6 +5250,13 @@ def render_index_toppers_dashboard():
                                     "rank": " | ".join(_buy_ranks),
                                     "price": _hl_row.get("Live Price"),
                                     "index": _index_row.get("Index", ""),
+                                    "target_price": _hl_row.get("20D Highest High" if _high_distance < _low_distance else "20D Lowest Low"),
+                                    "details": {
+                                        "D-B": _index_row.get("D-B"),
+                                        "C-B": _index_row.get("C-B"),
+                                        "O2L%": _index_row.get("O2L%"),
+                                        "O2H%": _index_row.get("O2H%"),
+                                    },
                                 })
                         elif _low_distance < _high_distance:
                             _sell_ranks = [label for label in _rank_labels if label.startswith("B")]
@@ -5260,6 +5267,13 @@ def render_index_toppers_dashboard():
                                     "rank": " | ".join(_sell_ranks),
                                     "price": _hl_row.get("Live Price"),
                                     "index": _index_row.get("Index", ""),
+                                    "target_price": _hl_row.get("20D Highest High" if _high_distance < _low_distance else "20D Lowest Low"),
+                                    "details": {
+                                        "D-B": _index_row.get("D-B"),
+                                        "C-B": _index_row.get("C-B"),
+                                        "O2L%": _index_row.get("O2L%"),
+                                        "O2H%": _index_row.get("O2H%"),
+                                    },
                                 })
             if hl_signal_rows:
                 hl_signal_rows.sort(key=lambda item: item["distance"])
@@ -5275,27 +5289,14 @@ def render_index_toppers_dashboard():
                 )
                 _signal_label = "Buy Signal" if _is_buy else "Sell Signal"
                 _entry_value = pd.to_numeric(_chosen_signal.get("price"), errors="coerce")
-                _target_value = pd.to_numeric(
-                    _hl_row.get("20D Highest High" if _is_buy else "20D Lowest Low"),
-                    errors="coerce",
-                ) if "_hl_row" in locals() and normalize_stock_symbol(_hl_row.get("Symbol")) == _card_symbol else pd.to_numeric(
-                    next(
-                        (
-                            row.get("20D Highest High" if _is_buy else "20D Lowest Low")
-                            for _, row in hl_data.iterrows()
-                            if normalize_stock_symbol(row.get("Symbol")) == _card_symbol
-                        ),
-                        None,
-                    ),
-                    errors="coerce",
-                )
+                _target_value = pd.to_numeric(_chosen_signal.get("target_price"), errors="coerce")
                 _entry_display = f"₹{float(_entry_value):,.2f}" if pd.notna(_entry_value) else "Unavailable"
                 _target_display = f"₹{float(_target_value):,.2f}" if pd.notna(_target_value) else "Unavailable"
                 _detail_values = []
                 for _key, _label in (("D-B", "D-B"), ("C-B", "C-B"), ("O2L%", "O2L"), ("O2H%", "O2H")):
-                    _value = _index_row.get(_key)
+                    _value = _chosen_signal.get("details", {}).get(_key)
                     if _value is not None and str(_value).strip() not in ("", "nan", "None"):
-                        _detail_values.append(f"{_label} { _value }")
+                        _detail_values.append(f"{_label} {_value}")
                 _detail_values.extend([
                     f"{_distance_label} {_chosen_signal['distance']:.2f}%",
                     _chosen_signal["rank"],
