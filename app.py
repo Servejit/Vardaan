@@ -3052,8 +3052,8 @@ def render_header_flower_refresh():
             position:absolute !important;
             left:50% !important;
             top:50% !important;
-            width:56px !important;
-            height:56px !important;
+            width:25px !important;
+            height:16px !important;
             margin:0 !important;
             transform:translate(-50%,-50%) !important;
             background-image:linear-gradient(180deg,#9B1838 0%,#FFE4EC 50%,#14213D 100%) !important;
