@@ -3027,7 +3027,7 @@ def render_header_flower_refresh():
             100% { background-position:0% 50%; filter:brightness(1); }
         }
         [data-testid="stAppViewContainer"] .st-key-header_flower_refresh button:hover {
-            transform:rotate(18deg) !important;
+            transform:none !important;
             border-color:#4F9561 !important;
             background:#DCEEDD !important;
             box-shadow:0 2px 6px rgba(39,135,71,.18) !important;
