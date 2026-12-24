@@ -4595,16 +4595,13 @@ def get_index_toppers_dated_o2l_values(symbols):
 
 def render_index_toppers_dashboard():
     """Rank the three requested NSE indices and build the live Top Choice card."""
-    from zoneinfo import ZoneInfo
 
-    # Refresh every 15 seconds during NSE hours; outside hours refresh once a minute.
-    market_now = datetime.now(ZoneInfo("Asia/Kolkata"))
-    market_open = (
-        market_now.weekday() < 5
-        and market_now.hour * 60 + market_now.minute >= 9 * 60 + 15
-        and market_now.hour * 60 + market_now.minute <= 15 * 60 + 30
-    )
-
+    if st.button("🔄 Refresh Index Toppers", key="refresh_index_toppers_manual"):
+        # Clear the live-price cache where available, then rerun the dashboard.
+        refresh_live_prices = globals().get("get_index_toppers_live_prices")
+        if refresh_live_prices is not None and hasattr(refresh_live_prices, "clear"):
+            refresh_live_prices.clear()
+        st.rerun()
     st.markdown("""
     <style>
     /* Complete Pistachio theme for the Index Toppers dashboard. */
