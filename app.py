@@ -3061,6 +3061,11 @@ def render_20d_hl_signal_dashboard():
     )
     display["Near 20-day Low"] = display["20D Low Distance"].notna() & (display["20D Low Distance"] <= 1.0)
     display["Near 20-day High"] = display["20D High Distance"].notna() & (display["20D High Distance"] <= 1.0)
+    # Coerce source values to numeric before comparisons; workbook inputs may be text.
+    o2l_values = pd.to_numeric(display["O2L (%)"], errors="coerce")
+    o2h_values = pd.to_numeric(display["O2H (%)"], errors="coerce")
+    o2l_averages = pd.to_numeric(display["O2L Average (%)"], errors="coerce")
+    o2h_averages = pd.to_numeric(display["O2H Average (%)"], errors="coerce")
     display["Low dashboard O2L condition"] = o2l_values.notna() & o2l_averages.notna() & (o2l_values <= o2l_averages)
     display["Low dashboard O2H condition"] = o2h_values.notna() & o2h_averages.notna() & (o2h_values <= o2h_averages)
     display["High dashboard O2H condition"] = o2h_values.notna() & o2h_averages.notna() & (o2h_values > o2h_averages)
