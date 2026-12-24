@@ -3097,8 +3097,10 @@ def render_20d_hl_signal_dashboard():
     display["Low dashboard O2H condition"] = o2h_values.notna() & o2h_averages.notna() & (o2h_values <= o2h_averages)
     display["High dashboard O2H condition"] = o2h_values.notna() & o2h_averages.notna() & (o2h_values > o2h_averages)
     display["High dashboard O2L condition"] = o2l_values.notna() & o2l_averages.notna() & (o2l_values < o2l_averages)
-    display["Low dashboard MATCH"] = display["Near 20-day Low"] & display["Low dashboard O2L condition"] & display["Low dashboard O2H condition"]
-    display["High dashboard MATCH"] = display["Near 20-day High"] & display["High dashboard O2H condition"] & display["High dashboard O2L condition"]
+    # MATCH is based only on distance from the 20-day Low or High.
+    # O2L/O2H comparisons remain informational and never qualify a stock.
+    display["Low dashboard MATCH"] = display["Near 20-day Low"]
+    display["High dashboard MATCH"] = display["Near 20-day High"]
     display["MATCH"] = display["Low dashboard MATCH"] | display["High dashboard MATCH"]
     display["Quote status"] = "Daily candle only — not live intraday"
     display = display.sort_values(
@@ -5236,43 +5238,42 @@ def render_index_toppers_dashboard():
                          if normalize_stock_symbol(item.get("Stock Name")) == _symbol),
                         {},
                     )
-                    if pd.notna(_high_distance) and pd.notna(_low_distance):
-                        if _high_distance < _low_distance:
-                            _buy_ranks = [label for label in _rank_labels if label.startswith("T")]
-                            if _buy_ranks:
-                                hl_signal_rows.append({
-                                    "signal": "BUY", "symbol": _symbol,
-                                    "distance": float(_high_distance),
-                                    "rank": " | ".join(_buy_ranks),
-                                    "price": _hl_row.get("Live Price"),
-                                    "previous_close": _hl_row.get("Previous Close"),
-                                    "index": _index_row.get("Index", ""),
-                                    "target_price": _hl_row.get("20D Highest High" if _high_distance < _low_distance else "20D Lowest Low"),
-                                    "details": {
-                                        "D-B": _index_row.get("D-B"),
-                                        "C-B": _index_row.get("C-B"),
-                                        "O2L%": _index_row.get("O2L%"),
-                                        "O2H%": _index_row.get("O2H%"),
-                                    },
-                                })
-                        elif _low_distance < _high_distance:
-                            _sell_ranks = [label for label in _rank_labels if label.startswith("B")]
-                            if _sell_ranks:
-                                hl_signal_rows.append({
-                                    "signal": "SELL", "symbol": _symbol,
-                                    "distance": float(_low_distance),
-                                    "rank": " | ".join(_sell_ranks),
-                                    "price": _hl_row.get("Live Price"),
-                                    "previous_close": _hl_row.get("Previous Close"),
-                                    "index": _index_row.get("Index", ""),
-                                    "target_price": _hl_row.get("20D Highest High" if _high_distance < _low_distance else "20D Lowest Low"),
-                                    "details": {
-                                        "D-B": _index_row.get("D-B"),
-                                        "C-B": _index_row.get("C-B"),
-                                        "O2L%": _index_row.get("O2L%"),
-                                        "O2H%": _index_row.get("O2H%"),
-                                    },
-                                })
+                    if pd.notna(_high_distance) and _high_distance >= 0 and _high_distance <= 1.0:
+                        _buy_ranks = [label for label in _rank_labels if label.startswith("T")]
+                        if _buy_ranks:
+                            hl_signal_rows.append({
+                                "signal": "BUY", "symbol": _symbol,
+                                "distance": float(_high_distance),
+                                "rank": " | ".join(_buy_ranks),
+                                "price": _hl_row.get("Live Price"),
+                                "previous_close": _hl_row.get("Previous Close"),
+                                "index": _index_row.get("Index", ""),
+                                "target_price": _hl_row.get("20D Highest High"),
+                                "details": {
+                                    "D-B": _index_row.get("D-B"),
+                                    "C-B": _index_row.get("C-B"),
+                                    "O2L%": _index_row.get("O2L%"),
+                                    "O2H%": _index_row.get("O2H%"),
+                                },
+                            })
+                    if pd.notna(_low_distance) and _low_distance >= 0 and _low_distance <= 1.0:
+                        _sell_ranks = [label for label in _rank_labels if label.startswith("B")]
+                        if _sell_ranks:
+                            hl_signal_rows.append({
+                                "signal": "SELL", "symbol": _symbol,
+                                "distance": float(_low_distance),
+                                "rank": " | ".join(_sell_ranks),
+                                "price": _hl_row.get("Live Price"),
+                                "previous_close": _hl_row.get("Previous Close"),
+                                "index": _index_row.get("Index", ""),
+                                "target_price": _hl_row.get("20D Lowest Low"),
+                                "details": {
+                                    "D-B": _index_row.get("D-B"),
+                                    "C-B": _index_row.get("C-B"),
+                                    "O2L%": _index_row.get("O2L%"),
+                                    "O2H%": _index_row.get("O2H%"),
+                                },
+                            })
             if hl_signal_rows:
                 # Pin the first BUY/SELL stock for the trading session.
                 # A smaller-distance stock must not replace it during refresh.
