@@ -3124,11 +3124,10 @@ def render_20d_hl_signal_dashboard():
         if pd.isna(value):
             return "—"
         value = float(value)
-        if direction == "high":
-            label = "below" if value >= 0 else "above"
-        else:
-            label = "above" if value >= 0 else "below"
-        return f"{abs(value):.2f}% {label}"
+        # Match Lowest Price dashboard formatting: signed percentage;
+        # append "above" only to the 20D Low distance.
+        suffix = " above" if direction == "low" else ""
+        return f"{value:+.2f}%{suffix}"
 
     if "20D High Distance" in visible_display.columns:
         visible_display["20D High Distance"] = visible_display["20D High Distance"].apply(
@@ -3151,9 +3150,9 @@ def render_20d_hl_signal_dashboard():
             "Index Rank": st.column_config.TextColumn("Index Rank", width=125),
             "Live Price": st.column_config.NumberColumn("Live Price", format="₹%.2f"),
             "20D Highest High": st.column_config.NumberColumn("20D Highest High", format="₹%.2f"),
-            "20D High Distance": st.column_config.NumberColumn("20D High Distance", format="%.2f%%"),
+            "20D High Distance": st.column_config.TextColumn("20D High Distance", width="medium"),
             "20D Lowest Low": st.column_config.NumberColumn("20D Lowest Low", format="₹%.2f"),
-            "20D Low Distance": st.column_config.NumberColumn("20D Low Distance", format="%.2f%%"),
+            "20D Low Distance": st.column_config.TextColumn("20D Low Distance", width="medium"),
             "Today Open": st.column_config.NumberColumn("Today Open", format="₹%.2f"),
             "Today High": st.column_config.NumberColumn("Today High", format="₹%.2f"),
             "Today Low": st.column_config.NumberColumn("Today Low", format="₹%.2f"),
