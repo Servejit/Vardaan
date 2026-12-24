@@ -2987,6 +2987,19 @@ def render_header_flower_refresh():
             margin:0.65rem auto 0.08rem auto !important;
             padding:0 !important;
         }
+        [data-testid="stAppViewContainer"] .st-key-header_flower_refresh,
+        [data-testid="stAppViewContainer"] .st-key-header_flower_refresh [data-testid="stButton"] {
+            display:flex !important;
+            justify-content:center !important;
+            align-items:center !important;
+            width:100% !important;
+            margin-left:auto !important;
+            margin-right:auto !important;
+        }
+        [data-testid="stAppViewContainer"] .st-key-header_flower_refresh [data-testid="stButton"] > button {
+            margin-left:auto !important;
+            margin-right:auto !important;
+        }
         [data-testid="stAppViewContainer"] .st-key-header_flower_refresh button {
             position:relative !important;
             display:flex !important;
