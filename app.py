@@ -2972,7 +2972,7 @@ def get_20d_hl_signal_data(symbols):
 
 
 def render_header_flower_refresh():
-    """Render the soft-pistachio circular Refresh control in Streamlit's fixed top toolbar."""
+    """Render the existing shimmering flower as the circular full-app Refresh control."""
     st.markdown(
         """
         <style>
@@ -2988,6 +2988,7 @@ def render_header_flower_refresh():
             padding:0 !important;
         }
         [data-testid="stAppViewContainer"] .st-key-header_flower_refresh button {
+            position:relative !important;
             display:flex !important;
             align-items:center !important;
             justify-content:center !important;
@@ -3000,12 +3001,30 @@ def render_header_flower_refresh():
             margin:0 !important;
             border:1px solid #65A875 !important;
             border-radius:50% !important;
-            color:#278747 !important;
-            -webkit-text-fill-color:#278747 !important;
+            color:transparent !important;
+            -webkit-text-fill-color:transparent !important;
             background:#E8F5E9 !important;
             box-shadow:0 1px 3px rgba(39,135,71,.12) !important;
             cursor:pointer !important;
             transition:background .18s ease,border-color .18s ease,transform .18s ease,box-shadow .18s ease !important;
+        }
+        [data-testid="stAppViewContainer"] .st-key-header_flower_refresh button::before {
+            content:"" !important;
+            display:block !important;
+            width:25px !important;
+            height:16px !important;
+            flex:0 0 25px !important;
+            background:linear-gradient(110deg,#278747 0%,#278747 30%,rgba(255,255,255,.98) 48%,#278747 66%,#278747 100%) !important;
+            background-size:300% 300% !important;
+            animation:headerRefreshFlowerShimmer 4.2s linear infinite !important;
+            -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 72' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M60 58 C43 43 43 24 60 8 C77 24 77 43 60 58Z'/%3E%3Cpath d='M55 58 C34 51 22 35 27 20 C43 26 54 40 55 58Z'/%3E%3Cpath d='M65 58 C86 51 98 35 93 20 C77 26 66 40 65 58Z'/%3E%3Cpath d='M49 59 C30 60 16 52 10 40 C28 38 43 45 49 59Z'/%3E%3Cpath d='M71 59 C90 60 104 52 110 40 C92 38 77 45 71 59Z'/%3E%3Cpath d='M34 64 Q60 69 86 64'/%3E%3C/svg%3E") center / contain no-repeat !important;
+            mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 72' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M60 58 C43 43 43 24 60 8 C77 24 77 43 60 58Z'/%3E%3Cpath d='M55 58 C34 51 22 35 27 20 C43 26 54 40 55 58Z'/%3E%3Cpath d='M65 58 C86 51 98 35 93 20 C77 26 66 40 65 58Z'/%3E%3Cpath d='M49 59 C30 60 16 52 10 40 C28 38 43 45 49 59Z'/%3E%3Cpath d='M71 59 C90 60 104 52 110 40 C92 38 77 45 71 59Z'/%3E%3Cpath d='M34 64 Q60 69 86 64'/%3E%3C/svg%3E") center / contain no-repeat !important;
+            pointer-events:none !important;
+        }
+        @keyframes headerRefreshFlowerShimmer {
+            0% { background-position:0% 50%; filter:brightness(1); }
+            50% { background-position:100% 50%; filter:brightness(1.12); }
+            100% { background-position:0% 50%; filter:brightness(1); }
         }
         [data-testid="stAppViewContainer"] .st-key-header_flower_refresh button:hover {
             transform:rotate(18deg) !important;
@@ -3018,13 +3037,7 @@ def render_header_flower_refresh():
             outline-offset:3px !important;
         }
         [data-testid="stAppViewContainer"] .st-key-header_flower_refresh button p {
-            color:#278747 !important;
-            -webkit-text-fill-color:#278747 !important;
-            font-size:21px !important;
-            font-weight:400 !important;
-            line-height:1 !important;
-            margin:0 !important;
-            padding:0 !important;
+            display:none !important;
         }
         [data-testid="stMainBlockContainer"] h1::before { pointer-events:none !important; }
         @media (max-width:640px) {
@@ -3035,8 +3048,10 @@ def render_header_flower_refresh():
             }
         }
         @media (prefers-reduced-motion:reduce) {
-            [data-testid="stAppViewContainer"] .st-key-header_flower_refresh button {
+            [data-testid="stAppViewContainer"] .st-key-header_flower_refresh button,
+            [data-testid="stAppViewContainer"] .st-key-header_flower_refresh button::before {
                 transition:none !important;
+                animation:none !important;
             }
         }
         </style>
@@ -3044,7 +3059,7 @@ def render_header_flower_refresh():
         unsafe_allow_html=True,
     )
     if st.button(
-        "↻",
+        " ",
         key="header_flower_refresh",
         help="Refresh the entire app and reload repository data",
     ):
