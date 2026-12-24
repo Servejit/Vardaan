@@ -5201,6 +5201,225 @@ def render_index_toppers_dashboard():
                 "Avg.O2H.4": f'({master_values.get(symbol_key, {}).get("16> C-B / Avg.4", "—")})',
             })
 
+        # 20D HL-based Index Toppers signal card.
+        # BUY requires proximity to the 20-day high plus a T1-T5 index rank.
+        # SELL requires proximity to the 20-day low plus a B1-B5 index rank.
+        hl_signal_rows = []
+        try:
+            # Load index constituents in this dashboard scope. The similarly
+            # named mapping in 20D HL Signal belongs to a different function.
+            _hl_index_groups = load_github_index_groups()
+            index_members = {
+                "Nifty 50": [item["NSE Symbol"] for item in _hl_index_groups.get("50", [])],
+                "Nifty Next 50": [item["NSE Symbol"] for item in _hl_index_groups.get("NEXT 50", [])],
+                "Nifty Midcap 50": [item["NSE Symbol"] for item in _hl_index_groups.get("MID 50", [])],
+            }
+            hl_symbols = list(dict.fromkeys(symbols))
+            hl_data = get_20d_hl_signal_data(hl_symbols)
+            if not hl_data.empty:
+                hl_rank_labels = {}
+                for _index_name, _members in index_members.items():
+                    _ranked = hl_data[
+                        hl_data["Symbol"].isin(_members) & hl_data["% Chg"].notna()
+                    ].sort_values("% Chg", ascending=False, kind="stable")
+                    for _rank, _symbol in enumerate(_ranked.head(5)["Symbol"].tolist(), start=1):
+                        hl_rank_labels.setdefault(_symbol, []).append(f"T{_rank}, {_index_name}")
+                    for _rank, _symbol in enumerate(
+                        _ranked.tail(5).sort_values("% Chg", ascending=True, kind="stable")["Symbol"].tolist(),
+                        start=1,
+                    ):
+                        hl_rank_labels.setdefault(_symbol, []).append(f"B{_rank}, {_index_name}")
+
+                for _, _hl_row in hl_data.iterrows():
+                    _symbol = normalize_stock_symbol(_hl_row.get("Symbol"))
+                    _high_distance = pd.to_numeric(_hl_row.get("20D High Distance"), errors="coerce")
+                    _low_distance = pd.to_numeric(_hl_row.get("20D Low Distance"), errors="coerce")
+                    _rank_labels = hl_rank_labels.get(_symbol, [])
+                    _index_row = next(
+                        (item for item in candidates + loser_candidates
+                         if normalize_stock_symbol(item.get("Stock Name")) == _symbol),
+                        {},
+                    )
+                    if pd.notna(_high_distance) and pd.notna(_low_distance):
+                        if _high_distance < _low_distance:
+                            _buy_ranks = [label for label in _rank_labels if label.startswith("T")]
+                            if _buy_ranks:
+                                hl_signal_rows.append({
+                                    "signal": "BUY", "symbol": _symbol,
+                                    "distance": float(_high_distance),
+                                    "rank": " | ".join(_buy_ranks),
+                                    "price": _hl_row.get("Live Price"),
+                                    "previous_close": _hl_row.get("Previous Close"),
+                                    "index": _index_row.get("Index", ""),
+                                    "target_price": _hl_row.get("20D Highest High" if _high_distance < _low_distance else "20D Lowest Low"),
+                                    "details": {
+                                        "D-B": _index_row.get("D-B"),
+                                        "C-B": _index_row.get("C-B"),
+                                        "O2L%": _index_row.get("O2L%"),
+                                        "O2H%": _index_row.get("O2H%"),
+                                    },
+                                })
+                        elif _low_distance < _high_distance:
+                            _sell_ranks = [label for label in _rank_labels if label.startswith("B")]
+                            if _sell_ranks:
+                                hl_signal_rows.append({
+                                    "signal": "SELL", "symbol": _symbol,
+                                    "distance": float(_low_distance),
+                                    "rank": " | ".join(_sell_ranks),
+                                    "price": _hl_row.get("Live Price"),
+                                    "previous_close": _hl_row.get("Previous Close"),
+                                    "index": _index_row.get("Index", ""),
+                                    "target_price": _hl_row.get("20D Highest High" if _high_distance < _low_distance else "20D Lowest Low"),
+                                    "details": {
+                                        "D-B": _index_row.get("D-B"),
+                                        "C-B": _index_row.get("C-B"),
+                                        "O2L%": _index_row.get("O2L%"),
+                                        "O2H%": _index_row.get("O2H%"),
+                                    },
+                                })
+            if hl_signal_rows:
+                _display_signals = []
+                for _signal_type in ("BUY", "SELL"):
+                    _matching_signals = [
+                        item for item in hl_signal_rows
+                        if item.get("signal") == _signal_type
+                    ]
+                    if _matching_signals:
+                        _display_signals.append(
+                            min(_matching_signals, key=lambda item: item["distance"])
+                        )
+                _signal_columns = st.columns(2)
+                for _signal_col, _chosen_signal in zip(_signal_columns, _display_signals):
+                    with _signal_col:
+                        _is_buy = _chosen_signal["signal"] == "BUY"
+                        _distance_label = "20D High Distance" if _is_buy else "20D Low Distance"
+                        _card_symbol = str(_chosen_signal["symbol"])
+                        _card_base = _TRSTAR_ALPHABET_COLORS.get(
+                            _card_symbol.strip()[:1].upper(), "#485765"
+                        )
+                        _flower_id = "indexTopperHLFlower_" + re.sub(
+                            r"[^A-Za-z0-9_-]", "_", _card_symbol
+                        )
+                        _signal_label = "Buy Signal" if _is_buy else "Sell Signal"
+                        _entry_value = _chosen_signal.get("price", "—")
+                        _entry_number_for_target = pd.to_numeric(_entry_value, errors="coerce")
+                        _previous_close_number = pd.to_numeric(
+                            _chosen_signal.get("previous_close"), errors="coerce"
+                        )
+                        _target_value = None
+                        if pd.notna(_entry_number_for_target):
+                            _raw_target = float(_entry_number_for_target) * (1.0035 if _is_buy else 0.9965)
+                            if pd.notna(_previous_close_number) and float(_previous_close_number) > 0:
+                                _cap_price = float(_previous_close_number) * (1.03 if _is_buy else 0.97)
+                                _target_value = min(_raw_target, _cap_price) if _is_buy else max(_raw_target, _cap_price)
+                            else:
+                                _target_value = _raw_target
+                        _stock_rgb = tuple(int(_card_base[i:i + 2], 16) for i in (1, 3, 5))
+
+                        def _blend_with_white(amount):
+                            return "#{:02X}{:02X}{:02X}".format(*(
+                                round(channel + (255 - channel) * amount)
+                                for channel in _stock_rgb
+                            ))
+
+                        def _blend_with_black(amount):
+                            return "#{:02X}{:02X}{:02X}".format(*(
+                                round(channel * (1 - amount))
+                                for channel in _stock_rgb
+                            ))
+
+                        _card_style = (
+                            "background:linear-gradient(135deg,"
+                            + _blend_with_white(0.35) + " 0%,"
+                            + _blend_with_white(0.45) + " 52%,"
+                            + _blend_with_white(0.25) + " 100%) !important;"
+                            + "background-color:" + _blend_with_white(0.35) + " !important;"
+                            + "border:3px solid " + _card_base + " !important;"
+                            + "--trstar-base:" + _card_base + ";"
+                            + "--trstar-ink:" + _blend_with_black(0.38) + ";"
+                            + "--trstar-muted:" + _blend_with_black(0.22) + ";"
+                            + "--trstar-light:" + _blend_with_white(0.72) + ";"
+                            + "--trstar-lighter:" + _blend_with_white(0.82) + ";"
+                            + "--trstar-card-light:" + _blend_with_white(0.35) + ";"
+                            + "--trstar-card-lighter:" + _blend_with_white(0.45) + ";"
+                            + "--trstar-card-soft:" + _blend_with_white(0.25) + ";"
+                        )
+                        _flower_gradient_id = "trstarFlowerShimmer_20d_" + re.sub(
+                            r"[^A-Za-z0-9_-]", "_", _card_symbol
+                        )
+                        _badge_light = _blend_with_white(0.72)
+                        _badge_lighter = _blend_with_white(0.82)
+                        _badge_background = f"linear-gradient(110deg,{_badge_light},{_badge_lighter})"
+                        _entry_number = pd.to_numeric(_entry_value, errors="coerce")
+                        _target_number = pd.to_numeric(_target_value, errors="coerce")
+                        _entry_display = f"{float(_entry_number):,.2f}" if pd.notna(_entry_number) else html.escape(str(_entry_value))
+                        _target_display = f"{float(_target_number):,.2f}" if pd.notna(_target_number) else html.escape(str(_target_value if _target_value is not None else "—"))
+                        _limit_hit = (
+                            pd.notna(_entry_number) and pd.notna(_target_number)
+                            and (float(_entry_number) >= float(_target_number) if _is_buy else float(_entry_number) <= float(_target_number))
+                        )
+                        _hit_text = ("HIGH LIMIT HIT" if _is_buy else "LOW LIMIT HIT") if _limit_hit else ""
+                        _hit_html = (
+                            f'<div style="display:inline-block;margin-top:4px;padding:3px 8px;'
+                            f'border-radius:999px;background:#D7F2D5;color:#176B2C;'
+                            f'font-size:10px;font-weight:900;letter-spacing:.35px;">{_hit_text}</div>'
+                            if _limit_hit else ""
+                        )
+                        st.markdown(
+                            f"""
+                            <div class="index-topper-card" style="{_card_style}">
+                              <div class="index-topper-card-label">6THSENSE-VARDAAN</div>
+                              <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-top:12px;flex-wrap:wrap;">
+                                <div style="display:flex;flex-direction:column;align-items:flex-start;">
+                                  <div class="index-topper-symbol">{html.escape(_card_symbol)}</div>
+                                  <svg aria-hidden="true" viewBox="0 0 120 72" width="70" height="46"
+                                       style="display:block;width:70px;height:46px;margin:4px 0 0;overflow:visible;"
+                                       xmlns="http://www.w3.org/2000/svg">
+                                    <defs>
+                                      <linearGradient id="{_flower_gradient_id}" x1="-100%" y1="0%" x2="0%" y2="0%">
+                                        <stop offset="0%" stop-color="{_card_base}"/>
+                                        <stop offset="38%" stop-color="{_card_base}"/>
+                                        <stop offset="50%" stop-color="#FFFFFF"/>
+                                        <stop offset="62%" stop-color="{_card_base}"/>
+                                        <stop offset="100%" stop-color="{_card_base}"/>
+                                        <animate attributeName="x1" values="-100%;100%;-100%" dur="4.2s" repeatCount="indefinite"/>
+                                        <animate attributeName="x2" values="0%;200%;0%" dur="4.2s" repeatCount="indefinite"/>
+                                      </linearGradient>
+                                    </defs>
+                                    <g fill="none" stroke="url(#{_flower_gradient_id})" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+                                      <path d="M60 58 C43 43 43 24 60 8 C77 24 77 43 60 58Z"/>
+                                      <path d="M55 58 C34 51 22 35 27 20 C43 26 54 40 55 58Z"/>
+                                      <path d="M65 58 C86 51 98 35 93 20 C77 26 66 40 65 58Z"/>
+                                      <path d="M49 59 C30 60 16 52 10 40 C28 38 43 45 49 59Z"/>
+                                      <path d="M71 59 C90 60 104 52 110 40 C92 38 77 45 71 59Z"/>
+                                      <path d="M34 64 Q60 69 86 64"/>
+                                    </g>
+                                  </svg>
+                                </div>
+                                <div class="index-topper-pill" style="background:{_badge_background};">{_signal_label}</div>
+                              </div>
+                              <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;">
+                                <div><div class="index-topper-metric-label">ENTRY PRICE</div>
+                                  <div class="index-topper-metric-value">₹{_entry_display}</div></div>
+                                <div><div class="index-topper-metric-label">TARGET PRICE</div>
+                                  <div class="index-topper-metric-value index-topper-target">₹{_target_display}</div>{_hit_html}</div>
+                              </div>
+                              <div style="font-size:13px;line-height:1.2;font-weight:850;letter-spacing:.3px;color:{_card_base};text-align:center;margin-top:8px;white-space:nowrap;">
+                                {html.escape(str(_chosen_signal.get("rank", "20D HL")).split(", ", 1)[0])}, {float(_chosen_signal.get("distance", 0)):.2f}%, {html.escape(str(_chosen_signal.get("rank", "20D HL")).split(", ", 1)[1] if ", " in str(_chosen_signal.get("rank", "20D HL")) else "")}
+                              </div>
+                            </div>
+                            """,
+                            unsafe_allow_html=True,
+                        )
+
+            else:
+                st.info("20D HL Signal: No BUY/SELL candidate currently meets the required T1-T5 / B1-B5 index-rank condition.")
+        except Exception as _hl_error:
+            st.warning(f"20D HL signal card is temporarily unavailable: {_hl_error}")
+
+        # Signal card is driven by the 20D HL distances and confirmed index rank.
+
+
         columns = ["Stock Name", "3+3 Pattern", "Index", "% Chg", "Price", "O2L%", "O2H%", "Open", "High", "Low", "TR.t", "TR.y", "TR.py", "TR7", "TR20", *dated_o2h_headers, *dated_headers, "Avg.O2L.4", "Avg.O2H.4"]
 
         def render_index_toppers_dataframe(rows_to_show, sort_by_change=False):
@@ -5362,102 +5581,6 @@ def render_index_toppers_dashboard():
             )
             with st.expander(expander_heading, expanded=False):
                 render_index_toppers_dataframe(index_table_rows)
-
-        # Combined live market direction from all six index dropdowns.
-        # Each index contributes up to four transparent votes:
-        # (1) all-constituent O2H/O2L breadth, (2) Top-5 strength,
-        # (3) Bottom-5 resilience, and (4) all-constituent O2H/O2L totals.
-        market_direction_score = 0
-        for index_label, _group_key in index_specs:
-            totals = index_totals.get(index_label, {})
-            top_rows_for_signal = [
-                row for row in table_rows if row.get("Index") == index_label
-            ]
-            bottom_rows_for_signal = [
-                row for row in loser_table_rows if row.get("Index") == index_label
-            ]
-
-            # Vote 1: compare broad O2H and O2L extremes across live-quoted stocks.
-            o2h_extreme_count = int(totals.get("o2h_above_plus_2", 0) or 0)
-            o2l_extreme_count = int(totals.get("o2l_below_minus_2", 0) or 0)
-            if o2h_extreme_count > o2l_extreme_count:
-                market_direction_score += 1
-            elif o2l_extreme_count > o2h_extreme_count:
-                market_direction_score -= 1
-
-            # Vote 2: strength among the five displayed Top Gainers.
-            top_changes = pd.to_numeric(
-                pd.Series([row.get("% Chg") for row in top_rows_for_signal]),
-                errors="coerce",
-            ).dropna()
-            if len(top_changes) >= 3:
-                top_below_2 = int((top_changes < 2.0).sum())
-                top_below_1 = int((top_changes < 1.0).sum())
-                if top_below_2 <= 2:
-                    market_direction_score += 1
-                elif top_below_1 >= 3:
-                    market_direction_score -= 1
-
-            # Vote 3: resilience among the five displayed Bottom Losers.
-            bottom_changes = pd.to_numeric(
-                pd.Series([row.get("% Chg") for row in bottom_rows_for_signal]),
-                errors="coerce",
-            ).dropna()
-            if len(bottom_changes) >= 3:
-                bottom_above_minus_2 = int((bottom_changes > -2.0).sum())
-                bottom_above_minus_1 = int((bottom_changes > -1.0).sum())
-                if bottom_above_minus_1 >= 3:
-                    market_direction_score += 1
-                elif bottom_above_minus_2 <= 2:
-                    market_direction_score -= 1
-
-            # Vote 4: compare summed O2H and O2L excursions across all live quotes.
-            o2h_all = float(totals.get("o2h", 0.0) or 0.0)
-            o2l_all = float(totals.get("o2l", 0.0) or 0.0)
-            excursion_balance = o2h_all - abs(o2l_all)
-            if excursion_balance > 0.50:
-                market_direction_score += 1
-            elif excursion_balance < -0.50:
-                market_direction_score -= 1
-
-        if market_direction_score >= 4:
-            market_direction_label = "BUY"
-            signal_text_color = "#365B3B"
-            signal_background = "#E8F1E0"
-            signal_border = "#8FAF72"
-        elif market_direction_score <= -4:
-            market_direction_label = "SELL"
-            signal_text_color = "#8E3156"
-            signal_background = "#FCE4EC"
-            signal_border = "#E8A9BE"
-        else:
-            market_direction_label = "WAIT"
-            signal_text_color = "#68707A"
-            signal_background = "#F1F3F5"
-            signal_border = "#C7CDD3"
-
-        st.html(
-            f"""
-            <div style="
-                margin: 10px 0 14px 0;
-                padding: 10px 14px;
-                text-align: center;
-                background: {signal_background} !important;
-                border: 1px solid {signal_border} !important;
-                border-radius: 10px;
-                font-size: 22px;
-                font-weight: 900;
-                letter-spacing: 1.2px;
-                color: {signal_text_color} !important;
-                -webkit-text-fill-color: {signal_text_color} !important;
-            ">
-                <span style="color:{signal_text_color} !important;
-                             -webkit-text-fill-color:{signal_text_color} !important;">
-                    {market_direction_label}
-                </span>
-            </div>
-            """,
-        )
 
         # Bottom 5 Losers dropdowns use a separate soft-pink accent.
         st.markdown(
