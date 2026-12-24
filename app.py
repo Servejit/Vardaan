@@ -2959,17 +2959,21 @@ def get_20d_hl_signal_data(symbols):
 
 
 
-@st.fragment(run_every="1h")
 def render_header_flower_refresh():
-    """Render the circular full-app Refresh control with ten hourly three-colour palettes."""
+    """Render the circular refresh control; each press advances the three-colour palette."""
     # Fixed hourly schedule in India time: 06:00 starts pattern 1; the ten-pattern
     # sequence repeats every ten hours, so 16:00 starts pattern 1 again.
     from datetime import datetime
     from zoneinfo import ZoneInfo
     now_ist = datetime.now(ZoneInfo("Asia/Kolkata"))
-    hour_slot = (now_ist.hour - 6) % 10
+    # Start from the fixed India-time palette schedule, then advance one palette
+    # each time the user presses the refresh flower.
+    scheduled_slot = (now_ist.hour - 6) % 10
+    if "header_flower_palette_index" not in st.session_state:
+        st.session_state["header_flower_palette_index"] = scheduled_slot
     palettes = [["#9B1838","#FFE4EC","#14213D","#FFE4EC","#9B1838","#14213D"],["#51266E","#F0E1FF","#00545A","#F0E1FF","#51266E","#00545A"],["#174A8B","#E2F2FF","#701C35","#E2F2FF","#174A8B","#701C35"],["#14532D","#FFF1D0","#70263B","#FFF1D0","#14532D","#70263B"],["#4A102A","#FFE1E8","#172A50","#FFE1E8","#4A102A","#172A50"],["#07543D","#E4F8E9","#582C65","#E4F8E9","#07543D","#582C65"],["#173A78","#FFF0F1","#681B32","#FFF0F1","#173A78","#681B32"],["#20543A","#FFF0C7","#30266B","#FFF0C7","#20543A","#30266B"],["#004D50","#FFE0C2","#54266F","#FFE0C2","#004D50","#54266F"],["#A71935","#F1F3F8","#06445C","#F1F3F8","#A71935","#06445C"]]
-    p = palettes[hour_slot]
+    palette_index = int(st.session_state.get("header_flower_palette_index", scheduled_slot)) % len(palettes)
+    p = palettes[palette_index]
     active_gradient = f"linear-gradient(180deg,{p[0]} 0%,{p[1]} 50%,{p[2]} 100%)"
     active_ring = f"0 0 0 6px {p[3]}, 0 0 0 4px {p[4]}, 0 0 0 2px {p[5]}"
     css = """
@@ -3109,6 +3113,7 @@ def render_header_flower_refresh():
         key="header_flower_refresh",
         help="Refresh the entire app and reload repository data",
     ):
+        st.session_state["header_flower_palette_index"] = (palette_index + 1) % len(palettes)
         try:
             st.cache_data.clear()
         except Exception:
