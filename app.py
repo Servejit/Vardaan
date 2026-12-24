@@ -2984,7 +2984,7 @@ def render_header_flower_refresh():
             width:100% !important;
             height:2rem !important;
             z-index:10 !important;
-            margin:0.5rem auto 0.35rem auto !important;
+            margin:0.65rem auto 0.08rem auto !important;
             padding:0 !important;
         }
         [data-testid="stAppViewContainer"] .st-key-header_flower_refresh button {
@@ -3046,7 +3046,7 @@ def render_header_flower_refresh():
         [data-testid="stMainBlockContainer"] h1::before { pointer-events:none !important; }
         @media (max-width:640px) {
             [data-testid="stAppViewContainer"] .st-key-header_flower_refresh {
-                margin:0.5rem auto 0.35rem auto !important;
+                margin:0.65rem auto 0.08rem auto !important;
             }
         }
         @media (prefers-reduced-motion:reduce) {
