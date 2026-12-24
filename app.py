@@ -3107,7 +3107,6 @@ def render_20d_hl_signal_dashboard():
     display["High dashboard MATCH"] = display["Near 20-day High"] & display["High dashboard O2H condition"] & display["High dashboard O2L condition"]
     display["MATCH"] = display["Low dashboard MATCH"] | display["High dashboard MATCH"]
     display["Quote status"] = "Daily candle only — not live intraday"
-    display["Session date"] = display["Session Date"]
     display = display.sort_values(
         ["MATCH", "20D Low Distance", "20D High Distance"],
         ascending=[False, True, True], na_position="last"
@@ -3146,7 +3145,7 @@ def render_20d_hl_signal_dashboard():
 
     # Show only the requested columns, ending at Price vs 20-day High.
     table_columns = [
-        "Symbol", "Session date", "Index Rank",
+        "Symbol", "Index Rank",
         "20D High Distance", "20D Low Distance", "Today Open", "Today High", "Today Low",
         "Price vs 20-day Low", "Price vs 20-day High",
     ]
@@ -3178,7 +3177,6 @@ def render_20d_hl_signal_dashboard():
         height=650,
         column_config={
             "Symbol": st.column_config.TextColumn("Symbol", width=100),
-            "Session date": st.column_config.TextColumn("Session date", width="small"),
             "Index Rank": st.column_config.TextColumn("Index Rank", width=125),
             "Live Price": st.column_config.NumberColumn("Live Price", format="₹%.2f"),
             "20D Highest High": st.column_config.NumberColumn("20D Highest High", format="₹%.2f"),
