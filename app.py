@@ -3124,9 +3124,8 @@ def render_20d_hl_signal_dashboard():
         if pd.isna(value):
             return "—"
         value = float(value)
-        # Match Lowest Price dashboard formatting: signed percentage;
-        # append "above" only to the 20D Low distance.
-        suffix = " above" if direction == "low" else ""
+        # Match Lowest Price dashboard formatting with direction labels.
+        suffix = " below" if direction == "high" else " above"
         return f"{value:+.2f}%{suffix}"
 
     if "20D High Distance" in visible_display.columns:
