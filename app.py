@@ -5510,8 +5510,8 @@ def render_index_toppers_dashboard():
                               <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-top:4px;flex-wrap:wrap;">
                                 <div style="display:flex;flex-direction:column;align-items:flex-start;">
                                   <div class="index-topper-symbol">{html.escape(_card_symbol)}</div>
-                                  <svg aria-hidden="true" viewBox="0 0 120 72" width="70" height="46"
-                                       style="display:block;width:70px;height:46px;margin:4px 0 0;overflow:visible;"
+                                  <svg aria-hidden="true" viewBox="0 0 120 72" width="76" height="52"
+                                       style="display:block;width:76px;height:52px;margin:4px 0 0;overflow:visible;"
                                        xmlns="http://www.w3.org/2000/svg">
                                     <defs>
                                       <linearGradient id="{_flower_gradient_id}" x1="-100%" y1="0%" x2="0%" y2="0%">
@@ -5533,7 +5533,7 @@ def render_index_toppers_dashboard():
                                       <path d="M34 64 Q60 69 86 64"/>
                                     </g>
                                   </svg>
-                                  <div style="display:block;flex:0 0 auto;font-size:13px;line-height:1;font-weight:900;letter-spacing:.25px;color:{_card_base};white-space:nowrap;word-break:keep-all;overflow-wrap:normal;margin-top:1px;width:70px;min-width:70px;max-width:70px;text-align:center;white-space:nowrap;overflow:visible;">{html.escape(str(_chosen_signal.get("pattern", "—")))}</div>
+                                  <div style="display:block;flex:0 0 auto;font-size:13px;line-height:1;font-weight:900;letter-spacing:.25px;color:{_card_base};white-space:nowrap;word-break:keep-all;overflow-wrap:normal;margin-top:1px;width:76px;min-width:76px;max-width:76px;text-align:center;white-space:nowrap;overflow:visible;">{html.escape(str(_chosen_signal.get("pattern", "—")))}</div>
                                 </div>
                                 <div class="index-topper-pill" style="background:{_badge_background};">{_signal_label}</div>
                               </div>
