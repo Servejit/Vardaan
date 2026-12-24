@@ -3128,7 +3128,7 @@ def render_20d_hl_signal_dashboard():
         column_config={
             "Symbol": st.column_config.TextColumn("Symbol", width="small"),
             "Session date": st.column_config.TextColumn("Session date", width="small"),
-            "Index Rank": st.column_config.TextColumn("Index Rank", width="medium"),
+            "Index Rank": st.column_config.TextColumn("Index Rank", width="small"),
             "Live Price": st.column_config.NumberColumn("Live Price", format="₹%.2f"),
             "20D Highest High": st.column_config.NumberColumn("20D Highest High", format="₹%.2f"),
             "20D High Distance": st.column_config.NumberColumn("20D High Distance", format="%.2f%%"),
