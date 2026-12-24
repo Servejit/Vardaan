@@ -2982,7 +2982,7 @@ def render_header_flower_refresh():
             justify-content:center !important;
             align-items:center !important;
             width:100% !important;
-            height:2rem !important;
+            height:2.4rem !important;
             z-index:10 !important;
             margin:0.65rem auto 0.08rem auto !important;
             padding:0 !important;
@@ -2992,11 +2992,11 @@ def render_header_flower_refresh():
             display:flex !important;
             align-items:center !important;
             justify-content:center !important;
-            width:2rem !important;
-            min-width:2rem !important;
-            max-width:2rem !important;
-            height:2rem !important;
-            min-height:2rem !important;
+            width:2.4rem !important;
+            min-width:2.4rem !important;
+            max-width:2.4rem !important;
+            height:2.4rem !important;
+            min-height:2.4rem !important;
             padding:0 !important;
             margin:0 !important;
             border:1px solid #65A875 !important;
@@ -3014,8 +3014,8 @@ def render_header_flower_refresh():
             position:absolute !important;
             left:50% !important;
             top:50% !important;
-            width:25px !important;
-            height:16px !important;
+            width:30px !important;
+            height:19px !important;
             margin:0 !important;
             transform:translate(-50%,-50%) !important;
             background:linear-gradient(110deg,#278747 0%,#278747 30%,rgba(255,255,255,.98) 48%,#278747 66%,#278747 100%) !important;
