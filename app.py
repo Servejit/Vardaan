@@ -3126,7 +3126,7 @@ def render_20d_hl_signal_dashboard():
         hide_index=True,
         height=650,
         column_config={
-            "Symbol": st.column_config.TextColumn("Symbol", width="small"),
+            "Symbol": st.column_config.TextColumn("Symbol", width=100),
             "Session date": st.column_config.TextColumn("Session date", width="small"),
             "Index Rank": st.column_config.TextColumn("Index Rank", width=125),
             "Live Price": st.column_config.NumberColumn("Live Price", format="₹%.2f"),
