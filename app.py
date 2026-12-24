@@ -5206,6 +5206,14 @@ def render_index_toppers_dashboard():
         # SELL requires proximity to the 20-day low plus a B1-B5 index rank.
         hl_signal_rows = []
         try:
+            # Load index constituents in this dashboard scope. The similarly
+            # named mapping in 20D HL Signal belongs to a different function.
+            _hl_index_groups = load_github_index_groups()
+            index_members = {
+                "Nifty 50": [item["NSE Symbol"] for item in _hl_index_groups.get("50", [])],
+                "Nifty Next 50": [item["NSE Symbol"] for item in _hl_index_groups.get("NEXT 50", [])],
+                "Nifty Midcap 50": [item["NSE Symbol"] for item in _hl_index_groups.get("MID 50", [])],
+            }
             hl_symbols = list(dict.fromkeys(symbols))
             hl_data = get_20d_hl_signal_data(hl_symbols)
             if not hl_data.empty:
