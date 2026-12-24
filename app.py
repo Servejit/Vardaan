@@ -4596,43 +4596,49 @@ def get_index_toppers_dated_o2l_values(symbols):
 def render_index_toppers_dashboard():
     """Rank the three requested NSE indices and build the live Top Choice card."""
 
-    # Keep the original h1::before SHIMMERING FLOWER artwork. This invisible
-    # native button sits directly over it, making that exact existing flower clickable.
+    # Make the existing SHIMMERING FLOWER itself the native Streamlit refresh button.
+    # The same flower SVG and shimmer are used; no separate/overlaid click target.
     st.markdown(
         """
         <style>
-        [data-testid="stMainBlockContainer"] { position:relative !important; }
+        /* The flower is now drawn on the real button, so hide only the old title pseudo-flower. */
+        h1::before { display:none !important; }
         div.st-key-index_topper_flower_refresh {
-            position:absolute !important;
-            top:3.5rem !important;
-            left:50% !important;
-            transform:translate(-50%,-50%) !important;
-            width:76px !important;
+            display:flex !important;
+            justify-content:center !important;
+            align-items:center !important;
+            width:100% !important;
             height:52px !important;
-            z-index:10 !important;
-            margin:0 !important;
+            margin:0 auto 0 !important;
+            padding:0 !important;
         }
         div.st-key-index_topper_flower_refresh button {
             width:76px !important;
             min-width:76px !important;
+            max-width:76px !important;
             height:52px !important;
             min-height:52px !important;
             padding:0 !important;
-            opacity:0 !important;
-            color:transparent !important;
-            background:transparent !important;
+            margin:0 !important;
             border:0 !important;
+            border-radius:0 !important;
             box-shadow:none !important;
+            background:linear-gradient(110deg,var(--brand-flower-color,#658B4E) 0%,var(--brand-flower-color,#658B4E) 30%,rgba(255,255,255,.96) 48%,var(--brand-flower-color,#658B4E) 66%,var(--brand-flower-color,#658B4E) 100%) !important;
+            background-size:300% 300% !important;
+            animation:dependentSignalShimmer 4.2s linear infinite !important;
+            -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 72' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M60 58 C43 43 43 24 60 8 C77 24 77 43 60 58Z'/%3E%3Cpath d='M55 58 C34 51 22 35 27 20 C43 26 54 40 55 58Z'/%3E%3Cpath d='M65 58 C86 51 98 35 93 20 C77 26 66 40 65 58Z'/%3E%3Cpath d='M49 59 C30 60 16 52 10 40 C28 38 43 45 49 59Z'/%3E%3Cpath d='M71 59 C90 60 104 52 110 40 C92 38 77 45 71 59Z'/%3E%3Cpath d='M34 64 Q60 69 86 64'/%3E%3C/svg%3E") center / contain no-repeat !important;
+            mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 72' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M60 58 C43 43 43 24 60 8 C77 24 77 43 60 58Z'/%3E%3Cpath d='M55 58 C34 51 22 35 27 20 C43 26 54 40 55 58Z'/%3E%3Cpath d='M65 58 C86 51 98 35 93 20 C77 26 66 40 65 58Z'/%3E%3Cpath d='M49 59 C30 60 16 52 10 40 C28 38 43 45 49 59Z'/%3E%3Cpath d='M71 59 C90 60 104 52 110 40 C92 38 77 45 71 59Z'/%3E%3Cpath d='M34 64 Q60 69 86 64'/%3E%3C/svg%3E") center / contain no-repeat !important;
             cursor:pointer !important;
+            font-size:0 !important;
+            color:transparent !important;
         }
         div.st-key-index_topper_flower_refresh button:hover,
         div.st-key-index_topper_flower_refresh button:focus,
         div.st-key-index_topper_flower_refresh button:active {
-            opacity:0 !important;
-            background:transparent !important;
             border:0 !important;
             box-shadow:none !important;
             outline:none !important;
+            filter:brightness(1.12) !important;
         }
         </style>
         """,
@@ -4641,7 +4647,7 @@ def render_index_toppers_dashboard():
     _flower_refresh_clicked = st.button(
         " ",
         key="index_topper_flower_refresh",
-        help="Tap the existing SHIMMERING FLOWER above the heading to refresh Index Toppers and dropdowns",
+        help="Tap the SHIMMERING FLOWER to refresh Index Toppers and dropdowns",
     )
     if _flower_refresh_clicked:
         # Refresh constituent dropdowns and cached index data together.
