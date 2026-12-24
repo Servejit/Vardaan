@@ -5278,17 +5278,44 @@ def render_index_toppers_dashboard():
                                     },
                                 })
             if hl_signal_rows:
+                # Keep the first BUY/SELL card visible. Once its live price
+                # reaches the +/-3% previous-close cap, add the next-best
+                # qualifying candidate of the same side without replacing it.
                 _display_signals = []
                 for _signal_type in ("BUY", "SELL"):
-                    _matching_signals = [
-                        item for item in hl_signal_rows
-                        if item.get("signal") == _signal_type
-                    ]
-                    if _matching_signals:
-                        _display_signals.append(
-                            min(_matching_signals, key=lambda item: item["distance"])
+                    _matching_signals = sorted(
+                        [
+                            item for item in hl_signal_rows
+                            if item.get("signal") == _signal_type
+                        ],
+                        key=lambda item: item["distance"],
+                    )
+                    if not _matching_signals:
+                        continue
+
+                    _first_signal = _matching_signals[0]
+                    _display_signals.append(_first_signal)
+                    _first_price = pd.to_numeric(_first_signal.get("price"), errors="coerce")
+                    _first_previous_close = pd.to_numeric(
+                        _first_signal.get("previous_close"), errors="coerce"
+                    )
+                    if (
+                        pd.notna(_first_price)
+                        and pd.notna(_first_previous_close)
+                        and float(_first_previous_close) > 0
+                    ):
+                        _three_percent_level = float(_first_previous_close) * (
+                            1.03 if _signal_type == "BUY" else 0.97
                         )
-                _signal_columns = st.columns(2)
+                        _three_percent_achieved = (
+                            float(_first_price) >= _three_percent_level
+                            if _signal_type == "BUY"
+                            else float(_first_price) <= _three_percent_level
+                        )
+                        if _three_percent_achieved and len(_matching_signals) > 1:
+                            _display_signals.append(_matching_signals[1])
+
+                _signal_columns = st.columns(max(1, len(_display_signals)))
                 for _signal_col, _chosen_signal in zip(_signal_columns, _display_signals):
                     with _signal_col:
                         _is_buy = _chosen_signal["signal"] == "BUY"
