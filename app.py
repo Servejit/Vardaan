@@ -5533,7 +5533,7 @@ def render_index_toppers_dashboard():
                                       <path d="M34 64 Q60 69 86 64"/>
                                     </g>
                                   </svg>
-                                  <div style="font-size:13px;line-height:1;font-weight:900;letter-spacing:.25px;color:{_card_base};white-space:nowrap;margin-top:1px;width:70px;text-align:center;">{html.escape(str(_chosen_signal.get("pattern", "—")))}</div>
+                                  <div style="display:block;flex:0 0 auto;font-size:13px;line-height:1;font-weight:900;letter-spacing:.25px;color:{_card_base};white-space:nowrap;word-break:keep-all;overflow-wrap:normal;margin-top:1px;width:max-content;min-width:max-content;max-width:none;text-align:center;">{html.escape(str(_chosen_signal.get("pattern", "—")))}</div>
                                 </div>
                                 <div class="index-topper-pill" style="background:{_badge_background};">{_signal_label}</div>
                               </div>
