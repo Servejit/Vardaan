@@ -2969,6 +2969,57 @@ def get_20d_hl_signal_data(symbols):
         ).drop(columns=["_Nearest Distance"])
     return result
 
+
+
+def render_header_flower_refresh():
+    """Make the existing shimmering flower a real, full-app refresh control."""
+    st.markdown(
+        """
+        <style>
+        [data-testid="stMainBlockContainer"] { position:relative !important; }
+        [data-testid="stMainBlockContainer"] .st-key-header_flower_refresh {
+            position:absolute !important;
+            top:30px !important;
+            left:50% !important;
+            transform:translateX(-50%) !important;
+            width:76px !important;
+            height:52px !important;
+            z-index:50 !important;
+            margin:0 !important;
+        }
+        [data-testid="stMainBlockContainer"] .st-key-header_flower_refresh button {
+            width:76px !important;
+            min-width:76px !important;
+            height:52px !important;
+            min-height:52px !important;
+            padding:0 !important;
+            margin:0 !important;
+            opacity:0 !important;
+            background:transparent !important;
+            border:0 !important;
+            box-shadow:none !important;
+            cursor:pointer !important;
+        }
+        [data-testid="stMainBlockContainer"] h1::before { pointer-events:none !important; }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+    if st.button(
+        "Refresh",
+        key="header_flower_refresh",
+        help="Refresh the entire app and reload repository data",
+    ):
+        try:
+            st.cache_data.clear()
+        except Exception:
+            pass
+        try:
+            st.cache_resource.clear()
+        except Exception:
+            pass
+        st.rerun()
+
 def render_20d_hl_signal_dashboard():
     """Show 20-day High and Low distances together in one stock table."""
     from zoneinfo import ZoneInfo
@@ -2979,6 +3030,9 @@ def render_20d_hl_signal_dashboard():
         and market_now.hour * 60 + market_now.minute >= 9 * 60 + 15
         and market_now.hour * 60 + market_now.minute <= 15 * 60 + 30
     )
+
+
+    render_header_flower_refresh()
 
 
     st.title("20D HL Signal")
@@ -3290,6 +3344,11 @@ def render_trstar_dashboard():
         """,
         unsafe_allow_html=True,
     )
+
+
+
+
+    render_header_flower_refresh()
 
 
 
@@ -4350,6 +4409,8 @@ def render_stock_of_the_day_dashboard():
         unsafe_allow_html=True,
     )
 
+    render_header_flower_refresh()
+
     st.title("6thSense-Vardaan")
 
     market_now = datetime.now(ZoneInfo("Asia/Kolkata"))
@@ -4827,6 +4888,8 @@ def render_index_toppers_dashboard():
         }
         </style>
     """, unsafe_allow_html=True)
+
+    render_header_flower_refresh()
 
     st.title("6thSense-Vardaan")
     _index_toppers_updated_at = datetime.now(ZoneInfo("Asia/Kolkata"))
@@ -5873,6 +5936,7 @@ def render_autogreen_dashboard():
         """,
         unsafe_allow_html=True,
     )
+    render_header_flower_refresh()
     st.title("6thSense-Vardaan")
 
 
