@@ -2960,7 +2960,7 @@ def get_20d_hl_signal_data(symbols):
 
 
 def render_header_flower_refresh():
-    """Render the circular full-app Refresh control with ten hourly galaxy palettes."""
+    """Render the circular full-app Refresh control with ten hourly three-colour palettes."""
     st.markdown(
         """
         <style>
@@ -3044,7 +3044,7 @@ def render_header_flower_refresh():
             border-radius:50% !important;
             pointer-events:none !important;
             z-index:3 !important;
-            animation:headerFlowerHourlyBoundary 36000s steps(1,end) infinite !important;
+            animation:headerGalaxyHourlyBoundary 36000s steps(1,end) infinite !important;
         }
         [data-testid="stAppViewContainer"] .st-key-header_flower_refresh button::before {
             content:"" !important;
@@ -3058,9 +3058,9 @@ def render_header_flower_refresh():
             transform:translate(-50%,-50%) !important;
             background-image:linear-gradient(180deg,#9B1838 0%,#FFE4EC 50%,#14213D 100%) !important;
             background-size:100% 100% !important;
-            animation:headerFlowerHourlyPalette 36000s steps(1,end) infinite !important;
-            -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M50 50 C61 39 77 43 81 56 C87 75 68 89 49 85 C25 80 14 56 24 34 C36 8 71 7 90 28'/%3E%3Cpath d='M50 50 C39 61 23 57 19 44 C13 25 32 11 51 15 C75 20 86 44 76 66'/%3E%3Ccircle cx='50' cy='50' r='5' fill='white' stroke='none'/%3E%3Cpath d='M15 16 L15 24 M11 20 L19 20 M83 12 L83 20 M79 16 L87 16 M87 82 L87 88 M84 85 L90 85' stroke-width='3'/%3E%3C/svg%3E") center / contain no-repeat !important;
-            mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M50 50 C61 39 77 43 81 56 C87 75 68 89 49 85 C25 80 14 56 24 34 C36 8 71 7 90 28'/%3E%3Cpath d='M50 50 C39 61 23 57 19 44 C13 25 32 11 51 15 C75 20 86 44 76 66'/%3E%3Ccircle cx='50' cy='50' r='5' fill='white' stroke='none'/%3E%3Cpath d='M15 16 L15 24 M11 20 L19 20 M83 12 L83 20 M79 16 L87 16 M87 82 L87 88 M84 85 L90 85' stroke-width='3'/%3E%3C/svg%3E") center / contain no-repeat !important;
+            animation:headerGalaxyHourlyPalette 36000s steps(1,end) infinite !important;
+            -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='white' stroke-width='4.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M50 86 C39 76 18 60 18 43 C18 29 31 25 50 52 C69 25 82 29 82 43 C82 60 61 76 50 86Z'/%3E%3Cpath d='M50 84 C35 70 32 50 39 34 C43 25 47 18 50 12 C53 18 57 25 61 34 C68 50 65 70 50 84Z'/%3E%3Cpath d='M24 75 C34 76 43 82 50 91 C57 82 66 76 76 75'/%3E%3Cpath d='M50 52 C43 59 40 68 40 77 M50 52 C57 59 60 68 60 77' stroke-width='3'/%3E%3C/svg%3E") center / contain no-repeat !important;
+            mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='white' stroke-width='4.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M50 86 C39 76 18 60 18 43 C18 29 31 25 50 52 C69 25 82 29 82 43 C82 60 61 76 50 86Z'/%3E%3Cpath d='M50 84 C35 70 32 50 39 34 C43 25 47 18 50 12 C53 18 57 25 61 34 C68 50 65 70 50 84Z'/%3E%3Cpath d='M24 75 C34 76 43 82 50 91 C57 82 66 76 76 75'/%3E%3Cpath d='M50 52 C43 59 40 68 40 77 M50 52 C57 59 60 68 60 77' stroke-width='3'/%3E%3C/svg%3E") center / contain no-repeat !important;
             pointer-events:none !important;
         }
         [data-testid="stAppViewContainer"] .st-key-header_flower_refresh button:hover {
