@@ -2974,9 +2974,7 @@ def render_20d_hl_signal_dashboard():
         return
 
     st.caption(
-        f"Stocks shown: {len(display):,} · "
-        f"Last data session: {display['Session Date'].max()} · "
-        "Sorted by the nearer 20-day High or Low."
+        f"Date: {market_now:%Y-%m-%d} · Updated time: {market_now:%H:%M:%S} IST"
     )
 
     # Light pistachio styling for the combined 20D High / Low table.
