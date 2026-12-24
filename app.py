@@ -3031,30 +3031,22 @@ def render_header_flower_refresh():
             height:44px !important;
             margin:0 !important;
             transform:translate(-50%,-50%) !important;
-            background:radial-gradient(circle at 18% 28%,#FFFFFF 0 1.4px,transparent 3px),radial-gradient(circle at 72% 22%,#FFFFFF 0 1.2px,transparent 2.8px),radial-gradient(circle at 48% 68%,#FFFFFF 0 1.5px,transparent 3.2px),radial-gradient(circle at 86% 62%,#FFFFFF 0 1.1px,transparent 2.6px),linear-gradient(110deg,var(--brand-flower-color, #C58A3A) 0%,var(--brand-flower-color, #C58A3A) 37%,rgba(255,255,255,.9) 44%,#FFFFFF 49%,#FFFFFF 51%,rgba(255,255,255,.9) 56%,var(--brand-flower-color, #C58A3A) 63%,var(--brand-flower-color, #C58A3A) 100%) !important;
+            background:radial-gradient(ellipse at 18% 35%,rgba(255,255,255,.95) 0%,rgba(255,255,255,0) 38%),radial-gradient(ellipse at 78% 62%,rgba(255,215,120,.9) 0%,rgba(255,215,120,0) 42%),linear-gradient(115deg,#087A43 0%,#39D98A 22%,#F7FFF9 38%,#B8F5D2 49%,#F7D77A 61%,#FFFFFF 70%,#168A50 86%,#087A43 100%) !important;
             background-size:300% 300% !important;
-            animation:refreshFlowerDiamondSparkle 2.4s ease-in-out infinite !important;
+            animation:refreshFlowerAuroraShimmer 3.6s ease-in-out infinite !important;
             -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 72' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M60 58 C43 43 43 24 60 8 C77 24 77 43 60 58Z'/%3E%3Cpath d='M55 58 C34 51 22 35 27 20 C43 26 54 40 55 58Z'/%3E%3Cpath d='M65 58 C86 51 98 35 93 20 C77 26 66 40 65 58Z'/%3E%3Cpath d='M49 59 C30 60 16 52 10 40 C28 38 43 45 49 59Z'/%3E%3Cpath d='M71 59 C90 60 104 52 110 40 C92 38 77 45 71 59Z'/%3E%3Cpath d='M34 64 Q60 69 86 64'/%3E%3C/svg%3E") center / contain no-repeat !important;
             mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 72' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M60 58 C43 43 43 24 60 8 C77 24 77 43 60 58Z'/%3E%3Cpath d='M55 58 C34 51 22 35 27 20 C43 26 54 40 55 58Z'/%3E%3Cpath d='M65 58 C86 51 98 35 93 20 C77 26 66 40 65 58Z'/%3E%3Cpath d='M49 59 C30 60 16 52 10 40 C28 38 43 45 49 59Z'/%3E%3Cpath d='M71 59 C90 60 104 52 110 40 C92 38 77 45 71 59Z'/%3E%3Cpath d='M34 64 Q60 69 86 64'/%3E%3C/svg%3E") center / contain no-repeat !important;
             pointer-events:none !important;
         }
 
-        @keyframes refreshFlowerDiamondSparkle {
+        @keyframes refreshFlowerAuroraShimmer {
             0%,100% {
-                background-position:0% 0%,100% 100%,0% 100%,100% 0%,0% 50%;
-                filter:brightness(1.2) drop-shadow(0 0 3px rgba(255,255,255,.95)) drop-shadow(0 0 7px rgba(39,135,71,.65));
-            }
-            25% {
-                background-position:35% 65%,65% 35%,80% 20%,20% 80%,45% 50%;
-                filter:brightness(1.65) drop-shadow(0 0 5px rgba(255,255,255,1)) drop-shadow(0 0 11px rgba(255,255,255,.9)) drop-shadow(0 0 14px rgba(39,135,71,.8));
+                background-position:0% 50%;
+                filter:brightness(1.25) saturate(1.15) drop-shadow(0 0 4px rgba(57,217,138,.8)) drop-shadow(0 0 7px rgba(255,255,255,.55));
             }
             50% {
-                background-position:100% 100%,0% 0%,100% 0%,0% 100%,100% 50%;
-                filter:brightness(2.15) drop-shadow(0 0 7px rgba(255,255,255,1)) drop-shadow(0 0 15px rgba(255,255,255,1)) drop-shadow(0 0 21px rgba(39,135,71,.95));
-            }
-            75% {
-                background-position:65% 20%,35% 80%,20% 65%,80% 35%,55% 50%;
-                filter:brightness(1.7) drop-shadow(0 0 5px rgba(255,255,255,1)) drop-shadow(0 0 12px rgba(39,135,71,.85));
+                background-position:100% 50%;
+                filter:brightness(1.85) saturate(1.5) drop-shadow(0 0 7px rgba(255,255,255,.95)) drop-shadow(0 0 13px rgba(57,217,138,.95)) drop-shadow(0 0 18px rgba(255,215,120,.8));
             }
         }
         [data-testid="stAppViewContainer"] .st-key-header_flower_refresh button:hover {
