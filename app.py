@@ -4596,7 +4596,36 @@ def get_index_toppers_dated_o2l_values(symbols):
 def render_index_toppers_dashboard():
     """Rank the three requested NSE indices and build the live Top Choice card."""
 
-    if st.button("🔄 Refresh Index Toppers", key="refresh_index_toppers_manual"):
+    st.markdown(
+        """
+        <style>
+        div.st-key-index_topper_flower_refresh button {
+            min-width:42px !important;
+            width:42px !important;
+            height:42px !important;
+            padding:0 !important;
+            border:0 !important;
+            border-radius:50% !important;
+            background:transparent !important;
+            color:inherit !important;
+            font-size:30px !important;
+            line-height:1 !important;
+            box-shadow:none !important;
+            animation:indexTopperFlowerShimmer 2.2s ease-in-out infinite;
+        }
+        div.st-key-index_topper_flower_refresh button:hover {
+            background:rgba(255,255,255,.18) !important;
+            transform:scale(1.08);
+        }
+        @keyframes indexTopperFlowerShimmer {
+            0%,100% { filter:brightness(1); }
+            50% { filter:brightness(1.65) drop-shadow(0 0 5px rgba(255,255,255,.9)); }
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+    if st.button("✿", key="index_topper_flower_refresh", help="Refresh Index Toppers and dropdowns"):
         # Refresh constituent dropdowns and cached index data together.
         for cache_name in (
             "load_github_index_groups",
