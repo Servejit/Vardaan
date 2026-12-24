@@ -5508,7 +5508,7 @@ def render_index_toppers_dashboard():
                             <div class="index-topper-card" style="{_card_style}">
                               <div class="index-topper-card-label">6THSENSE-VARDAAN</div>
                               <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-top:4px;flex-wrap:wrap;">
-                                <div style="display:flex;flex-direction:column;align-items:flex-start;">
+                                <div style="display:flex;flex-direction:column;align-items:center;text-align:center;">
                                   <div class="index-topper-symbol">{html.escape(_card_symbol)}</div>
                                   <svg aria-hidden="true" viewBox="0 0 120 72" width="70" height="46"
                                        style="display:block;width:70px;height:46px;margin:4px 0 0;overflow:visible;"
