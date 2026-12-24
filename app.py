@@ -3001,6 +3001,7 @@ def render_header_flower_refresh():
             margin-right:auto !important;
         }
         [data-testid="stAppViewContainer"] .st-key-header_flower_refresh button {
+            animation:headerFlowerSoftRipple 3.2s ease-out infinite !important;
             position:relative !important;
             display:flex !important;
             align-items:center !important;
@@ -3033,6 +3034,18 @@ def render_header_flower_refresh():
             80.000%, 89.999% { box-shadow:0 0 0 6px #FFE0C2, 0 0 0 4px #004D50, 0 0 0 2px #54266F; }
             90.000%, 99.999% { box-shadow:0 0 0 6px #F1F3F8, 0 0 0 4px #A71935, 0 0 0 2px #06445C; }
             100% { box-shadow:0 0 0 6px #FFE4EC, 0 0 0 4px #9B1838, 0 0 0 2px #14213D; }
+        }
+
+        @keyframes headerFlowerSoftRipple {
+            0% {
+                box-shadow:0 1px 3px rgba(39,135,71,.12), 0 0 0 0 rgba(255,228,236,.72);
+            }
+            65% {
+                box-shadow:0 1px 3px rgba(39,135,71,.12), 0 0 0 17px rgba(255,228,236,.20);
+            }
+            100% {
+                box-shadow:0 1px 3px rgba(39,135,71,.12), 0 0 0 27px rgba(255,228,236,0);
+            }
         }
 
         @keyframes headerFlowerHourlyPalette {
