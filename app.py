@@ -5328,7 +5328,20 @@ def render_index_toppers_dashboard():
                             r"[^A-Za-z0-9_-]", "_", _card_symbol
                         )
                         _signal_label = "Buy Signal" if _is_buy else "Sell Signal"
-                        _entry_value = _chosen_signal.get("price", "—")
+                        _live_entry_value = _chosen_signal.get("price", "—")
+                        _live_entry_number = pd.to_numeric(_live_entry_value, errors="coerce")
+                        _entry_state_key = (
+                            "index_topper_20d_hl_entry_"
+                            + ("BUY_" if _is_buy else "SELL_")
+                            + re.sub(r"[^A-Za-z0-9_]", "_", _card_symbol)
+                        )
+                        if (
+                            _entry_state_key not in st.session_state
+                            and pd.notna(_live_entry_number)
+                            and float(_live_entry_number) > 0
+                        ):
+                            st.session_state[_entry_state_key] = float(_live_entry_number)
+                        _entry_value = st.session_state.get(_entry_state_key, _live_entry_value)
                         _entry_number_for_target = pd.to_numeric(_entry_value, errors="coerce")
                         _target_value = None
                         if pd.notna(_entry_number_for_target):
@@ -5397,13 +5410,25 @@ def render_index_toppers_dashboard():
                                 else float(_move_from_previous_close) <= -3.0
                             )
                         )
-                        _hit_text = ("+3.00% HIT" if _is_buy else "-3.00% HIT") if _three_percent_hit else ""
-                        _hit_html = (
-                            f'<div style="display:inline-block;margin-top:4px;padding:3px 8px;'
-                            f'border-radius:999px;background:#D7F2D5;color:#176B2C;'
-                            f'font-size:10px;font-weight:900;letter-spacing:.35px;">{_hit_text}</div>'
-                            if _three_percent_hit else ""
+                        _target_limit_hit = (
+                            pd.notna(_live_price_for_hit)
+                            and pd.notna(_target_number)
+                            and (
+                                float(_live_price_for_hit) >= float(_target_number)
+                                if _is_buy
+                                else float(_live_price_for_hit) <= float(_target_number)
+                            )
                         )
+                        _three_percent_badge = ("+3.00% HIT" if _is_buy else "-3.00% HIT") if _three_percent_hit else ""
+                        _limit_badge = ("HIGH LIMIT HIT" if _is_buy else "LOW LIMIT HIT") if _target_limit_hit else ""
+                        _hit_badges_html = "".join(
+                            f'<div style="display:inline-block;margin:4px 3px 0 0;padding:3px 8px;'
+                            f'border-radius:999px;background:#D7F2D5;color:#176B2C;'
+                            f'font-size:10px;font-weight:900;letter-spacing:.35px;">{html.escape(_badge_text)}</div>'
+                            for _badge_text in (_three_percent_badge, _limit_badge)
+                            if _badge_text
+                        )
+                        _hit_html = _hit_badges_html
                         st.markdown(
                             f"""
                             <div class="index-topper-card" style="{_card_style}">
