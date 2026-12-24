@@ -3111,14 +3111,14 @@ def render_20d_hl_signal_dashboard():
         ])
     )
 
+    # Show only the requested columns, ending at Price vs 20-day High.
     table_columns = [
         "Symbol", "Symbol cell colour", "Session date", "Index Rank",
         "20D High Distance", "20D Low Distance", "Today Open", "Today High", "Today Low",
-        "Price vs 20-day Low", "Price vs 20-day High", "O2L comparison", "O2H comparison",
-        "Near 20-day Low", "Near 20-day High",
-        "Low dashboard MATCH", "High dashboard MATCH", "MATCH", "Quote status",
+        "Price vs 20-day Low", "Price vs 20-day High",
     ]
-    styled_display.data = display[[column for column in table_columns if column in display.columns]]
+    visible_display = display[[column for column in table_columns if column in display.columns]].copy()
+    styled_display.data = visible_display
 
     st.dataframe(
         styled_display,
@@ -3143,7 +3143,7 @@ def render_20d_hl_signal_dashboard():
         },
     )
 
-    csv_data = display.to_csv(index=False).encode("utf-8-sig")
+    csv_data = visible_display.to_csv(index=False).encode("utf-8-sig")
     st.download_button(
         "⬇️ Download 20D High / Low table (CSV)",
         csv_data,
