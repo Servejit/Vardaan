@@ -3043,6 +3043,7 @@ def render_header_flower_refresh():
         [data-testid="stAppViewContainer"] .st-key-header_flower_refresh button p {
             display:none !important;
         }
+        [data-testid="stMainBlockContainer"] h1 { text-align:center !important; }
         [data-testid="stMainBlockContainer"] h1::before { pointer-events:none !important; }
         @media (max-width:640px) {
             [data-testid="stAppViewContainer"] .st-key-header_flower_refresh {
