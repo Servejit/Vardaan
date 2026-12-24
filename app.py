@@ -2972,7 +2972,7 @@ def get_20d_hl_signal_data(symbols):
 
 
 def render_header_flower_refresh():
-    """Render a static Indian tricolour flower as the circular full-app Refresh control."""
+    """Render the circular full-app Refresh control with ten hourly flower palettes."""
     st.markdown(
         """
         <style>
@@ -3021,6 +3021,19 @@ def render_header_flower_refresh():
             cursor:pointer !important;
             transition:background .18s ease,border-color .18s ease,transform .18s ease,box-shadow .18s ease !important;
         }
+        @keyframes headerFlowerHourlyPalette {
+            0.000%, 9.999% { background-image:linear-gradient(180deg,#9B1838 0%,#FFE4EC 50%,#14213D 100%) !important; }
+            10.000%, 19.999% { background-image:linear-gradient(180deg,#51266E 0%,#F0E1FF 50%,#00545A 100%) !important; }
+            20.000%, 29.999% { background-image:linear-gradient(180deg,#174A8B 0%,#E2F2FF 50%,#701C35 100%) !important; }
+            30.000%, 39.999% { background-image:linear-gradient(180deg,#14532D 0%,#FFF1D0 50%,#70263B 100%) !important; }
+            40.000%, 49.999% { background-image:linear-gradient(180deg,#4A102A 0%,#FFE1E8 50%,#172A50 100%) !important; }
+            50.000%, 59.999% { background-image:linear-gradient(180deg,#07543D 0%,#E4F8E9 50%,#582C65 100%) !important; }
+            60.000%, 69.999% { background-image:linear-gradient(180deg,#173A78 0%,#FFF0F1 50%,#681B32 100%) !important; }
+            70.000%, 79.999% { background-image:linear-gradient(180deg,#20543A 0%,#FFF0C7 50%,#30266B 100%) !important; }
+            80.000%, 89.999% { background-image:linear-gradient(180deg,#004D50 0%,#FFE0C2 50%,#54266F 100%) !important; }
+            90.000%, 99.999% { background-image:linear-gradient(180deg,#A71935 0%,#F1F3F8 50%,#06445C 100%) !important; }
+            100% { background-image:linear-gradient(180deg,#9B1838 0%,#FFE4EC 50%,#14213D 100%) !important; }
+        }
         [data-testid="stAppViewContainer"] .st-key-header_flower_refresh button::before {
             content:"" !important;
             display:block !important;
@@ -3031,9 +3044,9 @@ def render_header_flower_refresh():
             height:44px !important;
             margin:0 !important;
             transform:translate(-50%,-50%) !important;
-            background:linear-gradient(180deg,#A41635 0%,#FFE0E6 50%,#172A50 100%) !important;
+            background-image:linear-gradient(180deg,#9B1838 0%,#FFE4EC 50%,#14213D 100%) !important;
             background-size:100% 100% !important;
-            animation:none !important;
+            animation:headerFlowerHourlyPalette 36000s steps(1,end) infinite !important;
             -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 72' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M60 58 C43 43 43 24 60 8 C77 24 77 43 60 58Z'/%3E%3Cpath d='M55 58 C34 51 22 35 27 20 C43 26 54 40 55 58Z'/%3E%3Cpath d='M65 58 C86 51 98 35 93 20 C77 26 66 40 65 58Z'/%3E%3Cpath d='M49 59 C30 60 16 52 10 40 C28 38 43 45 49 59Z'/%3E%3Cpath d='M71 59 C90 60 104 52 110 40 C92 38 77 45 71 59Z'/%3E%3Cpath d='M34 64 Q60 69 86 64'/%3E%3C/svg%3E") center / contain no-repeat !important;
             mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 72' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M60 58 C43 43 43 24 60 8 C77 24 77 43 60 58Z'/%3E%3Cpath d='M55 58 C34 51 22 35 27 20 C43 26 54 40 55 58Z'/%3E%3Cpath d='M65 58 C86 51 98 35 93 20 C77 26 66 40 65 58Z'/%3E%3Cpath d='M49 59 C30 60 16 52 10 40 C28 38 43 45 49 59Z'/%3E%3Cpath d='M71 59 C90 60 104 52 110 40 C92 38 77 45 71 59Z'/%3E%3Cpath d='M34 64 Q60 69 86 64'/%3E%3C/svg%3E") center / contain no-repeat !important;
             pointer-events:none !important;
