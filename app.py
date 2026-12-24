@@ -5341,15 +5341,6 @@ def render_index_toppers_dashboard():
                     f'font-size:10px;font-weight:900;letter-spacing:.35px;">{_hit_text}</div>'
                     if _limit_hit else ""
                 )
-                _detail_line = (
-                    f'D-B {html.escape(str(_chosen_signal.get("details", {}).get("D-B", "—")))}'
-                    f' · C-B {html.escape(str(_chosen_signal.get("details", {}).get("C-B", "—")))}'
-                    f' · O2L {html.escape(str(_chosen_signal.get("details", {}).get("O2L%", "—")))}'
-                    f' · O2H {html.escape(str(_chosen_signal.get("details", {}).get("O2H%", "—")))}'
-                    f' · {_distance_label} {float(_chosen_signal["distance"]):.2f}%'
-                    f' · {html.escape(str(_chosen_signal.get("rank", "")))}'
-                    f' · {html.escape(str(_chosen_signal.get("index", "")))}'
-                )
                 st.markdown(
                     f"""
                     <div class="index-topper-card" style="{_card_style}">
@@ -5391,9 +5382,6 @@ def render_index_toppers_dashboard():
                           <div class="index-topper-metric-value">₹{_entry_display}</div></div>
                         <div><div class="index-topper-metric-label">TARGET PRICE</div>
                           <div class="index-topper-metric-value index-topper-target">₹{_target_display}</div>{_hit_html}</div>
-                      </div>
-                      <div style="font-size:10px;line-height:1.25;color:var(--trstar-muted);margin-top:8px;letter-spacing:.25px;">
-                        {_detail_line}
                       </div>
                     </div>
                     """,
