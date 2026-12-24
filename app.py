@@ -5372,7 +5372,7 @@ def render_index_toppers_dashboard():
                             </g>
                           </svg>
                           <div style="font-size:15px;line-height:1;font-weight:950;letter-spacing:.7px;color:{_card_base};text-align:center;width:70px;box-sizing:border-box;display:block;white-space:nowrap;margin-top:1px;">
-                            {html.escape(str(_chosen_signal.get("rank", "20D HL")))}
+                            {html.escape(str(_chosen_signal.get("rank", "20D HL")))} · {float(_chosen_signal.get("distance", 0)):.2f}% ({"20D High" if _is_buy else "20D Low"})
                           </div>
                         </div>
                         <div class="index-topper-pill" style="background:{_badge_background};">{_signal_label}</div>
