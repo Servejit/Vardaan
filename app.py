@@ -5298,16 +5298,13 @@ def render_index_toppers_dashboard():
                     _active_key = (
                         "index_topper_20d_hl_active_" + _signal_session + "_" + _signal_type
                     )
-                    _known_symbols = {item["symbol"] for item in _matching_signals}
                     _active_symbol = st.session_state.get(_active_key)
-                    _active_signal = next(
-                        (item for item in _matching_signals if item["symbol"] == _active_symbol),
-                        None,
-                    )
-                    if _active_signal is None:
-                        _active_signal = _matching_signals[0]
+                    # Always promote the currently lowest-distance qualifying stock.
+                    # Keep the current card only while it remains the best candidate.
+                    _active_signal = _matching_signals[0]
+                    if _active_signal["symbol"] != _active_symbol:
                         st.session_state[_active_key] = _active_signal["symbol"]
-                        # A replacement primary starts a fresh two-card sequence.
+                        # A new best-distance primary starts a fresh second-card sequence.
                         st.session_state.pop(
                             "index_topper_20d_hl_second_enabled_" + _signal_session + "_" + _signal_type,
                             None,
