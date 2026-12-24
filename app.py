@@ -5508,7 +5508,7 @@ def render_index_toppers_dashboard():
                             <div class="index-topper-card" style="{_card_style}">
                               <div class="index-topper-card-label">6THSENSE-VARDAAN</div>
                               <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-top:4px;flex-wrap:wrap;">
-                                <div style="display:flex;flex-direction:column;align-items:center;text-align:center;">
+                                <div style="display:flex;flex-direction:column;align-items:flex-start;">
                                   <div class="index-topper-symbol">{html.escape(_card_symbol)}</div>
                                   <svg aria-hidden="true" viewBox="0 0 120 72" width="70" height="46"
                                        style="display:block;width:70px;height:46px;margin:4px 0 0;overflow:visible;"
@@ -5533,7 +5533,7 @@ def render_index_toppers_dashboard():
                                       <path d="M34 64 Q60 69 86 64"/>
                                     </g>
                                   </svg>
-                                  <div style="font-size:13px;line-height:1;font-weight:900;letter-spacing:.25px;color:{_card_base};white-space:nowrap;margin-top:1px;">{html.escape(str(_chosen_signal.get("pattern", "—")))}</div>
+                                  <div style="font-size:13px;line-height:1;font-weight:900;letter-spacing:.25px;color:{_card_base};white-space:nowrap;margin-top:1px;width:70px;text-align:center;">{html.escape(str(_chosen_signal.get("pattern", "—")))}</div>
                                 </div>
                                 <div class="index-topper-pill" style="background:{_badge_background};">{_signal_label}</div>
                               </div>
