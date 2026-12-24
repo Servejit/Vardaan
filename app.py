@@ -5421,12 +5421,18 @@ def render_index_toppers_dashboard():
                         )
                         _three_percent_badge = ("+3.00% HIT" if _is_buy else "-3.00% HIT") if _three_percent_hit else ""
                         _limit_badge = ("HIGH LIMIT HIT" if _is_buy else "LOW LIMIT HIT") if _target_limit_hit else ""
-                        _hit_badges_html = "".join(
-                            f'<div style="display:inline-block;margin:4px 3px 0 0;padding:3px 8px;'
-                            f'border-radius:999px;background:#D7F2D5;color:#176B2C;'
-                            f'font-size:10px;font-weight:900;letter-spacing:.35px;">{html.escape(_badge_text)}</div>'
-                            for _badge_text in (_three_percent_badge, _limit_badge)
-                            if _badge_text
+                        _hit_badges_html = (
+                            '<div style="display:flex;flex-direction:row;flex-wrap:nowrap;'
+                            'align-items:center;justify-content:flex-start;gap:5px;margin-top:4px;white-space:nowrap;">'
+                            + "".join(
+                                f'<span style="display:inline-flex;flex:0 0 auto;padding:3px 8px;'
+                                f'border-radius:999px;background:#D7F2D5;color:#176B2C;'
+                                f'font-size:10px;font-weight:900;letter-spacing:.25px;line-height:1.2;">'
+                                f'{html.escape(_badge_text)}</span>'
+                                for _badge_text in (_three_percent_badge, _limit_badge)
+                                if _badge_text
+                            )
+                            + '</div>'
                         )
                         _hit_html = _hit_badges_html
                         st.markdown(
