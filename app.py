@@ -8631,6 +8631,7 @@ with st.container(key="vardaan-bottom-nav"):
         format_func=lambda item: {
             "Index Toppers": "🏆  Index Toppers",
             "TR.Star": "⭐  TR.Star",
+            "20D HL Signal": "📈  20D HL Signal",
             "Stock of the Day": "📅  Stock of the Day",
             "Master Excel": "📊  Master Excel",
         }[item],
