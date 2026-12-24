@@ -2977,14 +2977,14 @@ def render_header_flower_refresh():
         """
         <style>
         [data-testid="stAppViewContainer"] .st-key-header_flower_refresh {
-            position:fixed !important;
-            top:0.62rem !important;
-            left:4rem !important;
-            right:auto !important;
-            width:2rem !important;
+            position:relative !important;
+            display:flex !important;
+            justify-content:center !important;
+            align-items:center !important;
+            width:100% !important;
             height:2rem !important;
-            z-index:1000000 !important;
-            margin:0 !important;
+            z-index:10 !important;
+            margin:0 auto 0.35rem auto !important;
             padding:0 !important;
         }
         [data-testid="stAppViewContainer"] .st-key-header_flower_refresh button {
@@ -3046,9 +3046,7 @@ def render_header_flower_refresh():
         [data-testid="stMainBlockContainer"] h1::before { pointer-events:none !important; }
         @media (max-width:640px) {
             [data-testid="stAppViewContainer"] .st-key-header_flower_refresh {
-                top:0.58rem !important;
-                left:3.5rem !important;
-                right:auto !important;
+                margin:0 auto 0.35rem auto !important;
             }
         }
         @media (prefers-reduced-motion:reduce) {
