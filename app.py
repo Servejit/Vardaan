@@ -3011,9 +3011,13 @@ def render_header_flower_refresh():
         [data-testid="stAppViewContainer"] .st-key-header_flower_refresh button::before {
             content:"" !important;
             display:block !important;
+            position:absolute !important;
+            left:50% !important;
+            top:50% !important;
             width:25px !important;
             height:16px !important;
-            flex:0 0 25px !important;
+            margin:0 !important;
+            transform:translate(-50%,-50%) !important;
             background:linear-gradient(110deg,#278747 0%,#278747 30%,rgba(255,255,255,.98) 48%,#278747 66%,#278747 100%) !important;
             background-size:300% 300% !important;
             animation:headerRefreshFlowerShimmer 4.2s linear infinite !important;
