@@ -2978,11 +2978,11 @@ def render_header_flower_refresh():
         <style>
         [data-testid="stAppViewContainer"] .st-key-header_flower_refresh {
             position:fixed !important;
-            top:0.38rem !important;
+            top:0.62rem !important;
             left:4rem !important;
             right:auto !important;
             width:auto !important;
-            height:2.45rem !important;
+            height:2rem !important;
             z-index:1000000 !important;
             margin:0 !important;
             padding:0 !important;
@@ -2991,45 +2991,45 @@ def render_header_flower_refresh():
             display:flex !important;
             align-items:center !important;
             justify-content:center !important;
-            width:5.6rem !important;
-            min-width:5.6rem !important;
-            height:2.35rem !important;
-            min-height:2.35rem !important;
-            padding:0 .85rem !important;
+            width:auto !important;
+            min-width:0 !important;
+            height:2rem !important;
+            min-height:2rem !important;
+            padding:0 .65rem !important;
             margin:0 !important;
-            border:1.5px solid rgba(143,227,176,.95) !important;
-            border-radius:999px !important;
-            color:#E9FFF1 !important;
-            -webkit-text-fill-color:#E9FFF1 !important;
-            font-size:13px !important;
-            font-weight:800 !important;
+            border:1px solid transparent !important;
+            border-radius:6px !important;
+            color:inherit !important;
+            -webkit-text-fill-color:currentColor !important;
+            font-size:14px !important;
+            font-weight:500 !important;
             line-height:1 !important;
-            background:radial-gradient(circle at 35% 25%,rgba(89,210,151,.34),rgba(12,48,39,.96) 72%) !important;
-            box-shadow:0 0 0 2px rgba(143,227,176,.10),0 0 13px rgba(91,224,157,.48),inset 0 1px 8px rgba(255,255,255,.18) !important;
+            background:transparent !important;
+            box-shadow:none !important;
             cursor:pointer !important;
             transition:transform .18s ease,box-shadow .18s ease,filter .18s ease !important;
         }
         [data-testid="stAppViewContainer"] .st-key-header_flower_refresh button:hover {
-            transform:scale(1.05) !important;
-            border-color:#C8FFE0 !important;
-            box-shadow:0 0 0 3px rgba(143,227,176,.14),0 0 20px rgba(91,224,157,.72),inset 0 1px 8px rgba(255,255,255,.24) !important;
-            filter:brightness(1.12) !important;
+            transform:none !important;
+            border-color:rgba(128,128,128,.35) !important;
+            box-shadow:none !important;
+            background:rgba(128,128,128,.12) !important; filter:none !important;
         }
         [data-testid="stAppViewContainer"] .st-key-header_flower_refresh button:focus-visible {
             outline:2px solid #C8FFE0 !important;
             outline-offset:3px !important;
         }
         [data-testid="stAppViewContainer"] .st-key-header_flower_refresh button p {
-            color:#E9FFF1 !important;
-            -webkit-text-fill-color:#E9FFF1 !important;
-            font-size:13px !important;
+            color:inherit !important;
+            -webkit-text-fill-color:currentColor !important;
+            font-size:14px !important;
             line-height:1 !important;
             margin:0 !important;
         }
         [data-testid="stMainBlockContainer"] h1::before { pointer-events:none !important; }
         @media (max-width:640px) {
             [data-testid="stAppViewContainer"] .st-key-header_flower_refresh {
-                top:0.35rem !important;
+                top:0.58rem !important;
                 left:3.5rem !important;
                 right:auto !important;
             }
