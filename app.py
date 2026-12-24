@@ -4684,24 +4684,7 @@ def get_index_toppers_dated_o2l_values(symbols):
 def render_index_toppers_dashboard():
     """Rank the three requested NSE indices and build the live Top Choice card."""
 
-    # Original manual refresh button (keep the SHIMMERING FLOWER decorative).
-    _refresh_index_toppers_clicked = st.button(
-        "🔄 Refresh",
-        key="refresh_index_toppers_manual",
-        help="Refresh Index Toppers and its dropdown data",
-    )
-    if _refresh_index_toppers_clicked:
-        for cache_name in (
-            "load_github_index_groups",
-            "load_live_yahoo_index_csv",
-            "load_constituent_archive",
-            "load_constituent_manifest",
-            "get_index_toppers_live_prices",
-        ):
-            cached_loader = globals().get(cache_name)
-            if cached_loader is not None and hasattr(cached_loader, "clear"):
-                cached_loader.clear()
-        st.rerun()
+    # Use the single glowing full-app Refresh control in the original button position.
 
     st.markdown("""
     <style>
