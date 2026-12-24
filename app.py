@@ -2960,7 +2960,7 @@ def get_20d_hl_signal_data(symbols):
 
 
 def render_header_flower_refresh():
-    """Render the circular full-app Refresh control with ten hourly flower palettes."""
+    """Render the circular full-app Refresh control with ten hourly galaxy palettes."""
     st.markdown(
         """
         <style>
@@ -3009,7 +3009,7 @@ def render_header_flower_refresh():
             cursor:pointer !important;
             transition:background .18s ease,border-color .18s ease,transform .18s ease,box-shadow .18s ease !important;
         }
-        @keyframes headerFlowerHourlyBoundary {
+        @keyframes headerGalaxyHourlyBoundary {
             0.000%, 9.999% { box-shadow:0 0 0 6px #FFE4EC, 0 0 0 4px #9B1838, 0 0 0 2px #14213D; }
             10.000%, 19.999% { box-shadow:0 0 0 6px #F0E1FF, 0 0 0 4px #51266E, 0 0 0 2px #00545A; }
             20.000%, 29.999% { box-shadow:0 0 0 6px #E2F2FF, 0 0 0 4px #174A8B, 0 0 0 2px #701C35; }
@@ -3023,7 +3023,7 @@ def render_header_flower_refresh():
             100% { box-shadow:0 0 0 6px #FFE4EC, 0 0 0 4px #9B1838, 0 0 0 2px #14213D; }
         }
 
-        @keyframes headerFlowerHourlyPalette {
+        @keyframes headerGalaxyHourlyPalette {
             0.000%, 9.999% { background-image:linear-gradient(180deg,#9B1838 0%,#FFE4EC 50%,#14213D 100%) !important; }
             10.000%, 19.999% { background-image:linear-gradient(180deg,#51266E 0%,#F0E1FF 50%,#00545A 100%) !important; }
             20.000%, 29.999% { background-image:linear-gradient(180deg,#174A8B 0%,#E2F2FF 50%,#701C35 100%) !important; }
@@ -3052,15 +3052,15 @@ def render_header_flower_refresh():
             position:absolute !important;
             left:50% !important;
             top:50% !important;
-            width:72px !important;
-            height:44px !important;
+            width:56px !important;
+            height:56px !important;
             margin:0 !important;
             transform:translate(-50%,-50%) !important;
             background-image:linear-gradient(180deg,#9B1838 0%,#FFE4EC 50%,#14213D 100%) !important;
             background-size:100% 100% !important;
             animation:headerFlowerHourlyPalette 36000s steps(1,end) infinite !important;
-            -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 72' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M60 58 C43 43 43 24 60 8 C77 24 77 43 60 58Z'/%3E%3Cpath d='M55 58 C34 51 22 35 27 20 C43 26 54 40 55 58Z'/%3E%3Cpath d='M65 58 C86 51 98 35 93 20 C77 26 66 40 65 58Z'/%3E%3Cpath d='M49 59 C30 60 16 52 10 40 C28 38 43 45 49 59Z'/%3E%3Cpath d='M71 59 C90 60 104 52 110 40 C92 38 77 45 71 59Z'/%3E%3Cpath d='M34 64 Q60 69 86 64'/%3E%3C/svg%3E") center / contain no-repeat !important;
-            mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 72' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M60 58 C43 43 43 24 60 8 C77 24 77 43 60 58Z'/%3E%3Cpath d='M55 58 C34 51 22 35 27 20 C43 26 54 40 55 58Z'/%3E%3Cpath d='M65 58 C86 51 98 35 93 20 C77 26 66 40 65 58Z'/%3E%3Cpath d='M49 59 C30 60 16 52 10 40 C28 38 43 45 49 59Z'/%3E%3Cpath d='M71 59 C90 60 104 52 110 40 C92 38 77 45 71 59Z'/%3E%3Cpath d='M34 64 Q60 69 86 64'/%3E%3C/svg%3E") center / contain no-repeat !important;
+            -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M50 50 C61 39 77 43 81 56 C87 75 68 89 49 85 C25 80 14 56 24 34 C36 8 71 7 90 28'/%3E%3Cpath d='M50 50 C39 61 23 57 19 44 C13 25 32 11 51 15 C75 20 86 44 76 66'/%3E%3Ccircle cx='50' cy='50' r='5' fill='white' stroke='none'/%3E%3Cpath d='M15 16 L15 24 M11 20 L19 20 M83 12 L83 20 M79 16 L87 16 M87 82 L87 88 M84 85 L90 85' stroke-width='3'/%3E%3C/svg%3E") center / contain no-repeat !important;
+            mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M50 50 C61 39 77 43 81 56 C87 75 68 89 49 85 C25 80 14 56 24 34 C36 8 71 7 90 28'/%3E%3Cpath d='M50 50 C39 61 23 57 19 44 C13 25 32 11 51 15 C75 20 86 44 76 66'/%3E%3Ccircle cx='50' cy='50' r='5' fill='white' stroke='none'/%3E%3Cpath d='M15 16 L15 24 M11 20 L19 20 M83 12 L83 20 M79 16 L87 16 M87 82 L87 88 M84 85 L90 85' stroke-width='3'/%3E%3C/svg%3E") center / contain no-repeat !important;
             pointer-events:none !important;
         }
         [data-testid="stAppViewContainer"] .st-key-header_flower_refresh button:hover {
