@@ -4597,10 +4597,17 @@ def render_index_toppers_dashboard():
     """Rank the three requested NSE indices and build the live Top Choice card."""
 
     if st.button("🔄 Refresh Index Toppers", key="refresh_index_toppers_manual"):
-        # Clear the live-price cache where available, then rerun the dashboard.
-        refresh_live_prices = globals().get("get_index_toppers_live_prices")
-        if refresh_live_prices is not None and hasattr(refresh_live_prices, "clear"):
-            refresh_live_prices.clear()
+        # Refresh constituent dropdowns and cached index data together.
+        for cache_name in (
+            "load_github_index_groups",
+            "load_live_yahoo_index_csv",
+            "load_constituent_archive",
+            "load_constituent_manifest",
+            "get_index_toppers_live_prices",
+        ):
+            cached_loader = globals().get(cache_name)
+            if cached_loader is not None and hasattr(cached_loader, "clear"):
+                cached_loader.clear()
         st.rerun()
     st.markdown("""
     <style>
