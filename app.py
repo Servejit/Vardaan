@@ -5201,7 +5201,88 @@ def render_index_toppers_dashboard():
                 "Avg.O2H.4": f'({master_values.get(symbol_key, {}).get("16> C-B / Avg.4", "—")})',
             })
 
-        # Index Toppers signal card intentionally removed; retain the stock tables below.
+        # 20D HL-based Index Toppers signal card.
+        # BUY requires proximity to the 20-day high plus a T1-T5 index rank.
+        # SELL requires proximity to the 20-day low plus a B1-B5 index rank.
+        hl_signal_rows = []
+        try:
+            hl_symbols = list(dict.fromkeys(symbols))
+            hl_data = get_20d_hl_signal_data(hl_symbols)
+            if not hl_data.empty:
+                hl_rank_labels = {}
+                for _index_name, _members in index_members.items():
+                    _ranked = hl_data[
+                        hl_data["Symbol"].isin(_members) & hl_data["% Chg"].notna()
+                    ].sort_values("% Chg", ascending=False, kind="stable")
+                    for _rank, _symbol in enumerate(_ranked.head(5)["Symbol"].tolist(), start=1):
+                        hl_rank_labels.setdefault(_symbol, []).append(f"T{_rank}, {_index_name}")
+                    for _rank, _symbol in enumerate(
+                        _ranked.tail(5).sort_values("% Chg", ascending=True, kind="stable")["Symbol"].tolist(),
+                        start=1,
+                    ):
+                        hl_rank_labels.setdefault(_symbol, []).append(f"B{_rank}, {_index_name}")
+
+                for _, _hl_row in hl_data.iterrows():
+                    _symbol = normalize_stock_symbol(_hl_row.get("Symbol"))
+                    _high_distance = pd.to_numeric(_hl_row.get("20D High Distance"), errors="coerce")
+                    _low_distance = pd.to_numeric(_hl_row.get("20D Low Distance"), errors="coerce")
+                    _rank_labels = hl_rank_labels.get(_symbol, [])
+                    _index_row = next(
+                        (item for item in candidates + loser_candidates
+                         if normalize_stock_symbol(item.get("Stock Name")) == _symbol),
+                        {},
+                    )
+                    if pd.notna(_high_distance) and pd.notna(_low_distance):
+                        if _high_distance < _low_distance:
+                            _buy_ranks = [label for label in _rank_labels if label.startswith("T")]
+                            if _buy_ranks:
+                                hl_signal_rows.append({
+                                    "signal": "BUY", "symbol": _symbol,
+                                    "distance": float(_high_distance),
+                                    "rank": " | ".join(_buy_ranks),
+                                    "price": _hl_row.get("Live Price"),
+                                    "index": _index_row.get("Index", ""),
+                                })
+                        elif _low_distance < _high_distance:
+                            _sell_ranks = [label for label in _rank_labels if label.startswith("B")]
+                            if _sell_ranks:
+                                hl_signal_rows.append({
+                                    "signal": "SELL", "symbol": _symbol,
+                                    "distance": float(_low_distance),
+                                    "rank": " | ".join(_sell_ranks),
+                                    "price": _hl_row.get("Live Price"),
+                                    "index": _index_row.get("Index", ""),
+                                })
+            if hl_signal_rows:
+                hl_signal_rows.sort(key=lambda item: item["distance"])
+                _chosen_signal = hl_signal_rows[0]
+                _is_buy = _chosen_signal["signal"] == "BUY"
+                _signal_bg = "#E8F1E0" if _is_buy else "#FCE4EC"
+                _signal_border = "#8FAF72" if _is_buy else "#E8A9BE"
+                _signal_ink = "#365B3B" if _is_buy else "#873653"
+                _distance_label = "20D High Distance" if _is_buy else "20D Low Distance"
+                st.markdown(
+                    f"""
+                    <div style="margin:14px 0 20px;padding:18px 20px;border:1.5px solid {_signal_border};
+                                border-radius:16px;background:linear-gradient(135deg,#FBFDF7 0%,{_signal_bg} 100%);
+                                color:{_signal_ink};text-align:center;box-shadow:0 7px 20px rgba(54,91,59,.10);">
+                      <div style="font-size:11px;font-weight:900;letter-spacing:2px;">20D HL SIGNAL · INDEX RANK CONFIRMED</div>
+                      <div style="font-size:30px;font-weight:950;letter-spacing:1.5px;margin:5px 0;">{_chosen_signal["signal"]}</div>
+                      <div style="font-size:22px;font-weight:900;">{_chosen_signal["symbol"]}</div>
+                      <div style="font-size:13px;font-weight:750;margin-top:7px;">
+                        {_chosen_signal["rank"]} · {_chosen_signal["index"]} · {_distance_label}: {_chosen_signal["distance"]:.2f}% · Price: ₹{float(_chosen_signal["price"]):,.2f}
+                      </div>
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
+            else:
+                st.info("20D HL Signal: No BUY/SELL candidate currently meets the required T1-T5 / B1-B5 index-rank condition.")
+        except Exception as _hl_error:
+            st.warning(f"20D HL signal card is temporarily unavailable: {_hl_error}")
+
+        # Signal card is driven by the 20D HL distances and confirmed index rank.
+
 
         columns = ["Stock Name", "3+3 Pattern", "Index", "% Chg", "Price", "O2L%", "O2H%", "Open", "High", "Low", "TR.t", "TR.y", "TR.py", "TR7", "TR20", *dated_o2h_headers, *dated_headers, "Avg.O2L.4", "Avg.O2H.4"]
 
