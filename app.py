@@ -5380,7 +5380,7 @@ def render_index_toppers_dashboard():
                         <div><div class="index-topper-metric-label">TARGET PRICE</div>
                           <div class="index-topper-metric-value index-topper-target">₹{_target_display}</div>{_hit_html}</div>
                       </div>
-                      <div style="font-size:13px;line-height:1.2;font-weight:850;letter-spacing:.3px;color:{_card_base};text-align:center;margin-top:8px;white-space:nowrap;">
+                      <div style="font-size:13px;line-height:1.2;font-weight:850;letter-spacing:.3px;color:{_card_base};text-align:left;margin-top:8px;white-space:nowrap;">
                         {html.escape(str(_chosen_signal.get("rank", "20D HL")).split(", ", 1)[0])}, {float(_chosen_signal.get("distance", 0)):.2f}%, {html.escape(str(_chosen_signal.get("rank", "20D HL")).split(", ", 1)[1] if ", " in str(_chosen_signal.get("rank", "20D HL")) else "")}
                       </div>
                     </div>
