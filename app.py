@@ -3017,23 +3017,24 @@ def render_header_flower_refresh():
             color:transparent !important;
             -webkit-text-fill-color:transparent !important;
             background:#E8F5E9 !important;
-            animation:headerFlowerHourlyBoundary 36000s steps(1,end) infinite !important;
+            box-shadow:0 1px 3px rgba(39,135,71,.12) !important;
             cursor:pointer !important;
             transition:background .18s ease,border-color .18s ease,transform .18s ease,box-shadow .18s ease !important;
         }
         @keyframes headerFlowerHourlyBoundary {
-            0.000%, 9.999% { box-shadow:0 0 0 1px #9B1838, 0 0 0 2px #FFE4EC, 0 0 0 3px #14213D, 0 2px 5px rgba(0,0,0,.14); }
-            10.000%, 19.999% { box-shadow:0 0 0 1px #51266E, 0 0 0 2px #F0E1FF, 0 0 0 3px #00545A, 0 2px 5px rgba(0,0,0,.14); }
-            20.000%, 29.999% { box-shadow:0 0 0 1px #174A8B, 0 0 0 2px #E2F2FF, 0 0 0 3px #701C35, 0 2px 5px rgba(0,0,0,.14); }
-            30.000%, 39.999% { box-shadow:0 0 0 1px #14532D, 0 0 0 2px #FFF1D0, 0 0 0 3px #70263B, 0 2px 5px rgba(0,0,0,.14); }
-            40.000%, 49.999% { box-shadow:0 0 0 1px #4A102A, 0 0 0 2px #FFE1E8, 0 0 0 3px #172A50, 0 2px 5px rgba(0,0,0,.14); }
-            50.000%, 59.999% { box-shadow:0 0 0 1px #07543D, 0 0 0 2px #E4F8E9, 0 0 0 3px #582C65, 0 2px 5px rgba(0,0,0,.14); }
-            60.000%, 69.999% { box-shadow:0 0 0 1px #173A78, 0 0 0 2px #FFF0F1, 0 0 0 3px #681B32, 0 2px 5px rgba(0,0,0,.14); }
-            70.000%, 79.999% { box-shadow:0 0 0 1px #20543A, 0 0 0 2px #FFF0C7, 0 0 0 3px #30266B, 0 2px 5px rgba(0,0,0,.14); }
-            80.000%, 89.999% { box-shadow:0 0 0 1px #004D50, 0 0 0 2px #FFE0C2, 0 0 0 3px #54266F, 0 2px 5px rgba(0,0,0,.14); }
-            90.000%, 99.999% { box-shadow:0 0 0 1px #A71935, 0 0 0 2px #F1F3F8, 0 0 0 3px #06445C, 0 2px 5px rgba(0,0,0,.14); }
-            100% { box-shadow:0 0 0 1px #9B1838, 0 0 0 2px #FFE4EC, 0 0 0 3px #14213D, 0 2px 5px rgba(0,0,0,.14); }
+            0.000%, 9.999% { box-shadow:0 0 0 6px #14213D, 0 0 0 4px #FFE4EC, 0 0 0 2px #9B1838; }
+            10.000%, 19.999% { box-shadow:0 0 0 6px #00545A, 0 0 0 4px #F0E1FF, 0 0 0 2px #51266E; }
+            20.000%, 29.999% { box-shadow:0 0 0 6px #701C35, 0 0 0 4px #E2F2FF, 0 0 0 2px #174A8B; }
+            30.000%, 39.999% { box-shadow:0 0 0 6px #70263B, 0 0 0 4px #FFF1D0, 0 0 0 2px #14532D; }
+            40.000%, 49.999% { box-shadow:0 0 0 6px #172A50, 0 0 0 4px #FFE1E8, 0 0 0 2px #4A102A; }
+            50.000%, 59.999% { box-shadow:0 0 0 6px #582C65, 0 0 0 4px #E4F8E9, 0 0 0 2px #07543D; }
+            60.000%, 69.999% { box-shadow:0 0 0 6px #681B32, 0 0 0 4px #FFF0F1, 0 0 0 2px #173A78; }
+            70.000%, 79.999% { box-shadow:0 0 0 6px #30266B, 0 0 0 4px #FFF0C7, 0 0 0 2px #20543A; }
+            80.000%, 89.999% { box-shadow:0 0 0 6px #54266F, 0 0 0 4px #FFE0C2, 0 0 0 2px #004D50; }
+            90.000%, 99.999% { box-shadow:0 0 0 6px #06445C, 0 0 0 4px #F1F3F8, 0 0 0 2px #A71935; }
+            100% { box-shadow:0 0 0 6px #14213D, 0 0 0 4px #FFE4EC, 0 0 0 2px #9B1838; }
         }
+
         @keyframes headerFlowerHourlyPalette {
             0.000%, 9.999% { background-image:linear-gradient(180deg,#9B1838 0%,#FFE4EC 50%,#14213D 100%) !important; }
             10.000%, 19.999% { background-image:linear-gradient(180deg,#51266E 0%,#F0E1FF 50%,#00545A 100%) !important; }
@@ -3046,6 +3047,16 @@ def render_header_flower_refresh():
             80.000%, 89.999% { background-image:linear-gradient(180deg,#004D50 0%,#FFE0C2 50%,#54266F 100%) !important; }
             90.000%, 99.999% { background-image:linear-gradient(180deg,#A71935 0%,#F1F3F8 50%,#06445C 100%) !important; }
             100% { background-image:linear-gradient(180deg,#9B1838 0%,#FFE4EC 50%,#14213D 100%) !important; }
+        }
+        [data-testid="stAppViewContainer"] .st-key-header_flower_refresh button::after {
+            content:"" !important;
+            position:absolute !important;
+            inset:0 !important;
+            display:block !important;
+            border-radius:50% !important;
+            pointer-events:none !important;
+            z-index:3 !important;
+            animation:headerFlowerHourlyBoundary 36000s steps(1,end) infinite !important;
         }
         [data-testid="stAppViewContainer"] .st-key-header_flower_refresh button::before {
             content:"" !important;
