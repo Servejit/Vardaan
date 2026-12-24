@@ -5363,6 +5363,102 @@ def render_index_toppers_dashboard():
             with st.expander(expander_heading, expanded=False):
                 render_index_toppers_dataframe(index_table_rows)
 
+        # Combined live market direction from all six index dropdowns.
+        # Each index contributes up to four transparent votes:
+        # (1) all-constituent O2H/O2L breadth, (2) Top-5 strength,
+        # (3) Bottom-5 resilience, and (4) all-constituent O2H/O2L totals.
+        market_direction_score = 0
+        for index_label, _group_key in index_specs:
+            totals = index_totals.get(index_label, {})
+            top_rows_for_signal = [
+                row for row in table_rows if row.get("Index") == index_label
+            ]
+            bottom_rows_for_signal = [
+                row for row in loser_table_rows if row.get("Index") == index_label
+            ]
+
+            # Vote 1: compare broad O2H and O2L extremes across live-quoted stocks.
+            o2h_extreme_count = int(totals.get("o2h_above_plus_2", 0) or 0)
+            o2l_extreme_count = int(totals.get("o2l_below_minus_2", 0) or 0)
+            if o2h_extreme_count > o2l_extreme_count:
+                market_direction_score += 1
+            elif o2l_extreme_count > o2h_extreme_count:
+                market_direction_score -= 1
+
+            # Vote 2: strength among the five displayed Top Gainers.
+            top_changes = pd.to_numeric(
+                pd.Series([row.get("% Chg") for row in top_rows_for_signal]),
+                errors="coerce",
+            ).dropna()
+            if len(top_changes) >= 3:
+                top_below_2 = int((top_changes < 2.0).sum())
+                top_below_1 = int((top_changes < 1.0).sum())
+                if top_below_2 <= 2:
+                    market_direction_score += 1
+                elif top_below_1 >= 3:
+                    market_direction_score -= 1
+
+            # Vote 3: resilience among the five displayed Bottom Losers.
+            bottom_changes = pd.to_numeric(
+                pd.Series([row.get("% Chg") for row in bottom_rows_for_signal]),
+                errors="coerce",
+            ).dropna()
+            if len(bottom_changes) >= 3:
+                bottom_above_minus_2 = int((bottom_changes > -2.0).sum())
+                bottom_above_minus_1 = int((bottom_changes > -1.0).sum())
+                if bottom_above_minus_1 >= 3:
+                    market_direction_score += 1
+                elif bottom_above_minus_2 <= 2:
+                    market_direction_score -= 1
+
+            # Vote 4: compare summed O2H and O2L excursions across all live quotes.
+            o2h_all = float(totals.get("o2h", 0.0) or 0.0)
+            o2l_all = float(totals.get("o2l", 0.0) or 0.0)
+            excursion_balance = o2h_all - abs(o2l_all)
+            if excursion_balance > 0.50:
+                market_direction_score += 1
+            elif excursion_balance < -0.50:
+                market_direction_score -= 1
+
+        if market_direction_score >= 4:
+            market_direction_label = "BUY"
+            signal_text_color = "#365B3B"
+            signal_background = "#E8F1E0"
+            signal_border = "#8FAF72"
+        elif market_direction_score <= -4:
+            market_direction_label = "SELL"
+            signal_text_color = "#8E3156"
+            signal_background = "#FCE4EC"
+            signal_border = "#E8A9BE"
+        else:
+            market_direction_label = "WAIT"
+            signal_text_color = "#68707A"
+            signal_background = "#F1F3F5"
+            signal_border = "#C7CDD3"
+
+        st.html(
+            f"""
+            <div style="
+                margin: 10px 0 14px 0;
+                padding: 10px 14px;
+                text-align: center;
+                background: {signal_background} !important;
+                border: 1px solid {signal_border} !important;
+                border-radius: 10px;
+                font-size: 22px;
+                font-weight: 900;
+                letter-spacing: 1.2px;
+                color: {signal_text_color} !important;
+                -webkit-text-fill-color: {signal_text_color} !important;
+            ">
+                <span style="color:{signal_text_color} !important;
+                             -webkit-text-fill-color:{signal_text_color} !important;">
+                    {market_direction_label}
+                </span>
+            </div>
+            """,
+        )
+
         # Bottom 5 Losers dropdowns use a separate soft-pink accent.
         st.markdown(
             """
