@@ -3001,8 +3001,8 @@ def render_header_flower_refresh():
             border-radius:50% !important;
             color:#E9FFF1 !important;
             -webkit-text-fill-color:#E9FFF1 !important;
-            font-size:32px !important;
-            font-weight:500 !important;
+            font-size:13px !important;
+            font-weight:800 !important;
             line-height:1 !important;
             background:radial-gradient(circle at 35% 25%,rgba(89,210,151,.34),rgba(12,48,39,.96) 72%) !important;
             box-shadow:0 0 0 3px rgba(143,227,176,.10),0 0 15px rgba(91,224,157,.52),inset 0 1px 8px rgba(255,255,255,.18) !important;
@@ -3022,7 +3022,7 @@ def render_header_flower_refresh():
         [data-testid="stMainBlockContainer"] .st-key-header_flower_refresh button p {
             color:#E9FFF1 !important;
             -webkit-text-fill-color:#E9FFF1 !important;
-            font-size:32px !important;
+            font-size:13px !important;
             line-height:1 !important;
             margin:0 !important;
         }
@@ -3037,7 +3037,7 @@ def render_header_flower_refresh():
         unsafe_allow_html=True,
     )
     if st.button(
-        "⟳",
+        "Refresh",
         key="header_flower_refresh",
         help="Refresh the entire app and reload repository data",
     ):
