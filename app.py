@@ -5426,7 +5426,8 @@ def render_index_toppers_dashboard():
                             'align-items:center;justify-content:flex-start;gap:5px;margin-top:4px;white-space:nowrap;">'
                             + "".join(
                                 f'<span style="display:inline-flex;flex:0 0 auto;padding:3px 8px;'
-                                f'border-radius:999px;background:#D7F2D5;color:#176B2C;'
+                                f'border-radius:999px;background:{("#F8D7DA" if _badge_text == _limit_badge and not _is_buy else "#D7F2D5")};'
+                                f'color:{("#A61B29" if _badge_text == _limit_badge and not _is_buy else "#176B2C")};'
                                 f'font-size:10px;font-weight:900;letter-spacing:.25px;line-height:1.2;">'
                                 f'{html.escape(_badge_text)}</span>'
                                 for _badge_text in (_three_percent_badge, _limit_badge)
