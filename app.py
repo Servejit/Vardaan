@@ -2952,11 +2952,6 @@ def render_20d_hl_signal_dashboard():
 
 
     st.title("20D HL Signal")
-    st.caption(
-        "One combined view of each stock's 20-session highest High and lowest Low. "
-        "Distances are measured from the latest available daily closing price."
-    )
-
     if st.button("🔄 Refresh 20D High / Low data", key="refresh_20d_hl_signal"):
         get_20d_hl_signal_data.clear()
 
