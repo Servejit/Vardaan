@@ -2855,82 +2855,116 @@ def get_stock_day_open_price_fallback(symbols):
 
 @st.cache_data(ttl=60, max_entries=1, show_spinner=False)
 def get_20d_hl_signal_data(symbols):
-    """Build one combined table using the latest 20 NSE daily candles per stock."""
+    """Use the same daily + 1-minute Yahoo data basis as Lowest Price."""
     import yfinance as yf
-    from concurrent.futures import ThreadPoolExecutor, as_completed
-
-    def fetch_one(symbol):
-        try:
-            ticker = yf.Ticker(f"{symbol}.NS")
-            history = ticker.history(
-                period="3mo", interval="1d", auto_adjust=False,
-                actions=False, prepost=False, timeout=20
-            )
-            required = {"Open", "High", "Low", "Close"}
-            if history is None or history.empty or not required.issubset(history.columns):
-                return None
-
-            history = history.dropna(subset=["High", "Low", "Close"]).sort_index()
-            if history.empty:
-                return None
-
-            sessions = history.tail(20)
-            if len(sessions) < 20:
-                return None
-
-            latest = sessions.iloc[-1]
-            price = _autogreen_number(latest.get("Close"))
-            highest_20 = _autogreen_number(sessions["High"].max())
-            lowest_20 = _autogreen_number(sessions["Low"].min())
-            day_open = _autogreen_number(latest.get("Open"))
-            day_high = _autogreen_number(latest.get("High"))
-            day_low = _autogreen_number(latest.get("Low"))
-
-            below_high = (
-                ((highest_20 - price) / highest_20) * 100
-                if price is not None and highest_20 is not None and highest_20 > 0
-                else None
-            )
-            above_low = (
-                ((price - lowest_20) / lowest_20) * 100
-                if price is not None and lowest_20 is not None and lowest_20 > 0
-                else None
-            )
-            session_date = str(_autogreen_market_dates(sessions.index)[-1])
-
-            return {
-                "Symbol": symbol,
-                "Session Date": session_date,
-                "Live Price": price,
-                "20D Highest High": highest_20,
-                "20D High Distance": below_high,
-                "20D Lowest Low": lowest_20,
-                "20D Low Distance": above_low,
-                "Today Open": day_open,
-                "Today High": day_high,
-                "Today Low": day_low,
-                "Previous Close": _autogreen_number(history["Close"].iloc[-2]) if len(history) >= 2 else None,
-                "% Chg": (
-                    ((price - _autogreen_number(history["Close"].iloc[-2])) / _autogreen_number(history["Close"].iloc[-2]) * 100)
-                    if len(history) >= 2 and _autogreen_number(history["Close"].iloc[-2]) not in (None, 0) and price is not None
-                    else None
-                ),
-                "O2L (%)": ((day_low - day_open) / day_open * 100) if day_low is not None and day_open not in (None, 0) else None,
-                "O2H (%)": ((day_high - day_open) / day_open * 100) if day_high is not None and day_open not in (None, 0) else None,
-                "Quote status": "Latest daily candle — not live intraday data",
-                "Sessions Checked": len(sessions),
-            }
-        except Exception:
-            return None
 
     rows = []
     unique_symbols = list(dict.fromkeys(symbols))
-    with ThreadPoolExecutor(max_workers=min(8, max(1, len(unique_symbols)))) as pool:
-        futures = [pool.submit(fetch_one, symbol) for symbol in unique_symbols]
-        for future in as_completed(futures):
-            row = future.result()
-            if row:
-                rows.append(row)
+    batch_size = 35
+
+    for start in range(0, len(unique_symbols), batch_size):
+        batch = unique_symbols[start:start + batch_size]
+        tickers = [symbol + ".NS" for symbol in batch]
+        try:
+            daily = yf.download(
+                tickers=tickers, period="2mo", interval="1d",
+                group_by="ticker", auto_adjust=False, progress=False,
+                threads=True, timeout=25
+            )
+            intraday = yf.download(
+                tickers=tickers, period="1d", interval="1m",
+                group_by="ticker", auto_adjust=False, progress=False,
+                threads=True, timeout=25
+            )
+        except Exception:
+            continue
+
+        for symbol, ticker in zip(batch, tickers):
+            try:
+                if isinstance(daily.columns, pd.MultiIndex):
+                    d = daily[ticker].dropna(how="all") if ticker in daily.columns.get_level_values(0) else pd.DataFrame()
+                else:
+                    d = daily.dropna(how="all") if len(batch) == 1 else pd.DataFrame()
+
+                required = {"Open", "High", "Low", "Close"}
+                if d.empty or not required.issubset(d.columns):
+                    continue
+
+                d = d.dropna(subset=["High", "Low", "Close"]).sort_index()
+                if d.empty:
+                    continue
+
+                last20 = d.tail(20)
+                lowest20 = _autogreen_number(last20["Low"].min())
+                highest20 = _autogreen_number(last20["High"].max())
+                daily_row = d.iloc[-1]
+                day_open = _autogreen_number(daily_row.get("Open"))
+                day_low = _autogreen_number(daily_row.get("Low"))
+                day_high = _autogreen_number(daily_row.get("High"))
+                price = _autogreen_number(daily_row.get("Close"))
+                session_date = pd.Timestamp(d.index[-1]).strftime("%d %b %Y")
+                quote_status = "Daily candle only — " + session_date + "; not live"
+
+                if isinstance(intraday.columns, pd.MultiIndex):
+                    intr = intraday[ticker].dropna(how="all") if ticker in intraday.columns.get_level_values(0) else pd.DataFrame()
+                else:
+                    intr = intraday.dropna(how="all") if len(batch) == 1 else pd.DataFrame()
+
+                if not intr.empty and required.issubset(intr.columns):
+                    intr = intr.dropna(subset=["Close"]).sort_index()
+                    if not intr.empty:
+                        intraday_date = pd.Timestamp(intr.index[-1]).strftime("%d %b %Y")
+                        first_open = intr["Open"].dropna()
+                        highs = intr["High"].dropna()
+                        lows = intr["Low"].dropna()
+                        if not first_open.empty and not highs.empty and not lows.empty:
+                            day_open = _autogreen_number(first_open.iloc[0])
+                            day_high = _autogreen_number(highs.max())
+                            day_low = _autogreen_number(lows.min())
+                            price = _autogreen_number(intr["Close"].iloc[-1])
+                            session_date = intraday_date
+                            quote_status = "1-minute session OHLC — " + session_date + "; Yahoo data may be delayed"
+
+                below_high = (
+                    ((highest20 - price) / highest20) * 100
+                    if price is not None and highest20 is not None and highest20 > 0
+                    else None
+                )
+                above_low = (
+                    ((price - lowest20) / lowest20) * 100
+                    if price is not None and lowest20 is not None and lowest20 > 0
+                    else None
+                )
+                previous_close = (
+                    _autogreen_number(d["Close"].iloc[-2])
+                    if len(d) >= 2 else None
+                )
+                live_change_pct = (
+                    ((price - previous_close) / previous_close) * 100
+                    if price is not None and previous_close not in (None, 0)
+                    else None
+                )
+
+                rows.append({
+                    "Symbol": symbol,
+                    "Session Date": session_date,
+                    "Live Price": price,
+                    "20D Highest High": highest20,
+                    "20D High Distance": below_high,
+                    "20D Lowest Low": lowest20,
+                    "20D Low Distance": above_low,
+                    "Today Open": day_open,
+                    "Today High": day_high,
+                    "Today Low": day_low,
+                    "Previous Close": previous_close,
+                    "% Chg": live_change_pct,
+                    "O2L (%)": ((day_low - day_open) / day_open * 100) if day_low is not None and day_open not in (None, 0) else None,
+                    "O2H (%)": ((day_high - day_open) / day_open * 100) if day_high is not None and day_open not in (None, 0) else None,
+                    "Quote status": quote_status,
+                    "Sessions Checked": len(last20),
+                })
+            except Exception:
+                continue
 
     result = pd.DataFrame(rows)
     if not result.empty:
@@ -2941,7 +2975,6 @@ def get_20d_hl_signal_data(symbols):
             "_Nearest Distance", ascending=True, na_position="last"
         ).drop(columns=["_Nearest Distance"])
     return result
-
 
 def render_20d_hl_signal_dashboard():
     """Show 20-day High and Low distances together in one stock table."""
