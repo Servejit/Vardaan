@@ -5330,17 +5330,11 @@ def render_index_toppers_dashboard():
                         _signal_label = "Buy Signal" if _is_buy else "Sell Signal"
                         _entry_value = _chosen_signal.get("price", "—")
                         _entry_number_for_target = pd.to_numeric(_entry_value, errors="coerce")
-                        _previous_close_number = pd.to_numeric(
-                            _chosen_signal.get("previous_close"), errors="coerce"
-                        )
                         _target_value = None
                         if pd.notna(_entry_number_for_target):
-                            _raw_target = float(_entry_number_for_target) * (1.0035 if _is_buy else 0.9965)
-                            if pd.notna(_previous_close_number) and float(_previous_close_number) > 0:
-                                _cap_price = float(_previous_close_number) * (1.03 if _is_buy else 0.97)
-                                _target_value = min(_raw_target, _cap_price) if _is_buy else max(_raw_target, _cap_price)
-                            else:
-                                _target_value = _raw_target
+                            _target_value = float(_entry_number_for_target) * (
+                                1.0035 if _is_buy else 0.9965
+                            )
                         _stock_rgb = tuple(int(_card_base[i:i + 2], 16) for i in (1, 3, 5))
 
                         def _blend_with_white(amount):
