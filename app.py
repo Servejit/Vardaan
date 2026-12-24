@@ -3060,24 +3060,21 @@ def render_header_flower_refresh():
         """,
         unsafe_allow_html=True,
     )
-    # Center the refresh control above the heading, in the original flower position.
-    left_space, refresh_center, right_space = st.columns([1, 0.18, 1])
-    with refresh_center:
-        if st.button(
-            " ",
-            key="header_flower_refresh",
-            help="Refresh the entire app and reload repository data",
-            use_container_width=True,
-        ):
-            try:
-                st.cache_data.clear()
-            except Exception:
-                pass
-            try:
-                st.cache_resource.clear()
-            except Exception:
-                pass
-            st.rerun()
+    # One original circular refresh control, centered by its full-width wrapper.
+    if st.button(
+        " ",
+        key="header_flower_refresh",
+        help="Refresh the entire app and reload repository data",
+    ):
+        try:
+            st.cache_data.clear()
+        except Exception:
+            pass
+        try:
+            st.cache_resource.clear()
+        except Exception:
+            pass
+        st.rerun()
 def render_20d_hl_signal_dashboard():
     """Show 20-day High and Low distances together in one stock table."""
     from zoneinfo import ZoneInfo
