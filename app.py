@@ -3113,7 +3113,7 @@ def render_20d_hl_signal_dashboard():
 
     # Show only the requested columns, ending at Price vs 20-day High.
     table_columns = [
-        "Symbol", "Symbol cell colour", "Session date", "Index Rank",
+        "Symbol", "Session date", "Index Rank",
         "20D High Distance", "20D Low Distance", "Today Open", "Today High", "Today Low",
         "Price vs 20-day Low", "Price vs 20-day High",
     ]
