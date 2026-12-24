@@ -3031,17 +3031,17 @@ def render_header_flower_refresh():
             height:44px !important;
             margin:0 !important;
             transform:translate(-50%,-50%) !important;
-            background:linear-gradient(110deg,#278747 0%,#278747 24%,rgba(255,255,255,.98) 46%,#FFFFFF 52%,#278747 72%,#278747 100%) !important;
-            background-size:350% 350% !important;
+            background:linear-gradient(110deg,#278747 0%,#278747 30%,rgba(255,255,255,.96) 48%,#278747 66%,#278747 100%) !important;
+            background-size:300% 300% !important;
             animation:headerRefreshFlowerShimmer 4.2s linear infinite !important;
             -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 72' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M60 58 C43 43 43 24 60 8 C77 24 77 43 60 58Z'/%3E%3Cpath d='M55 58 C34 51 22 35 27 20 C43 26 54 40 55 58Z'/%3E%3Cpath d='M65 58 C86 51 98 35 93 20 C77 26 66 40 65 58Z'/%3E%3Cpath d='M49 59 C30 60 16 52 10 40 C28 38 43 45 49 59Z'/%3E%3Cpath d='M71 59 C90 60 104 52 110 40 C92 38 77 45 71 59Z'/%3E%3Cpath d='M34 64 Q60 69 86 64'/%3E%3C/svg%3E") center / contain no-repeat !important;
             mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 72' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M60 58 C43 43 43 24 60 8 C77 24 77 43 60 58Z'/%3E%3Cpath d='M55 58 C34 51 22 35 27 20 C43 26 54 40 55 58Z'/%3E%3Cpath d='M65 58 C86 51 98 35 93 20 C77 26 66 40 65 58Z'/%3E%3Cpath d='M49 59 C30 60 16 52 10 40 C28 38 43 45 49 59Z'/%3E%3Cpath d='M71 59 C90 60 104 52 110 40 C92 38 77 45 71 59Z'/%3E%3Cpath d='M34 64 Q60 69 86 64'/%3E%3C/svg%3E") center / contain no-repeat !important;
             pointer-events:none !important;
         }
         @keyframes headerRefreshFlowerShimmer {
-            0% { background-position:0% 50%; filter:brightness(1) drop-shadow(0 0 1px rgba(255,255,255,.25)); }
-            50% { background-position:100% 50%; filter:brightness(1.35) drop-shadow(0 0 5px rgba(255,255,255,.85)); }
-            100% { background-position:0% 50%; filter:brightness(1) drop-shadow(0 0 1px rgba(255,255,255,.25)); }
+            0% { background-position:0% 50%; filter:brightness(1); }
+            50% { background-position:100% 50%; filter:brightness(1.12); }
+            100% { background-position:0% 50%; filter:brightness(1); }
         }
         [data-testid="stAppViewContainer"] .st-key-header_flower_refresh button:hover {
             transform:none !important;
