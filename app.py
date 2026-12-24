@@ -2972,41 +2972,72 @@ def get_20d_hl_signal_data(symbols):
 
 
 def render_header_flower_refresh():
-    """Make the existing shimmering flower a real, full-app refresh control."""
+    """Render a visible glowing circular full-app refresh control."""
     st.markdown(
         """
         <style>
         [data-testid="stMainBlockContainer"] { position:relative !important; }
         [data-testid="stMainBlockContainer"] .st-key-header_flower_refresh {
             position:absolute !important;
-            top:30px !important;
+            top:28px !important;
             left:50% !important;
             transform:translateX(-50%) !important;
-            width:76px !important;
-            height:52px !important;
-            z-index:50 !important;
+            width:58px !important;
+            height:58px !important;
+            z-index:60 !important;
             margin:0 !important;
         }
         [data-testid="stMainBlockContainer"] .st-key-header_flower_refresh button {
-            width:76px !important;
-            min-width:76px !important;
-            height:52px !important;
-            min-height:52px !important;
+            display:flex !important;
+            align-items:center !important;
+            justify-content:center !important;
+            width:58px !important;
+            min-width:58px !important;
+            height:58px !important;
+            min-height:58px !important;
             padding:0 !important;
             margin:0 !important;
-            opacity:0 !important;
-            background:transparent !important;
-            border:0 !important;
-            box-shadow:none !important;
+            border:1.5px solid rgba(143,227,176,.95) !important;
+            border-radius:50% !important;
+            color:#E9FFF1 !important;
+            -webkit-text-fill-color:#E9FFF1 !important;
+            font-size:32px !important;
+            font-weight:500 !important;
+            line-height:1 !important;
+            background:radial-gradient(circle at 35% 25%,rgba(89,210,151,.34),rgba(12,48,39,.96) 72%) !important;
+            box-shadow:0 0 0 3px rgba(143,227,176,.10),0 0 15px rgba(91,224,157,.52),inset 0 1px 8px rgba(255,255,255,.18) !important;
             cursor:pointer !important;
+            transition:transform .18s ease,box-shadow .18s ease,filter .18s ease !important;
+        }
+        [data-testid="stMainBlockContainer"] .st-key-header_flower_refresh button:hover {
+            transform:rotate(35deg) scale(1.06) !important;
+            border-color:#C8FFE0 !important;
+            box-shadow:0 0 0 4px rgba(143,227,176,.14),0 0 24px rgba(91,224,157,.78),inset 0 1px 8px rgba(255,255,255,.24) !important;
+            filter:brightness(1.12) !important;
+        }
+        [data-testid="stMainBlockContainer"] .st-key-header_flower_refresh button:focus-visible {
+            outline:2px solid #C8FFE0 !important;
+            outline-offset:4px !important;
+        }
+        [data-testid="stMainBlockContainer"] .st-key-header_flower_refresh button p {
+            color:#E9FFF1 !important;
+            -webkit-text-fill-color:#E9FFF1 !important;
+            font-size:32px !important;
+            line-height:1 !important;
+            margin:0 !important;
         }
         [data-testid="stMainBlockContainer"] h1::before { pointer-events:none !important; }
+        @media (prefers-reduced-motion:reduce) {
+            [data-testid="stMainBlockContainer"] .st-key-header_flower_refresh button {
+                transition:none !important;
+            }
+        }
         </style>
         """,
         unsafe_allow_html=True,
     )
     if st.button(
-        "Refresh",
+        "⟳",
         key="header_flower_refresh",
         help="Refresh the entire app and reload repository data",
     ):
