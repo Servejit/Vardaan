@@ -2976,8 +2976,10 @@ def render_header_flower_refresh():
     st.markdown(
         """
         <style>
-        [data-testid="stMainBlockContainer"] { position:relative !important; }
-        [data-testid="stMainBlockContainer"] .st-key-header_flower_refresh {
+        [data-testid="stMainBlockContainer"] .block-container {
+            position:relative !important;
+        }
+        [data-testid="stMainBlockContainer"] .block-container .st-key-header_flower_refresh {
             position:absolute !important;
             top:30px !important;
             left:50% !important;
@@ -2987,7 +2989,7 @@ def render_header_flower_refresh():
             z-index:50 !important;
             margin:0 !important;
         }
-        [data-testid="stMainBlockContainer"] .st-key-header_flower_refresh button {
+        [data-testid="stMainBlockContainer"] .block-container .st-key-header_flower_refresh button {
             width:76px !important;
             min-width:76px !important;
             height:52px !important;
@@ -3000,7 +3002,7 @@ def render_header_flower_refresh():
             box-shadow:none !important;
             cursor:pointer !important;
         }
-        [data-testid="stMainBlockContainer"] h1::before { pointer-events:none !important; }
+        [data-testid="stMainBlockContainer"] .block-container h1::before { pointer-events:none !important; }
         </style>
         """,
         unsafe_allow_html=True,
