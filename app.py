@@ -2853,6 +2853,74 @@ def get_stock_day_open_price_fallback(symbols):
 
 
 @st.cache_data(ttl=60, max_entries=1, show_spinner=False)
+
+def _get_or_create_shared_20d_hl_entry(entry_key, proposed_price):
+    """Use one shared, date-scoped entry price for Vardaan and Signal cards."""
+    import base64
+    import json
+    import requests
+
+    shared_api = "https://api.github.com/repos/Servejit/Signal"
+    shared_path = "data/index_topper_20d_hl_entries.json"
+    shared_token = (
+        str(st.secrets.get("SIGNAL_GITHUB_TOKEN", "") or "").strip()
+        if "SIGNAL_GITHUB_TOKEN" in st.secrets
+        else str(st.secrets.get("GITHUB_TOKEN", "") or "").strip()
+    )
+    if not shared_token:
+        return float(proposed_price)
+
+    headers = {
+        "Accept": "application/vnd.github+json",
+        "Authorization": f"Bearer {shared_token}",
+        "X-GitHub-Api-Version": "2022-11-28",
+    }
+    endpoint = f"{shared_api}/contents/{shared_path}"
+    for _attempt in range(3):
+        response = requests.get(
+            endpoint, params={"ref": "main"}, headers=headers, timeout=15
+        )
+        if response.status_code == 200:
+            file_info = response.json()
+            try:
+                raw = base64.b64decode(file_info.get("content", "")).decode("utf-8")
+                entries = json.loads(raw) if raw.strip() else {}
+            except Exception:
+                entries = {}
+            file_sha = file_info.get("sha")
+        elif response.status_code == 404:
+            entries = {}
+            file_sha = None
+        else:
+            response.raise_for_status()
+
+        if entry_key in entries:
+            try:
+                return float(entries[entry_key])
+            except (TypeError, ValueError):
+                pass
+
+        entries[entry_key] = round(float(proposed_price), 4)
+        encoded = base64.b64encode(
+            (json.dumps(entries, indent=2, sort_keys=True) + "\n").encode("utf-8")
+        ).decode("ascii")
+        body = {
+            "message": "Save shared 20D HL signal entry price",
+            "content": encoded,
+            "branch": "main",
+        }
+        if file_sha:
+            body["sha"] = file_sha
+        saved = requests.put(endpoint, headers=headers, json=body, timeout=15)
+        if saved.status_code in (200, 201):
+            return float(proposed_price)
+        if saved.status_code not in (409, 422):
+            saved.raise_for_status()
+
+    # If GitHub is temporarily unavailable, preserve normal dashboard operation.
+    return float(proposed_price)
+
+
 def get_20d_hl_signal_data(symbols):
     """Use the same daily + 1-minute Yahoo data basis as Lowest Price."""
     import yfinance as yf
@@ -5388,12 +5456,23 @@ def render_index_toppers_dashboard():
                             + ("BUY_" if _is_buy else "SELL_")
                             + re.sub(r"[^A-Za-z0-9_]", "_", _card_symbol)
                         )
+                        _entry_sync_key = _entry_state_key + "_shared_synced"
                         if (
-                            _entry_state_key not in st.session_state
+                            not st.session_state.get(_entry_sync_key, False)
                             and pd.notna(_live_entry_number)
                             and float(_live_entry_number) > 0
                         ):
-                            st.session_state[_entry_state_key] = float(_live_entry_number)
+                            _shared_entry_key = (
+                                datetime.now().strftime("%Y%m%d") + "|"
+                                + ("BUY|" if _is_buy else "SELL|")
+                                + _card_symbol
+                            )
+                            st.session_state[_entry_state_key] = (
+                                _get_or_create_shared_20d_hl_entry(
+                                    _shared_entry_key, float(_live_entry_number)
+                                )
+                            )
+                            st.session_state[_entry_sync_key] = True
                         _entry_value = st.session_state.get(_entry_state_key, _live_entry_value)
                         _entry_number_for_target = pd.to_numeric(_entry_value, errors="coerce")
                         _target_value = None
