@@ -2984,8 +2984,35 @@ def render_20d_hl_signal_dashboard():
         "Sorted by the nearer 20-day High or Low."
     )
 
+    # Light pistachio styling for the combined 20D High / Low table.
+    styled_display = (
+        display.style
+        .set_properties(**{
+            "background-color": "#FBFDF7",
+            "color": "#365B3B",
+            "border-color": "#C8DDB5",
+        })
+        .set_table_styles([
+            {"selector": "th", "props": [
+                ("background-color", "#DDEBCF"),
+                ("color", "#365B3B"),
+                ("font-weight", "700"),
+                ("border-bottom", "2px solid #8FAF72"),
+            ]},
+            {"selector": "tbody tr:nth-child(even) td", "props": [
+                ("background-color", "#F4F8EF"),
+            ]},
+            {"selector": "tbody tr:nth-child(odd) td", "props": [
+                ("background-color", "#FBFDF7"),
+            ]},
+            {"selector": "td", "props": [
+                ("border-color", "#DDEBCF"),
+            ]},
+        ])
+    )
+
     st.dataframe(
-        display,
+        styled_display,
         use_container_width=True,
         hide_index=True,
         height=650,
