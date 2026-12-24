@@ -2972,54 +2972,53 @@ def get_20d_hl_signal_data(symbols):
 
 
 def render_header_flower_refresh():
-    """Render a visible glowing circular full-app refresh control."""
+    """Render the glowing full-app Refresh control in Streamlit's fixed top toolbar."""
     st.markdown(
         """
         <style>
-        [data-testid="stMainBlockContainer"] { position:relative !important; }
-        [data-testid="stMainBlockContainer"] .st-key-header_flower_refresh {
-            position:absolute !important;
-            top:28px !important;
-            left:50% !important;
-            transform:translateX(-50%) !important;
-            width:58px !important;
-            height:58px !important;
-            z-index:60 !important;
+        [data-testid="stAppViewContainer"] .st-key-header_flower_refresh {
+            position:fixed !important;
+            top:0.38rem !important;
+            right:5.4rem !important;
+            width:auto !important;
+            height:2.45rem !important;
+            z-index:1000000 !important;
             margin:0 !important;
+            padding:0 !important;
         }
-        [data-testid="stMainBlockContainer"] .st-key-header_flower_refresh button {
+        [data-testid="stAppViewContainer"] .st-key-header_flower_refresh button {
             display:flex !important;
             align-items:center !important;
             justify-content:center !important;
-            width:58px !important;
-            min-width:58px !important;
-            height:58px !important;
-            min-height:58px !important;
-            padding:0 !important;
+            width:5.6rem !important;
+            min-width:5.6rem !important;
+            height:2.35rem !important;
+            min-height:2.35rem !important;
+            padding:0 .85rem !important;
             margin:0 !important;
             border:1.5px solid rgba(143,227,176,.95) !important;
-            border-radius:50% !important;
+            border-radius:999px !important;
             color:#E9FFF1 !important;
             -webkit-text-fill-color:#E9FFF1 !important;
             font-size:13px !important;
             font-weight:800 !important;
             line-height:1 !important;
             background:radial-gradient(circle at 35% 25%,rgba(89,210,151,.34),rgba(12,48,39,.96) 72%) !important;
-            box-shadow:0 0 0 3px rgba(143,227,176,.10),0 0 15px rgba(91,224,157,.52),inset 0 1px 8px rgba(255,255,255,.18) !important;
+            box-shadow:0 0 0 2px rgba(143,227,176,.10),0 0 13px rgba(91,224,157,.48),inset 0 1px 8px rgba(255,255,255,.18) !important;
             cursor:pointer !important;
             transition:transform .18s ease,box-shadow .18s ease,filter .18s ease !important;
         }
-        [data-testid="stMainBlockContainer"] .st-key-header_flower_refresh button:hover {
-            transform:rotate(35deg) scale(1.06) !important;
+        [data-testid="stAppViewContainer"] .st-key-header_flower_refresh button:hover {
+            transform:scale(1.05) !important;
             border-color:#C8FFE0 !important;
-            box-shadow:0 0 0 4px rgba(143,227,176,.14),0 0 24px rgba(91,224,157,.78),inset 0 1px 8px rgba(255,255,255,.24) !important;
+            box-shadow:0 0 0 3px rgba(143,227,176,.14),0 0 20px rgba(91,224,157,.72),inset 0 1px 8px rgba(255,255,255,.24) !important;
             filter:brightness(1.12) !important;
         }
-        [data-testid="stMainBlockContainer"] .st-key-header_flower_refresh button:focus-visible {
+        [data-testid="stAppViewContainer"] .st-key-header_flower_refresh button:focus-visible {
             outline:2px solid #C8FFE0 !important;
-            outline-offset:4px !important;
+            outline-offset:3px !important;
         }
-        [data-testid="stMainBlockContainer"] .st-key-header_flower_refresh button p {
+        [data-testid="stAppViewContainer"] .st-key-header_flower_refresh button p {
             color:#E9FFF1 !important;
             -webkit-text-fill-color:#E9FFF1 !important;
             font-size:13px !important;
@@ -3027,8 +3026,14 @@ def render_header_flower_refresh():
             margin:0 !important;
         }
         [data-testid="stMainBlockContainer"] h1::before { pointer-events:none !important; }
+        @media (max-width:640px) {
+            [data-testid="stAppViewContainer"] .st-key-header_flower_refresh {
+                top:0.35rem !important;
+                right:4.6rem !important;
+            }
+        }
         @media (prefers-reduced-motion:reduce) {
-            [data-testid="stMainBlockContainer"] .st-key-header_flower_refresh button {
+            [data-testid="stAppViewContainer"] .st-key-header_flower_refresh button {
                 transition:none !important;
             }
         }
