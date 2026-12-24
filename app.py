@@ -3012,14 +3012,27 @@ def render_header_flower_refresh():
             min-height:5.5rem !important;
             padding:0 !important;
             margin:0 !important;
-            border:1px solid #65A875 !important;
+            border:1px solid transparent !important;
             border-radius:50% !important;
             color:transparent !important;
             -webkit-text-fill-color:transparent !important;
             background:#E8F5E9 !important;
-            box-shadow:0 1px 3px rgba(39,135,71,.12) !important;
+            animation:headerFlowerHourlyBoundary 36000s steps(1,end) infinite !important;
             cursor:pointer !important;
             transition:background .18s ease,border-color .18s ease,transform .18s ease,box-shadow .18s ease !important;
+        }
+        @keyframes headerFlowerHourlyBoundary {
+            0.000%, 9.999% { box-shadow:0 0 0 1px #9B1838, 0 0 0 2px #FFE4EC, 0 0 0 3px #14213D, 0 2px 5px rgba(0,0,0,.14); }
+            10.000%, 19.999% { box-shadow:0 0 0 1px #51266E, 0 0 0 2px #F0E1FF, 0 0 0 3px #00545A, 0 2px 5px rgba(0,0,0,.14); }
+            20.000%, 29.999% { box-shadow:0 0 0 1px #174A8B, 0 0 0 2px #E2F2FF, 0 0 0 3px #701C35, 0 2px 5px rgba(0,0,0,.14); }
+            30.000%, 39.999% { box-shadow:0 0 0 1px #14532D, 0 0 0 2px #FFF1D0, 0 0 0 3px #70263B, 0 2px 5px rgba(0,0,0,.14); }
+            40.000%, 49.999% { box-shadow:0 0 0 1px #4A102A, 0 0 0 2px #FFE1E8, 0 0 0 3px #172A50, 0 2px 5px rgba(0,0,0,.14); }
+            50.000%, 59.999% { box-shadow:0 0 0 1px #07543D, 0 0 0 2px #E4F8E9, 0 0 0 3px #582C65, 0 2px 5px rgba(0,0,0,.14); }
+            60.000%, 69.999% { box-shadow:0 0 0 1px #173A78, 0 0 0 2px #FFF0F1, 0 0 0 3px #681B32, 0 2px 5px rgba(0,0,0,.14); }
+            70.000%, 79.999% { box-shadow:0 0 0 1px #20543A, 0 0 0 2px #FFF0C7, 0 0 0 3px #30266B, 0 2px 5px rgba(0,0,0,.14); }
+            80.000%, 89.999% { box-shadow:0 0 0 1px #004D50, 0 0 0 2px #FFE0C2, 0 0 0 3px #54266F, 0 2px 5px rgba(0,0,0,.14); }
+            90.000%, 99.999% { box-shadow:0 0 0 1px #A71935, 0 0 0 2px #F1F3F8, 0 0 0 3px #06445C, 0 2px 5px rgba(0,0,0,.14); }
+            100% { box-shadow:0 0 0 1px #9B1838, 0 0 0 2px #FFE4EC, 0 0 0 3px #14213D, 0 2px 5px rgba(0,0,0,.14); }
         }
         @keyframes headerFlowerHourlyPalette {
             0.000%, 9.999% { background-image:linear-gradient(180deg,#9B1838 0%,#FFE4EC 50%,#14213D 100%) !important; }
@@ -3055,7 +3068,7 @@ def render_header_flower_refresh():
             transform:none !important;
             border-color:#4F9561 !important;
             background:#DCEEDD !important;
-            box-shadow:0 2px 6px rgba(39,135,71,.18) !important;
+            
         }
         [data-testid="stAppViewContainer"] .st-key-header_flower_refresh button:focus-visible {
             outline:2px solid #65A875 !important;
