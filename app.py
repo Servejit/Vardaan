@@ -691,20 +691,13 @@ def normalize_stock_symbol(value):
 
 # ============================================================
 # AUTOGREEN MASTER WORKBOOK SIGNALS
-# The workbook is maintained in Servejit/Signal and is read-only here.
+# Vardaan reads its own Master Excel from its own Supabase storage.
+# This app has no runtime dependency on the Signal repository.
 # Only the AutoGreen worksheet is used for these Buy cards.
 # ============================================================
 
-SIGNAL_GITHUB_API = "https://api.github.com/repos/Servejit/Signal"
-SIGNAL_GITHUB_BRANCH = "main"
-SIGNAL_MASTER_PATH = "master.xlsx"
-SIGNAL_GITHUB_TOKEN = str(
-    st.secrets.get("SIGNAL_GITHUB_TOKEN", st.secrets.get("GITHUB_TOKEN", "")) or ""
-).strip()
-
-
 def get_autogreen_master_bytes():
-    """Read the shared Master Excel directly from Vardaan Supabase Storage."""
+    """Read Vardaan's own Master Excel from its own Supabase Storage."""
     workbook_bytes = get_master()
     if not workbook_bytes:
         raise RuntimeError()
