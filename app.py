@@ -2989,7 +2989,8 @@ def render_20d_hl_signal_dashboard():
         st.warning("No 20-session price history is currently available.")
         return
 
-    # Rank the strongest and weakest five daily % changers within each index.
+    # Rank the strongest and weakest five daily % changers within each index,
+    # using the full official constituent lists.
     index_rank_labels = {}
     for index_name, members in index_members.items():
         ranked = display[display["Symbol"].isin(members) & display["% Chg"].notna()].sort_values(
@@ -3000,18 +3001,78 @@ def render_20d_hl_signal_dashboard():
         for rank, symbol in enumerate(ranked.tail(5).sort_values("% Chg", ascending=True, kind="stable")["Symbol"].tolist(), start=1):
             index_rank_labels.setdefault(symbol, []).append(f"B{rank}, {index_name}")
 
-    # Show only Master-file symbols; index constituents are included above only for accurate ranking.
+    # Read the same Avg.4 O2L/O2H reference columns used by Lowest Price dashboard.
+    avg_lookup = {}
+    try:
+        excel_book = pd.ExcelFile(io.BytesIO(master_bytes))
+        for sheet_name in excel_book.sheet_names:
+            frame = pd.read_excel(excel_book, sheet_name=sheet_name)
+            symbol_col = next((col for col in frame.columns if str(col).strip().lower().startswith("symbol")), None)
+            low_col = next((col for col in frame.columns if "16<" in str(col) and "avg.4" in str(col).lower()), None)
+            high_col = next((col for col in frame.columns if "16>" in str(col) and "avg.4" in str(col).lower()), None)
+            if symbol_col is None:
+                continue
+            for _, excel_row in frame.iterrows():
+                symbol = str(excel_row.get(symbol_col, "")).strip().upper()
+                if not symbol or symbol in {"NAN", "NONE"}:
+                    continue
+                def _avg_number(value):
+                    if pd.isna(value):
+                        return None
+                    found = re.findall(r"\\(([-+]?\\d+(?:\\.\\d+)?)\\)", str(value))
+                    if found:
+                        return float(found[-1])
+                    try:
+                        return float(value)
+                    except (TypeError, ValueError):
+                        return None
+                low_avg = _avg_number(excel_row.get(low_col)) if low_col else None
+                high_avg = _avg_number(excel_row.get(high_col)) if high_col else None
+                old = avg_lookup.get(symbol, (None, None))
+                avg_lookup[symbol] = (low_avg if low_avg is not None else old[0],
+                                      high_avg if high_avg is not None else old[1])
+    except Exception:
+        avg_lookup = {}
+
+    # Keep only Master-file symbols in the visible table; extra index constituents
+    # above are used only to calculate accurate T1..T5 / B1..B5 ranks.
     display = display[display["Symbol"].isin(display_symbols)].copy()
     display["Index Rank"] = display["Symbol"].map(
         lambda symbol: " | ".join(index_rank_labels.get(symbol, [])) or "—"
     )
-    display["Price vs 20D High"] = display.apply(
-        lambda row: f"₹{row['Live Price']:,.2f} vs ₹{row['20D Highest High']:,.2f} ({row['20D High Distance']:.2f}% below)"
+    display["Symbol cell colour"] = "—"
+    display["Price vs 20-day Low"] = display.apply(
+        lambda row: f"₹{row['Live Price']:,.2f} vs ₹{row['20D Lowest Low']:,.2f} ({row['20D Low Distance']:+.2f}%)"
+        if pd.notna(row["Live Price"]) and pd.notna(row["20D Lowest Low"]) and pd.notna(row["20D Low Distance"]) else "—", axis=1
+    )
+    display["Price vs 20-day High"] = display.apply(
+        lambda row: f"₹{row['Live Price']:,.2f} vs ₹{row['20D Highest High']:,.2f} ({row['20D High Distance']:+.2f}% below)"
         if pd.notna(row["Live Price"]) and pd.notna(row["20D Highest High"]) and pd.notna(row["20D High Distance"]) else "—", axis=1
     )
-    display["Price vs 20D Low"] = display.apply(
-        lambda row: f"₹{row['Live Price']:,.2f} vs ₹{row['20D Lowest Low']:,.2f} ({row['20D Low Distance']:.2f}% above)"
-        if pd.notna(row["Live Price"]) and pd.notna(row["20D Lowest Low"]) and pd.notna(row["20D Low Distance"]) else "—", axis=1
+    display["O2L Average (%)"] = display["Symbol"].map(lambda symbol: avg_lookup.get(symbol, (None, None))[0])
+    display["O2H Average (%)"] = display["Symbol"].map(lambda symbol: avg_lookup.get(symbol, (None, None))[1])
+    display["O2L comparison"] = display.apply(
+        lambda row: f"{row['O2L (%)']:+.2f}% vs {row['O2L Average (%)']:+.2f}%"
+        if pd.notna(row["O2L (%)"]) and pd.notna(row["O2L Average (%)"]) else "—", axis=1
+    )
+    display["O2H comparison"] = display.apply(
+        lambda row: f"{row['O2H (%)']:+.2f}% vs {row['O2H Average (%)']:+.2f}%"
+        if pd.notna(row["O2H (%)"]) and pd.notna(row["O2H Average (%)"]) else "—", axis=1
+    )
+    display["Near 20-day Low"] = display["20D Low Distance"].notna() & (display["20D Low Distance"] <= 1.0)
+    display["Near 20-day High"] = display["20D High Distance"].notna() & (display["20D High Distance"] <= 1.0)
+    display["Low dashboard O2L condition"] = display["O2L (%)"].notna() & display["O2L Average (%)"].notna() & (display["O2L (%)"] <= display["O2L Average (%)"])
+    display["Low dashboard O2H condition"] = display["O2H (%)"].notna() & display["O2H Average (%)"].notna() & (display["O2H (%)"] <= display["O2H Average (%)"])
+    display["High dashboard O2H condition"] = display["O2H (%)"].notna() & display["O2H Average (%)"].notna() & (display["O2H (%)"] > display["O2H Average (%)"])
+    display["High dashboard O2L condition"] = display["O2L (%)"].notna() & display["O2L Average (%)"].notna() & (display["O2L (%)"] < display["O2L Average (%)"])
+    display["Low dashboard MATCH"] = display["Near 20-day Low"] & display["Low dashboard O2L condition"] & display["Low dashboard O2H condition"]
+    display["High dashboard MATCH"] = display["Near 20-day High"] & display["High dashboard O2H condition"] & display["High dashboard O2L condition"]
+    display["MATCH"] = display["Low dashboard MATCH"] | display["High dashboard MATCH"]
+    display["Quote status"] = "Daily candle only — not live intraday"
+    display["Session date"] = display["Session Date"]
+    display = display.sort_values(
+        ["MATCH", "20D Low Distance", "20D High Distance"],
+        ascending=[False, True, True], na_position="last"
     )
 
     st.caption(
@@ -3046,12 +3107,13 @@ def render_20d_hl_signal_dashboard():
     )
 
     table_columns = [
-        "Symbol", "Session Date", "Index Rank", "Live Price",
-        "20D Highest High", "20D High Distance", "20D Lowest Low", "20D Low Distance",
-        "Today Open", "Today High", "Today Low", "% Chg", "O2L (%)", "O2H (%)",
-        "Price vs 20D High", "Price vs 20D Low", "Quote status", "Sessions Checked",
+        "Symbol", "Symbol cell colour", "Session date", "Index Rank",
+        "20D High Distance", "20D Low Distance", "Today Open", "Today High", "Today Low",
+        "Price vs 20-day Low", "Price vs 20-day High", "O2L comparison", "O2H comparison",
+        "Near 20-day Low", "Near 20-day High",
+        "Low dashboard MATCH", "High dashboard MATCH", "MATCH", "Quote status",
     ]
-    styled_display.data = styled_display.data[[column for column in table_columns if column in styled_display.data.columns]]
+    styled_display.data = display[[column for column in table_columns if column in display.columns]]
 
     st.dataframe(
         styled_display,
@@ -3060,7 +3122,7 @@ def render_20d_hl_signal_dashboard():
         height=650,
         column_config={
             "Symbol": st.column_config.TextColumn("Symbol", width="small"),
-            "Session Date": st.column_config.TextColumn("Session Date", width="small"),
+            "Session date": st.column_config.TextColumn("Session date", width="small"),
             "Index Rank": st.column_config.TextColumn("Index Rank", width="medium"),
             "Live Price": st.column_config.NumberColumn("Live Price", format="₹%.2f"),
             "20D Highest High": st.column_config.NumberColumn("20D Highest High", format="₹%.2f"),
