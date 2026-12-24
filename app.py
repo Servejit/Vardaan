@@ -5239,41 +5239,43 @@ def render_index_toppers_dashboard():
                         {},
                     )
                     if pd.notna(_high_distance) and _high_distance >= 0 and _high_distance <= 1.0:
-                        # The nearest 20D High alone qualifies BUY; rank is display-only.
+                        # BUY eligibility is restricted to T1-T5; distance selects within that group.
                         _buy_ranks = [label for label in _rank_labels if label.startswith("T")]
-                        hl_signal_rows.append({
-                            "signal": "BUY", "symbol": _symbol,
-                            "distance": float(_high_distance),
-                            "rank": " | ".join(_buy_ranks) or "—",
-                            "price": _hl_row.get("Live Price"),
-                            "previous_close": _hl_row.get("Previous Close"),
-                            "index": _index_row.get("Index", ""),
-                            "target_price": _hl_row.get("20D Highest High"),
-                            "details": {
-                                "D-B": _index_row.get("D-B"),
-                                "C-B": _index_row.get("C-B"),
-                                "O2L%": _index_row.get("O2L%"),
-                                "O2H%": _index_row.get("O2H%"),
-                            },
-                        })
+                        if _buy_ranks:
+                            hl_signal_rows.append({
+                                "signal": "BUY", "symbol": _symbol,
+                                "distance": float(_high_distance),
+                                "rank": " | ".join(_buy_ranks) or "—",
+                                "price": _hl_row.get("Live Price"),
+                                "previous_close": _hl_row.get("Previous Close"),
+                                "index": _index_row.get("Index", ""),
+                                "target_price": _hl_row.get("20D Highest High"),
+                                "details": {
+                                    "D-B": _index_row.get("D-B"),
+                                    "C-B": _index_row.get("C-B"),
+                                    "O2L%": _index_row.get("O2L%"),
+                                    "O2H%": _index_row.get("O2H%"),
+                                },
+                            })
                     if pd.notna(_low_distance) and _low_distance >= 0 and _low_distance <= 1.0:
-                        # The nearest 20D Low alone qualifies SELL; rank is display-only.
+                        # SELL eligibility is restricted to B1-B5; distance selects within that group.
                         _sell_ranks = [label for label in _rank_labels if label.startswith("B")]
-                        hl_signal_rows.append({
-                            "signal": "SELL", "symbol": _symbol,
-                            "distance": float(_low_distance),
-                            "rank": " | ".join(_sell_ranks) or "—",
-                            "price": _hl_row.get("Live Price"),
-                            "previous_close": _hl_row.get("Previous Close"),
-                            "index": _index_row.get("Index", ""),
-                            "target_price": _hl_row.get("20D Lowest Low"),
-                            "details": {
-                                "D-B": _index_row.get("D-B"),
-                                "C-B": _index_row.get("C-B"),
-                                "O2L%": _index_row.get("O2L%"),
-                                "O2H%": _index_row.get("O2H%"),
-                            },
-                        })
+                        if _sell_ranks:
+                            hl_signal_rows.append({
+                                "signal": "SELL", "symbol": _symbol,
+                                "distance": float(_low_distance),
+                                "rank": " | ".join(_sell_ranks) or "—",
+                                "price": _hl_row.get("Live Price"),
+                                "previous_close": _hl_row.get("Previous Close"),
+                                "index": _index_row.get("Index", ""),
+                                "target_price": _hl_row.get("20D Lowest Low"),
+                                "details": {
+                                    "D-B": _index_row.get("D-B"),
+                                    "C-B": _index_row.get("C-B"),
+                                    "O2L%": _index_row.get("O2L%"),
+                                    "O2H%": _index_row.get("O2H%"),
+                                },
+                            })
             if hl_signal_rows:
                 # Pin the first BUY/SELL stock for the trading session.
                 # A smaller-distance stock must not replace it during refresh.
