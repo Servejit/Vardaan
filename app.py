@@ -2961,8 +2961,17 @@ def get_20d_hl_signal_data(symbols):
 
 def render_header_flower_refresh():
     """Render the circular full-app Refresh control with ten hourly three-colour palettes."""
-    st.markdown(
-        """
+    # Fixed hourly schedule in India time: 06:00 starts pattern 1; the ten-pattern
+    # sequence repeats every ten hours, so 16:00 starts pattern 1 again.
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    now_ist = datetime.now(ZoneInfo("Asia/Kolkata"))
+    hour_slot = (now_ist.hour - 6) % 10
+    palettes = [["#9B1838","#FFE4EC","#14213D","#FFE4EC","#9B1838","#14213D"],["#51266E","#F0E1FF","#00545A","#F0E1FF","#51266E","#00545A"],["#174A8B","#E2F2FF","#701C35","#E2F2FF","#174A8B","#701C35"],["#14532D","#FFF1D0","#70263B","#FFF1D0","#14532D","#70263B"],["#4A102A","#FFE1E8","#172A50","#FFE1E8","#4A102A","#172A50"],["#07543D","#E4F8E9","#582C65","#E4F8E9","#07543D","#582C65"],["#173A78","#FFF0F1","#681B32","#FFF0F1","#173A78","#681B32"],["#20543A","#FFF0C7","#30266B","#FFF0C7","#20543A","#30266B"],["#004D50","#FFE0C2","#54266F","#FFE0C2","#004D50","#54266F"],["#A71935","#F1F3F8","#06445C","#F1F3F8","#A71935","#06445C"]]
+    p = palettes[hour_slot]
+    active_gradient = f"linear-gradient(180deg,{p[0]} 0%,{p[1]} 50%,{p[2]} 100%)"
+    active_ring = f"0 0 0 6px {p[3]}, 0 0 0 4px {p[4]}, 0 0 0 2px {p[5]}"
+    css = """
         <style>
         [data-testid="stAppViewContainer"] .st-key-header_flower_refresh {
             position:relative !important;
@@ -3044,7 +3053,7 @@ def render_header_flower_refresh():
             border-radius:50% !important;
             pointer-events:none !important;
             z-index:3 !important;
-            animation:headerGalaxyHourlyBoundary 36000s steps(1,end) infinite !important;
+            box-shadow:__ACTIVE_RING__ !important;
         }
         [data-testid="stAppViewContainer"] .st-key-header_flower_refresh button::before {
             content:"" !important;
@@ -3056,9 +3065,9 @@ def render_header_flower_refresh():
             height: 44px !important;
             margin:0 !important;
             transform:translate(-50%,-50%) !important;
-            background-image:linear-gradient(180deg,#9B1838 0%,#FFE4EC 50%,#14213D 100%) !important;
+            background-image:__ACTIVE_GRADIENT__ !important;
             background-size:100% 100% !important;
-            animation:headerGalaxyHourlyPalette 36000s steps(1,end) infinite !important;
+            animation:none !important;
             -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 72' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M60 58 C43 43 43 24 60 8 C77 24 77 43 60 58Z'/%3E%3Cpath d='M55 58 C34 51 22 35 27 20 C43 26 54 40 55 58Z'/%3E%3Cpath d='M65 58 C86 51 98 35 93 20 C77 26 66 40 65 58Z'/%3E%3Cpath d='M49 59 C30 60 16 52 10 40 C28 38 43 45 49 59Z'/%3E%3Cpath d='M71 59 C90 60 104 52 110 40 C92 38 77 45 71 59Z'/%3E%3Cpath d='M34 64 Q60 69 86 64'/%3E%3C/svg%3E") center / contain no-repeat !important;
             mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 72' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M60 58 C43 43 43 24 60 8 C77 24 77 43 60 58Z'/%3E%3Cpath d='M55 58 C34 51 22 35 27 20 C43 26 54 40 55 58Z'/%3E%3Cpath d='M65 58 C86 51 98 35 93 20 C77 26 66 40 65 58Z'/%3E%3Cpath d='M49 59 C30 60 16 52 10 40 C28 38 43 45 49 59Z'/%3E%3Cpath d='M71 59 C90 60 104 52 110 40 C92 38 77 45 71 59Z'/%3E%3Cpath d='M34 64 Q60 69 86 64'/%3E%3C/svg%3E") center / contain no-repeat !important;
             pointer-events:none !important;
@@ -3090,9 +3099,9 @@ def render_header_flower_refresh():
             }
         }
         </style>
-        """,
-        unsafe_allow_html=True,
-    )
+        """
+    css = css.replace("__ACTIVE_GRADIENT__", active_gradient).replace("__ACTIVE_RING__", active_ring)
+    st.markdown(css, unsafe_allow_html=True)
     # One original circular refresh control, centered by its full-width wrapper.
     if st.button(
         " ",
