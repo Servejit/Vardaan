@@ -2852,6 +2852,166 @@ def get_stock_day_open_price_fallback(symbols):
 
 
 
+
+@st.cache_data(ttl=60, max_entries=1, show_spinner=False)
+def get_20d_hl_signal_data(symbols):
+    """Build one combined table using the latest 20 NSE daily candles per stock."""
+    import yfinance as yf
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+
+    def fetch_one(symbol):
+        try:
+            ticker = yf.Ticker(f"{symbol}.NS")
+            history = ticker.history(
+                period="3mo", interval="1d", auto_adjust=False,
+                actions=False, prepost=False, timeout=20
+            )
+            required = {"Open", "High", "Low", "Close"}
+            if history is None or history.empty or not required.issubset(history.columns):
+                return None
+
+            history = history.dropna(subset=["High", "Low", "Close"]).sort_index()
+            if history.empty:
+                return None
+
+            sessions = history.tail(20)
+            if len(sessions) < 20:
+                return None
+
+            latest = sessions.iloc[-1]
+            price = _autogreen_number(latest.get("Close"))
+            highest_20 = _autogreen_number(sessions["High"].max())
+            lowest_20 = _autogreen_number(sessions["Low"].min())
+            day_open = _autogreen_number(latest.get("Open"))
+            day_high = _autogreen_number(latest.get("High"))
+            day_low = _autogreen_number(latest.get("Low"))
+
+            below_high = (
+                ((highest_20 - price) / highest_20) * 100
+                if price is not None and highest_20 is not None and highest_20 > 0
+                else None
+            )
+            above_low = (
+                ((price - lowest_20) / lowest_20) * 100
+                if price is not None and lowest_20 is not None and lowest_20 > 0
+                else None
+            )
+            session_date = str(_autogreen_market_dates(sessions.index)[-1])
+
+            return {
+                "Symbol": symbol,
+                "Session Date": session_date,
+                "Live Price": price,
+                "20D Highest High": highest_20,
+                "20D High Distance": below_high,
+                "20D Lowest Low": lowest_20,
+                "20D Low Distance": above_low,
+                "Today Open": day_open,
+                "Today High": day_high,
+                "Today Low": day_low,
+                "Sessions Checked": len(sessions),
+            }
+        except Exception:
+            return None
+
+    rows = []
+    unique_symbols = list(dict.fromkeys(symbols))
+    with ThreadPoolExecutor(max_workers=min(8, max(1, len(unique_symbols)))) as pool:
+        futures = [pool.submit(fetch_one, symbol) for symbol in unique_symbols]
+        for future in as_completed(futures):
+            row = future.result()
+            if row:
+                rows.append(row)
+
+    result = pd.DataFrame(rows)
+    if not result.empty:
+        result["_Nearest Distance"] = result[
+            ["20D High Distance", "20D Low Distance"]
+        ].min(axis=1)
+        result = result.sort_values(
+            "_Nearest Distance", ascending=True, na_position="last"
+        ).drop(columns=["_Nearest Distance"])
+    return result
+
+
+def render_20d_hl_signal_dashboard():
+    """Show 20-day High and Low distances together in one stock table."""
+    from zoneinfo import ZoneInfo
+
+    market_now = datetime.now(ZoneInfo("Asia/Kolkata"))
+    market_open = (
+        market_now.weekday() < 5
+        and market_now.hour * 60 + market_now.minute >= 9 * 60 + 15
+        and market_now.hour * 60 + market_now.minute <= 15 * 60 + 30
+    )
+    st_autorefresh(
+        interval=60_000 if market_open else 300_000,
+        limit=None,
+        key="twenty_d_hl_signal_refresh",
+    )
+
+    st.title("20D HL Signal")
+    st.caption(
+        "One combined view of each stock's 20-session highest High and lowest Low. "
+        "Distances are measured from the latest available daily closing price."
+    )
+
+    if st.button("🔄 Refresh 20D High / Low data", key="refresh_20d_hl_signal"):
+        get_20d_hl_signal_data.clear()
+
+    try:
+        master_bytes = get_autogreen_master_bytes()
+        symbols = get_trstar_master_symbols(master_bytes)
+    except Exception as error:
+        st.error(f"Could not read the Master file: {error}")
+        return
+
+    if not symbols:
+        st.warning("No stock symbols were found in the Master file.")
+        return
+
+    with st.spinner(f"Calculating 20-day High / Low for {len(symbols)} stocks..."):
+        display = get_20d_hl_signal_data(symbols)
+
+    if display.empty:
+        st.warning("No 20-session price history is currently available.")
+        return
+
+    st.caption(
+        f"Stocks shown: {len(display):,} · "
+        f"Last data session: {display['Session Date'].max()} · "
+        "Sorted by the nearer 20-day High or Low."
+    )
+
+    st.dataframe(
+        display,
+        use_container_width=True,
+        hide_index=True,
+        height=650,
+        column_config={
+            "Symbol": st.column_config.TextColumn("Symbol", width="small"),
+            "Session Date": st.column_config.TextColumn("Session Date", width="small"),
+            "Live Price": st.column_config.NumberColumn("Live Price", format="₹%.2f"),
+            "20D Highest High": st.column_config.NumberColumn("20D Highest High", format="₹%.2f"),
+            "20D High Distance": st.column_config.NumberColumn("20D High Distance", format="%.2f%%"),
+            "20D Lowest Low": st.column_config.NumberColumn("20D Lowest Low", format="₹%.2f"),
+            "20D Low Distance": st.column_config.NumberColumn("20D Low Distance", format="%.2f%%"),
+            "Today Open": st.column_config.NumberColumn("Today Open", format="₹%.2f"),
+            "Today High": st.column_config.NumberColumn("Today High", format="₹%.2f"),
+            "Today Low": st.column_config.NumberColumn("Today Low", format="₹%.2f"),
+        },
+    )
+
+    csv_data = display.to_csv(index=False).encode("utf-8-sig")
+    st.download_button(
+        "⬇️ Download 20D High / Low table (CSV)",
+        csv_data,
+        file_name=f"20d_hl_signal_{datetime.now():%Y%m%d_%H%M}.csv",
+        mime="text/csv",
+        key="download_20d_hl_signal",
+    )
+
+
 def render_trstar_dashboard():
 
     st.markdown(
@@ -7606,8 +7766,7 @@ elif page == "TR.Star":
     render_trstar_dashboard()
 
 elif page == "20D HL Signal":
-    st.title("20D HL Signal")
-    st.caption("20-day High / Low Signal dashboard")
+    render_20d_hl_signal_dashboard()
 
 elif page == "Stock of the Day":
     render_stock_of_the_day_dashboard()
