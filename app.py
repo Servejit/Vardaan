@@ -3060,20 +3060,24 @@ def render_header_flower_refresh():
         """,
         unsafe_allow_html=True,
     )
-    if st.button(
-        " ",
-        key="header_flower_refresh",
-        help="Refresh the entire app and reload repository data",
-    ):
-        try:
-            st.cache_data.clear()
-        except Exception:
-            pass
-        try:
-            st.cache_resource.clear()
-        except Exception:
-            pass
-        st.rerun()
+    # Use a three-column layout so the refresh control occupies the exact
+    # horizontal center of the page, matching the original SHIMMERING FLOWER slot.
+    _, refresh_center_col, _ = st.columns([1, 1, 1])
+    with refresh_center_col:
+        if st.button(
+            " ",
+            key="header_flower_refresh",
+            help="Refresh the entire app and reload repository data",
+        ):
+            try:
+                st.cache_data.clear()
+            except Exception:
+                pass
+            try:
+                st.cache_resource.clear()
+            except Exception:
+                pass
+            st.rerun()
 def render_20d_hl_signal_dashboard():
     """Show 20-day High and Low distances together in one stock table."""
     from zoneinfo import ZoneInfo
