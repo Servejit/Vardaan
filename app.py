@@ -9670,3 +9670,21 @@ st.markdown(
     """,
     unsafe_allow_html=True,
 )
+
+# Final override: remove only the flower displayed above page headings.
+# Keep the toolbar Refresh flower and all signal-card flowers unchanged.
+st.markdown(
+    """
+    <style>
+    .stApp [data-testid="stMainBlockContainer"] h1::before {
+        content:none !important;
+        display:none !important;
+        background:none !important;
+        -webkit-mask:none !important;
+        mask:none !important;
+        animation:none !important;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
