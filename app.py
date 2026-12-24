@@ -5371,9 +5371,6 @@ def render_index_toppers_dashboard():
                               <path d="M34 64 Q60 69 86 64"/>
                             </g>
                           </svg>
-                          <div style="font-size:15px;line-height:1;font-weight:950;letter-spacing:.7px;color:{_card_base};text-align:center;width:70px;box-sizing:border-box;display:block;white-space:nowrap;margin-top:1px;">
-                            {html.escape(str(_chosen_signal.get("rank", "20D HL")).split(", ", 1)[0])}, {float(_chosen_signal.get("distance", 0)):.2f}%, {html.escape(str(_chosen_signal.get("rank", "20D HL")).split(", ", 1)[1] if ", " in str(_chosen_signal.get("rank", "20D HL")) else "")}
-                          </div>
                         </div>
                         <div class="index-topper-pill" style="background:{_badge_background};">{_signal_label}</div>
                       </div>
@@ -5382,6 +5379,9 @@ def render_index_toppers_dashboard():
                           <div class="index-topper-metric-value">₹{_entry_display}</div></div>
                         <div><div class="index-topper-metric-label">TARGET PRICE</div>
                           <div class="index-topper-metric-value index-topper-target">₹{_target_display}</div>{_hit_html}</div>
+                      </div>
+                      <div style="font-size:13px;line-height:1.2;font-weight:850;letter-spacing:.3px;color:{_card_base};text-align:center;margin-top:8px;white-space:nowrap;">
+                        {html.escape(str(_chosen_signal.get("rank", "20D HL")).split(", ", 1)[0])}, {float(_chosen_signal.get("distance", 0)):.2f}%, {html.escape(str(_chosen_signal.get("rank", "20D HL")).split(", ", 1)[1] if ", " in str(_chosen_signal.get("rank", "20D HL")) else "")}
                       </div>
                     </div>
                     """,
