@@ -3031,25 +3031,31 @@ def render_header_flower_refresh():
             height:44px !important;
             margin:0 !important;
             transform:translate(-50%,-50%) !important;
-            background:linear-gradient(105deg,transparent 0%,transparent 35%,rgba(255,255,255,.15) 42%,rgba(255,255,255,1) 49%,rgba(0,255,210,.95) 52%,rgba(255,255,255,.18) 58%,transparent 66%,transparent 100%),linear-gradient(115deg,#064B2B 0%,#16A85B 28%,#39D98A 48%,#087A43 72%,#064B2B 100%) !important;
-            background-size:260% 100%,100% 100% !important;
-            animation:refreshFlowerLaserSweep 2.4s linear infinite !important;
+            background-image:radial-gradient(circle,rgba(255,255,255,1) 0 1px,transparent 1.8px),radial-gradient(circle,rgba(255,224,130,.98) 0 1.2px,transparent 2px),radial-gradient(circle,rgba(255,255,255,.95) 0 .8px,transparent 1.6px),linear-gradient(120deg,#07512F 0%,#16A85B 28%,#39D98A 50%,#087A43 76%,#064B2B 100%) !important;
+            background-size:17px 15px,23px 19px,11px 13px,100% 100% !important;
+            background-position:0 0,7px 5px,3px 9px,0 0 !important;
+            animation:refreshFlowerGlitterShimmer 1.7s ease-in-out infinite !important;
             -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 72' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M60 58 C43 43 43 24 60 8 C77 24 77 43 60 58Z'/%3E%3Cpath d='M55 58 C34 51 22 35 27 20 C43 26 54 40 55 58Z'/%3E%3Cpath d='M65 58 C86 51 98 35 93 20 C77 26 66 40 65 58Z'/%3E%3Cpath d='M49 59 C30 60 16 52 10 40 C28 38 43 45 49 59Z'/%3E%3Cpath d='M71 59 C90 60 104 52 110 40 C92 38 77 45 71 59Z'/%3E%3Cpath d='M34 64 Q60 69 86 64'/%3E%3C/svg%3E") center / contain no-repeat !important;
             mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 72' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M60 58 C43 43 43 24 60 8 C77 24 77 43 60 58Z'/%3E%3Cpath d='M55 58 C34 51 22 35 27 20 C43 26 54 40 55 58Z'/%3E%3Cpath d='M65 58 C86 51 98 35 93 20 C77 26 66 40 65 58Z'/%3E%3Cpath d='M49 59 C30 60 16 52 10 40 C28 38 43 45 49 59Z'/%3E%3Cpath d='M71 59 C90 60 104 52 110 40 C92 38 77 45 71 59Z'/%3E%3Cpath d='M34 64 Q60 69 86 64'/%3E%3C/svg%3E") center / contain no-repeat !important;
             pointer-events:none !important;
         }
 
-        @keyframes refreshFlowerLaserSweep {
-            0% {
-                background-position:-140% 50%,0% 50%;
-                filter:brightness(1.15) saturate(1.15) drop-shadow(0 0 3px rgba(57,217,138,.55));
+        @keyframes refreshFlowerGlitterShimmer {
+            0%,100% {
+                background-position:0 0,7px 5px,3px 9px,0 0;
+                filter:brightness(1.2) saturate(1.25) drop-shadow(0 0 4px rgba(57,217,138,.7)) drop-shadow(0 0 5px rgba(255,255,255,.55));
+            }
+            25% {
+                background-position:5px -4px,-3px 7px,7px 2px,0 0;
+                filter:brightness(1.65) saturate(1.45) drop-shadow(0 0 7px rgba(255,255,255,.95)) drop-shadow(0 0 11px rgba(255,215,120,.8));
             }
             50% {
-                filter:brightness(1.55) saturate(1.45) drop-shadow(0 0 7px rgba(255,255,255,.9)) drop-shadow(0 0 12px rgba(57,217,138,.85));
+                background-position:10px 5px,8px -5px,-4px 8px,0 0;
+                filter:brightness(1.35) saturate(1.35) drop-shadow(0 0 6px rgba(57,217,138,.9)) drop-shadow(0 0 9px rgba(255,255,255,.8));
             }
-            100% {
-                background-position:140% 50%,0% 50%;
-                filter:brightness(1.2) saturate(1.2) drop-shadow(0 0 4px rgba(57,217,138,.65));
+            75% {
+                background-position:3px 8px,12px 4px,5px -5px,0 0;
+                filter:brightness(1.8) saturate(1.55) drop-shadow(0 0 8px rgba(255,255,255,1)) drop-shadow(0 0 13px rgba(57,217,138,.95));
             }
         }
         [data-testid="stAppViewContainer"] .st-key-header_flower_refresh button:hover {
