@@ -2875,13 +2875,16 @@ def get_20d_hl_signal_data(symbols):
                 if d.empty:
                     continue
 
-                last20 = d.tail(20)
-                lowest20 = _autogreen_number(last20["Low"].min())
-                highest20 = _autogreen_number(last20["High"].max())
+                # Previous 20 completed sessions plus the latest/current session.
+                history20 = d.iloc[:-1].tail(20)
                 daily_row = d.iloc[-1]
                 day_open = _autogreen_number(daily_row.get("Open"))
                 day_low = _autogreen_number(daily_row.get("Low"))
                 day_high = _autogreen_number(daily_row.get("High"))
+                history_high = _autogreen_number(history20["High"].max()) if not history20.empty else None
+                history_low = _autogreen_number(history20["Low"].min()) if not history20.empty else None
+                highest20 = max(v for v in (history_high, day_high) if v is not None) if any(v is not None for v in (history_high, day_high)) else None
+                lowest20 = min(v for v in (history_low, day_low) if v is not None) if any(v is not None for v in (history_low, day_low)) else None
                 price = _autogreen_number(daily_row.get("Close"))
                 session_date = pd.Timestamp(d.index[-1]).strftime("%d %b %Y")
                 quote_status = "Daily candle only — " + session_date + "; not live"
@@ -2898,13 +2901,19 @@ def get_20d_hl_signal_data(symbols):
                         first_open = intr["Open"].dropna()
                         highs = intr["High"].dropna()
                         lows = intr["Low"].dropna()
-                        if not first_open.empty and not highs.empty and not lows.empty:
+                        # Apply intraday data only to the same daily session; ignore stale intraday candles.
+                        daily_session_date = pd.Timestamp(d.index[-1]).strftime("%d %b %Y")
+                        if intraday_date == daily_session_date and not first_open.empty and not highs.empty and not lows.empty:
                             day_open = _autogreen_number(first_open.iloc[0])
                             day_high = _autogreen_number(highs.max())
                             day_low = _autogreen_number(lows.min())
                             price = _autogreen_number(intr["Close"].iloc[-1])
                             session_date = intraday_date
                             quote_status = "1-minute session OHLC — " + session_date + "; Yahoo data may be delayed"
+
+                # 21-session range: previous 20 completed sessions + latest session's full range.
+                highest20 = max(v for v in (history_high, day_high) if v is not None) if any(v is not None for v in (history_high, day_high)) else None
+                lowest20 = min(v for v in (history_low, day_low) if v is not None) if any(v is not None for v in (history_low, day_low)) else None
 
                 below_high = (
                     ((highest20 - price) / highest20) * 100
@@ -2942,7 +2951,7 @@ def get_20d_hl_signal_data(symbols):
                     "O2L (%)": ((day_low - day_open) / day_open * 100) if day_low is not None and day_open not in (None, 0) else None,
                     "O2H (%)": ((day_high - day_open) / day_open * 100) if day_high is not None and day_open not in (None, 0) else None,
                     "Quote status": quote_status,
-                    "Sessions Checked": len(last20),
+                    "Sessions Checked": len(history20) + 1,
                 })
             except Exception:
                 continue
@@ -3013,12 +3022,14 @@ def get_20d_hl_signal_data(symbols):
             if existing is not None:
                 existing["% Chg"] = daily_pct_change
                 continue
-            last20_daily = daily_frame.tail(20)
-            highest20 = _autogreen_number(last20_daily["High"].max()) if "High" in last20_daily.columns else None
-            lowest20 = _autogreen_number(last20_daily["Low"].min()) if "Low" in last20_daily.columns else None
+            history20_daily = daily_frame.iloc[:-1].tail(20)
             day_open = _autogreen_number(latest.get("Open"))
             day_high = _autogreen_number(latest.get("High"))
             day_low = _autogreen_number(latest.get("Low"))
+            history_high = _autogreen_number(history20_daily["High"].max()) if "High" in history20_daily.columns and not history20_daily.empty else None
+            history_low = _autogreen_number(history20_daily["Low"].min()) if "Low" in history20_daily.columns and not history20_daily.empty else None
+            highest20 = max(v for v in (history_high, day_high) if v is not None) if any(v is not None for v in (history_high, day_high)) else None
+            lowest20 = min(v for v in (history_low, day_low) if v is not None) if any(v is not None for v in (history_low, day_low)) else None
             rows.append({
                 "Symbol": normalized,
                 "Session Date": pd.Timestamp(daily_frame.index[-1]).strftime("%d %b %Y"),
@@ -3035,7 +3046,7 @@ def get_20d_hl_signal_data(symbols):
                 "O2L (%)": ((day_low - day_open) / day_open * 100) if day_low is not None and day_open not in (None, 0) else None,
                 "O2H (%)": ((day_high - day_open) / day_open * 100) if day_high is not None and day_open not in (None, 0) else None,
                 "Quote status": "Yahoo daily fallback — " + pd.Timestamp(daily_frame.index[-1]).strftime("%d %b %Y"),
-                "Sessions Checked": len(last20_daily),
+                "Sessions Checked": len(history20_daily) + 1,
             })
         except Exception:
             continue
@@ -3431,7 +3442,12 @@ def render_20d_hl_signal_dashboard():
         if pd.isna(value):
             return "—"
         value = float(value)
-        suffix = " below" if direction == "high" else " above"
+        if abs(value) < 0.005:
+            return "0.00% at"
+        if direction == "high":
+            suffix = " below" if value > 0 else " above"
+        else:
+            suffix = " above" if value > 0 else " below"
         return f"{value:+.2f}%{suffix}"
 
     if "20D High Distance" in visible_display.columns:
