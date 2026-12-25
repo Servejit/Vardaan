@@ -5508,7 +5508,8 @@ def render_index_toppers_dashboard():
                     _symbol = normalize_stock_symbol(_hl_row.get("Symbol"))
                     _high_distance = pd.to_numeric(_hl_row.get("20D High Distance"), errors="coerce")
                     _low_distance = pd.to_numeric(_hl_row.get("20D Low Distance"), errors="coerce")
-                    _rank_labels = hl_rank_labels.get(_symbol, [])
+                    # T/B ranks are intentionally undefined while Index Rank is blank; never select a card.
+                    _rank_labels = []
                     _index_row = next(
                         (item for item in candidates + loser_candidates
                          if normalize_stock_symbol(item.get("Stock Name")) == _symbol),
