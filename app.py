@@ -2901,9 +2901,18 @@ def get_20d_hl_signal_data(symbols):
                         first_open = intr["Open"].dropna()
                         highs = intr["High"].dropna()
                         lows = intr["Low"].dropna()
-                        # Apply intraday data only to the same daily session; ignore stale intraday candles.
-                        daily_session_date = pd.Timestamp(d.index[-1]).strftime("%d %b %Y")
-                        if intraday_date == daily_session_date and not first_open.empty and not highs.empty and not lows.empty:
+                        # Use matching intraday data; if today's intraday feed is
+                        # newer than Yahoo's daily candle, treat the daily rows as
+                        # the previous completed sessions and include today's feed.
+                        daily_session_ts = pd.Timestamp(d.index[-1])
+                        intraday_session_ts = pd.Timestamp(intr.index[-1])
+                        same_session = intraday_session_ts.date() == daily_session_ts.date()
+                        newer_intraday_session = intraday_session_ts.date() > daily_session_ts.date()
+                        if (same_session or newer_intraday_session) and not first_open.empty and not highs.empty and not lows.empty:
+                            if newer_intraday_session:
+                                history20 = d.tail(20)
+                                history_high = _autogreen_number(history20["High"].max()) if not history20.empty else None
+                                history_low = _autogreen_number(history20["Low"].min()) if not history20.empty else None
                             day_open = _autogreen_number(first_open.iloc[0])
                             day_high = _autogreen_number(highs.max())
                             day_low = _autogreen_number(lows.min())
