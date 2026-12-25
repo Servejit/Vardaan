@@ -3142,19 +3142,15 @@ def render_20d_hl_signal_dashboard():
         st.warning("No 20-session price history is currently available.")
         return
 
-    # T1-T5 rank the five constituents nearest to their 20D High.
-    # B1-B5 rank the five constituents nearest to their 20D Low.
-    # Use absolute distances and normalized symbols consistently so that
-    # breakouts/breakdowns and symbol formatting do not hide valid ranks.
+    # T1-T5/B1-B5 are the daily % Chg ranks inside each index.
+    # Signal selection is separate: among T1-T5 or B1-B5, choose the
+    # eligible stock with the smallest absolute 20D High/Low distance.
     index_rank_labels = {}
     _rank_data = display.copy()
     _rank_data["_normalized_symbol"] = _rank_data["Symbol"].map(normalize_stock_symbol)
-    _rank_data["_high_distance_rank"] = pd.to_numeric(
-        _rank_data["20D High Distance"], errors="coerce"
-    ).abs()
-    _rank_data["_low_distance_rank"] = pd.to_numeric(
-        _rank_data["20D Low Distance"], errors="coerce"
-    ).abs()
+    _rank_data["_pct_chg_rank"] = pd.to_numeric(
+        _rank_data["% Chg"], errors="coerce"
+    )
     for index_name, members in index_members.items():
         _member_symbols = {
             normalize_stock_symbol(item) for item in members
@@ -3162,25 +3158,21 @@ def render_20d_hl_signal_dashboard():
         }
         ranked_members = _rank_data[
             _rank_data["_normalized_symbol"].isin(_member_symbols)
-        ].drop_duplicates("_normalized_symbol")
-        nearest_high = ranked_members.dropna(
-            subset=["_high_distance_rank"]
-        ).sort_values(
-            ["_high_distance_rank", "_normalized_symbol"],
-            ascending=[True, True], kind="stable"
+        ].dropna(subset=["_pct_chg_rank"]).drop_duplicates("_normalized_symbol")
+        top_movers = ranked_members.sort_values(
+            ["_pct_chg_rank", "_normalized_symbol"],
+            ascending=[False, True], kind="stable"
         ).head(5)
         for rank, symbol in enumerate(
-            nearest_high["_normalized_symbol"].tolist(), start=1
+            top_movers["_normalized_symbol"].tolist(), start=1
         ):
             index_rank_labels.setdefault(symbol, []).append(f"T{rank}, {index_name}")
-        nearest_low = ranked_members.dropna(
-            subset=["_low_distance_rank"]
-        ).sort_values(
-            ["_low_distance_rank", "_normalized_symbol"],
+        bottom_movers = ranked_members.sort_values(
+            ["_pct_chg_rank", "_normalized_symbol"],
             ascending=[True, True], kind="stable"
         ).head(5)
         for rank, symbol in enumerate(
-            nearest_low["_normalized_symbol"].tolist(), start=1
+            bottom_movers["_normalized_symbol"].tolist(), start=1
         ):
             index_rank_labels.setdefault(symbol, []).append(f"B{rank}, {index_name}")
 
@@ -5358,43 +5350,39 @@ def render_index_toppers_dashboard():
             hl_data = get_20d_hl_signal_data(hl_symbols)
             if not hl_data.empty:
                 hl_rank_labels = {}
-                # T1-T5 are the five constituents nearest to their 20D High.
-                # B1-B5 are the five constituents nearest to their 20D Low.
-                # Rank by absolute distance, not daily % change, so the closest
-                # qualifying symbols are never pushed out by unrelated momentum.
+                # T/B rank is based on daily % Chg within each index:
+                # T1 is the highest % Chg; B1 is the lowest % Chg.
+                # The card itself is then selected by the smallest absolute
+                # 20D High/Low distance among eligible T1-T5/B1-B5 stocks.
                 _hl_data_ranked = hl_data.copy()
-                _hl_data_ranked["_high_distance_rank"] = pd.to_numeric(
-                    _hl_data_ranked["20D High Distance"], errors="coerce"
-                ).abs()
-                _hl_data_ranked["_low_distance_rank"] = pd.to_numeric(
-                    _hl_data_ranked["20D Low Distance"], errors="coerce"
-                ).abs()
+                _hl_data_ranked["_pct_chg_rank"] = pd.to_numeric(
+                    _hl_data_ranked["% Chg"], errors="coerce"
+                )
                 _hl_data_ranked["_normalized_symbol"] = _hl_data_ranked["Symbol"].map(
                     normalize_stock_symbol
                 )
                 for _index_name, _members in index_members.items():
-                    _member_symbols = {normalize_stock_symbol(item) for item in _members}
+                    _member_symbols = {
+                        normalize_stock_symbol(item) for item in _members
+                        if normalize_stock_symbol(item)
+                    }
                     _index_rows = _hl_data_ranked[
                         _hl_data_ranked["_normalized_symbol"].isin(_member_symbols)
-                    ]
-                    _top_nearest = _index_rows.dropna(
-                        subset=["_high_distance_rank"]
-                    ).sort_values(
-                        ["_high_distance_rank", "_normalized_symbol"],
-                        ascending=[True, True], kind="stable"
-                    ).drop_duplicates("_normalized_symbol").head(5)
+                    ].dropna(subset=["_pct_chg_rank"]).drop_duplicates("_normalized_symbol")
+                    _top_movers = _index_rows.sort_values(
+                        ["_pct_chg_rank", "_normalized_symbol"],
+                        ascending=[False, True], kind="stable"
+                    ).head(5)
                     for _rank, _symbol in enumerate(
-                        _top_nearest["_normalized_symbol"].tolist(), start=1
+                        _top_movers["_normalized_symbol"].tolist(), start=1
                     ):
                         hl_rank_labels.setdefault(_symbol, []).append(f"T{_rank}, {_index_name}")
-                    _bottom_nearest = _index_rows.dropna(
-                        subset=["_low_distance_rank"]
-                    ).sort_values(
-                        ["_low_distance_rank", "_normalized_symbol"],
+                    _bottom_movers = _index_rows.sort_values(
+                        ["_pct_chg_rank", "_normalized_symbol"],
                         ascending=[True, True], kind="stable"
-                    ).drop_duplicates("_normalized_symbol").head(5)
+                    ).head(5)
                     for _rank, _symbol in enumerate(
-                        _bottom_nearest["_normalized_symbol"].tolist(), start=1
+                        _bottom_movers["_normalized_symbol"].tolist(), start=1
                     ):
                         hl_rank_labels.setdefault(_symbol, []).append(f"B{_rank}, {_index_name}")
 
