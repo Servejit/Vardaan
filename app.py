@@ -570,21 +570,21 @@ def delete_master():
     get_master.clear()
 
 
-20D_HL_FILE = "20d-hl.xlsx"
+TWENTY_D_HL_FILE = "20d-hl.xlsx"
 
 
 @st.cache_data(ttl=900, max_entries=2, show_spinner=False)
 def get_20d_hl_file():
     """Read the optional 20D HL workbook from private Supabase Storage."""
     try:
-        return admin.storage.from_(BUCKET).download(20D_HL_FILE)
+        return admin.storage.from_(BUCKET).download(TWENTY_D_HL_FILE)
     except Exception:
         return None
 
 
 def save_20d_hl_file(data):
     admin.storage.from_(BUCKET).upload(
-        20D_HL_FILE,
+        TWENTY_D_HL_FILE,
         data,
         {"content-type": EXCEL_MIME, "upsert": "true"}
     )
