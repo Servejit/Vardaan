@@ -5396,7 +5396,10 @@ def render_index_toppers_dashboard():
                             item for item in hl_signal_rows
                             if item.get("signal") == _signal_type
                         ],
-                        key=lambda item: item["distance"],
+                        # Select the stock closest to the 20-day high/low.
+                        # Use absolute distance so a negative BUY breakout distance
+                        # does not incorrectly outrank a stock that is closer.
+                        key=lambda item: abs(float(item["distance"])),
                     )
                     if not _matching_signals:
                         continue
