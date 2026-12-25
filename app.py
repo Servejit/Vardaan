@@ -3427,8 +3427,8 @@ def render_header_flower_refresh():
             margin:0 !important;
             transform:translate(-50%,-50%) !important;
             background-image:__ACTIVE_GRADIENT__ !important;
-            background-size:100% 100% !important;
-            animation:none !important;
+            background-size:220% 220% !important;
+            animation:refreshBlackSilverShimmer 3.2s ease-in-out infinite !important;
             filter:drop-shadow(0 0 3px __MIDDLE_GLOW__) drop-shadow(0 0 7px __MIDDLE_GLOW__) !important;
             -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 72' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M60 58 C43 43 43 24 60 8 C77 24 77 43 60 58Z'/%3E%3Cpath d='M55 58 C34 51 22 35 27 20 C43 26 54 40 55 58Z'/%3E%3Cpath d='M65 58 C86 51 98 35 93 20 C77 26 66 40 65 58Z'/%3E%3Cpath d='M49 59 C30 60 16 52 10 40 C28 38 43 45 49 59Z'/%3E%3Cpath d='M71 59 C90 60 104 52 110 40 C92 38 77 45 71 59Z'/%3E%3Cpath d='M34 64 Q60 69 86 64'/%3E%3C/svg%3E") center / contain no-repeat !important;
             mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 72' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M60 58 C43 43 43 24 60 8 C77 24 77 43 60 58Z'/%3E%3Cpath d='M55 58 C34 51 22 35 27 20 C43 26 54 40 55 58Z'/%3E%3Cpath d='M65 58 C86 51 98 35 93 20 C77 26 66 40 65 58Z'/%3E%3Cpath d='M49 59 C30 60 16 52 10 40 C28 38 43 45 49 59Z'/%3E%3Cpath d='M71 59 C90 60 104 52 110 40 C92 38 77 45 71 59Z'/%3E%3Cpath d='M34 64 Q60 69 86 64'/%3E%3C/svg%3E") center / contain no-repeat !important;
@@ -3452,6 +3452,10 @@ def render_header_flower_refresh():
             [data-testid="stAppViewContainer"] .st-key-header_flower_refresh {
                 margin:0.65rem auto 0.08rem auto !important;
             }
+        }
+        @keyframes refreshBlackSilverShimmer {
+            0%,100% { background-position:0% 50%; filter:brightness(0.92) drop-shadow(0 0 3px #AEB6BF) drop-shadow(0 0 7px #AEB6BF); }
+            50% { background-position:100% 50%; filter:brightness(1.22) drop-shadow(0 0 5px #F5F7F9) drop-shadow(0 0 11px #C7CDD4); }
         }
         @media (prefers-reduced-motion:reduce) {
             [data-testid="stAppViewContainer"] .st-key-header_flower_refresh button,
