@@ -3355,16 +3355,10 @@ def lighten_refresh_colour(hex_colour, amount=0.22):
 
 
 def render_header_flower_refresh():
-    """Render the circular refresh control; each press advances the three-colour palette."""
-    # Begin with palette 1 in a fresh session; each refresh press advances one palette.
-    if "header_flower_palette_index" not in st.session_state:
-        st.session_state["header_flower_palette_index"] = 0
-    palettes = [["#9B1838","#F8DCE5","#14213D","#F8DCE5","#9B1838","#14213D"],["#51266E","#EADCF5","#00545A","#EADCF5","#51266E","#00545A"],["#174A8B","#DCEBFA","#701C35","#DCEBFA","#174A8B","#701C35"],["#14532D","#E1F1D9","#70263B","#E1F1D9","#14532D","#70263B"],["#4A102A","#F6DCE5","#172A50","#F6DCE5","#4A102A","#172A50"],["#07543D","#DDF3E9","#582C65","#DDF3E9","#07543D","#582C65"],["#173A78","#F3DDE5","#681B32","#F3DDE5","#173A78","#681B32"],["#20543A","#F5EED5","#30266B","#F5EED5","#20543A","#30266B"],["#004D50","#F8E4D5","#54266F","#F8E4D5","#004D50","#54266F"],["#A71935","#E5ECF8","#06445C","#E5ECF8","#A71935","#06445C"],["#6B1738","#F5DCE7","#123B58","#F5DCE7","#6B1738","#123B58"],["#4B286D","#EDE2F7","#8B351F","#EDE2F7","#4B286D","#8B351F"],["#155B75","#DFF1F5","#6B203B","#DFF1F5","#155B75","#6B203B"],["#28552D","#F4E6D4","#54234D","#F4E6D4","#28552D","#54234D"],["#8A1F42","#F4DFEB","#173B65","#F4DFEB","#8A1F42","#173B65"],["#254D79","#EAF0DC","#79304B","#EAF0DC","#254D79","#79304B"],["#5A245E","#F3E0DB","#145B52","#F3E0DB","#5A245E","#145B52"],["#173F3A","#EAE3F5","#8B2635","#EAE3F5","#173F3A","#8B2635"],["#762D21","#E5F1EC","#263C75","#E5F1EC","#762D21","#263C75"],["#233D68","#F5E4DC","#6A274C","#F5E4DC","#233D68","#6A274C"],["#155B4A","#EDF3D9","#54245F","#EDF3D9","#155B4A","#54245F"],["#70213A","#E3EFF7","#31522B","#E3EFF7","#70213A","#31522B"],["#43265E","#F4E3EE","#165B70","#F4E3EE","#43265E","#165B70"],["#17466A","#F6EEDB","#702A31","#F6EEDB","#17466A","#702A31"],["#63321F","#EAF1DF","#3C286D","#EAF1DF","#63321F","#3C286D"],["#1D5147","#F4E2DF","#772B52","#F4E2DF","#1D5147","#772B52"],["#7B263C","#E8F1DE","#173E65","#E8F1DE","#7B263C","#173E65"],["#253D75","#F3E2EB","#315B46","#F3E2EB","#253D75","#315B46"],["#54254A","#E8EFF7","#7A3D20","#E8EFF7","#54254A","#7A3D20"],["#145A62","#F5E8DD","#572C65","#F5E8DD","#145A62","#572C65"],["#682B22","#E5EEF7","#244D38","#E5EEF7","#682B22","#244D38"],["#243F5D","#F5E1E4","#6A315B","#F5E1E4","#243F5D","#6A315B"],["#245A38","#EEE3F7","#7D2937","#EEE3F7","#245A38","#7D2937"],["#7A204D","#E5F2EC","#263B70","#E5F2EC","#7A204D","#263B70"],["#34306F","#F4E7DE","#1D5948","#F4E7DE","#34306F","#1D5948"],["#6C351E","#ECE6F7","#174C65","#ECE6F7","#6C351E","#174C65"],["#164A55","#F4E1EB","#6B2734","#F4E1EB","#164A55","#6B2734"],["#792A32","#EAF2DF","#3A286A","#EAF2DF","#792A32","#3A286A"],["#2D4C78","#F3E6D9","#5B2547","#F3E6D9","#2D4C78","#5B2547"],["#155A3D","#EEE7D9","#6D2862","#EEE7D9","#155A3D","#6D2862"],["#5D2040","#E3F0F6","#315A2B","#E3F0F6","#5D2040","#315A2B"],["#1E4560","#F5E2EA","#784020","#F5E2EA","#1E4560","#784020"],["#592D70","#F0F3DE","#174B55","#F0F3DE","#592D70","#174B55"],["#6D2630","#E7E8F7","#24553C","#E7E8F7","#6D2630","#24553C"],["#214B36","#F5E4DE","#542A70","#F5E4DE","#214B36","#542A70"],["#164B70","#F0E3F6","#77302C","#F0E3F6","#164B70","#77302C"],["#762D54","#E8F2DF","#17465B","#E8F2DF","#762D54","#17465B"],["#35406D","#F7EFDA","#28563B","#F7EFDA","#35406D","#28563B"],["#16554D","#F3E0E9","#6C2635","#F3E0E9","#16554D","#6C2635"],["#812C27","#E6EFF6","#3C2864","#E6EFF6","#812C27","#3C2864"]]
-    palette_index = int(st.session_state.get("header_flower_palette_index", 0)) % len(palettes)
-    p = palettes[palette_index]
-    middle_glow = lighten_refresh_colour(p[1], 0.75)
-    active_gradient = f"linear-gradient(180deg,{p[0]} 0%,{middle_glow} 50%,{p[2]} 100%)"
-    active_ring = f"0 0 0 6px {p[3]}, 0 0 0 4px {p[4]}, 0 0 0 2px {p[5]}"
+    """Render the circular refresh control with a fixed metallic-silver flower."""
+    active_gradient = "linear-gradient(180deg,#6F7780 0%,#F4F6F8 24%,#AEB6BF 48%,#FFFFFF 58%,#858E98 78%,#DDE2E7 100%)"
+    middle_glow = "#DDE2E7"
+    active_ring = "0 0 0 6px #E5E8EC, 0 0 0 4px #8D969F, 0 0 0 2px #C7CDD3"
     css = """
         <style>
         [data-testid="stAppViewContainer"] .st-key-header_flower_refresh {
@@ -3476,7 +3470,6 @@ def render_header_flower_refresh():
         key="header_flower_refresh",
         help="Refresh the entire app and reload repository data",
     ):
-        st.session_state["header_flower_palette_index"] = (palette_index + 1) % len(palettes)
         try:
             st.cache_data.clear()
         except Exception:
