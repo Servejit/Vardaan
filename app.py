@@ -3142,20 +3142,46 @@ def render_20d_hl_signal_dashboard():
         st.warning("No 20-session price history is currently available.")
         return
 
-    # Rank the strongest and weakest five daily % changers within each index,
-    # using the full official constituent lists.
+    # T1-T5 rank the five constituents nearest to their 20D High.
+    # B1-B5 rank the five constituents nearest to their 20D Low.
+    # Use absolute distances and normalized symbols consistently so that
+    # breakouts/breakdowns and symbol formatting do not hide valid ranks.
     index_rank_labels = {}
+    _rank_data = display.copy()
+    _rank_data["_normalized_symbol"] = _rank_data["Symbol"].map(normalize_stock_symbol)
+    _rank_data["_high_distance_rank"] = pd.to_numeric(
+        _rank_data["20D High Distance"], errors="coerce"
+    ).abs()
+    _rank_data["_low_distance_rank"] = pd.to_numeric(
+        _rank_data["20D Low Distance"], errors="coerce"
+    ).abs()
     for index_name, members in index_members.items():
-        _member_symbols = {normalize_stock_symbol(item) for item in members}
-        ranked = display[
-            display["Symbol"].map(normalize_stock_symbol).isin(_member_symbols)
-            & pd.to_numeric(display["% Chg"], errors="coerce").notna()
-        ].sort_values(
-            "% Chg", ascending=False, kind="stable"
-        )
-        for rank, symbol in enumerate(ranked.head(5)["Symbol"].tolist(), start=1):
+        _member_symbols = {
+            normalize_stock_symbol(item) for item in members
+            if normalize_stock_symbol(item)
+        }
+        ranked_members = _rank_data[
+            _rank_data["_normalized_symbol"].isin(_member_symbols)
+        ].drop_duplicates("_normalized_symbol")
+        nearest_high = ranked_members.dropna(
+            subset=["_high_distance_rank"]
+        ).sort_values(
+            ["_high_distance_rank", "_normalized_symbol"],
+            ascending=[True, True], kind="stable"
+        ).head(5)
+        for rank, symbol in enumerate(
+            nearest_high["_normalized_symbol"].tolist(), start=1
+        ):
             index_rank_labels.setdefault(symbol, []).append(f"T{rank}, {index_name}")
-        for rank, symbol in enumerate(ranked.tail(5).sort_values("% Chg", ascending=True, kind="stable")["Symbol"].tolist(), start=1):
+        nearest_low = ranked_members.dropna(
+            subset=["_low_distance_rank"]
+        ).sort_values(
+            ["_low_distance_rank", "_normalized_symbol"],
+            ascending=[True, True], kind="stable"
+        ).head(5)
+        for rank, symbol in enumerate(
+            nearest_low["_normalized_symbol"].tolist(), start=1
+        ):
             index_rank_labels.setdefault(symbol, []).append(f"B{rank}, {index_name}")
 
     # Read the same Avg.4 O2L/O2H reference columns used by Lowest Price dashboard.
@@ -3195,7 +3221,9 @@ def render_20d_hl_signal_dashboard():
     # above are used only to calculate accurate T1..T5 / B1..B5 ranks.
     display = display[display["Symbol"].isin(display_symbols)].copy()
     display["Index Rank"] = display["Symbol"].map(
-        lambda symbol: " | ".join(index_rank_labels.get(symbol, [])) or "—"
+        lambda symbol: " | ".join(
+            index_rank_labels.get(normalize_stock_symbol(symbol), [])
+        ) or "—"
     )
     display["Symbol cell colour"] = "—"
     display["Price vs 20-day Low"] = display.apply(
@@ -3216,8 +3244,12 @@ def render_20d_hl_signal_dashboard():
         lambda row: f"{row['O2H (%)']:+.2f}% vs {row['O2H Average (%)']:+.2f}%"
         if pd.notna(row["O2H (%)"]) and pd.notna(row["O2H Average (%)"]) else "—", axis=1
     )
-    display["Near 20-day Low"] = display["20D Low Distance"].notna() & (display["20D Low Distance"] <= 1.0)
-    display["Near 20-day High"] = display["20D High Distance"].notna() & (display["20D High Distance"] <= 1.0)
+    display["Near 20-day Low"] = pd.to_numeric(
+        display["20D Low Distance"], errors="coerce"
+    ).abs().le(1.0)
+    display["Near 20-day High"] = pd.to_numeric(
+        display["20D High Distance"], errors="coerce"
+    ).abs().le(1.0)
     # Coerce source values to numeric before comparisons; workbook inputs may be text.
     o2l_values = pd.to_numeric(display["O2L (%)"], errors="coerce")
     o2h_values = pd.to_numeric(display["O2H (%)"], errors="coerce")
@@ -3233,10 +3265,17 @@ def render_20d_hl_signal_dashboard():
     display["High dashboard MATCH"] = display["Near 20-day High"]
     display["MATCH"] = display["Low dashboard MATCH"] | display["High dashboard MATCH"]
     display["Quote status"] = "Daily candle only — not live intraday"
+    display["_Nearest 20D Distance"] = pd.concat(
+        [
+            pd.to_numeric(display["20D Low Distance"], errors="coerce").abs(),
+            pd.to_numeric(display["20D High Distance"], errors="coerce").abs(),
+        ],
+        axis=1,
+    ).min(axis=1)
     display = display.sort_values(
-        ["MATCH", "20D Low Distance", "20D High Distance"],
-        ascending=[False, True, True], na_position="last"
-    )
+        ["MATCH", "_Nearest 20D Distance"],
+        ascending=[False, True], na_position="last"
+    ).drop(columns=["_Nearest 20D Distance"])
 
     st.caption(
         f"Date: {market_now:%Y-%m-%d} · Updated time: {market_now:%H:%M:%S} IST"
