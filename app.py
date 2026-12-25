@@ -3330,13 +3330,20 @@ def render_20d_hl_signal_dashboard():
     except Exception:
         avg_lookup = {}
 
-    # Keep only Master-file symbols in the visible table; extra index constituents
-    # above are used only to calculate accurate T1..T5 / B1..B5 ranks.
-    display = display[display["Symbol"].isin(display_symbols)].copy()
-    # Show the live % Chg rank within every index where this stock is a top/bottom-five member.
-    display["Index Rank"] = display["Symbol"].map(
-        lambda symbol: " | ".join(index_rank_labels.get(normalize_stock_symbol(symbol), []))
-    )
+    # Create one visible row for every index-rank slot. If a stock qualifies
+    # in more than one index, repeat its row so all 15 Top and 15 Bottom
+    # positions remain visible instead of merging several ranks into one row.
+    _ranked_display_rows = []
+    for _display_row in display.to_dict("records"):
+        _normalized_symbol = normalize_stock_symbol(_display_row.get("Symbol"))
+        for _rank_label in index_rank_labels.get(_normalized_symbol, []):
+            _separate_rank_row = dict(_display_row)
+            _separate_rank_row["Index Rank"] = _rank_label
+            _ranked_display_rows.append(_separate_rank_row)
+    display = pd.DataFrame(_ranked_display_rows)
+    if display.empty:
+        st.warning("No stocks from the selected indexes have a usable 20-session price history and % Chg rank.")
+        return
     display["Symbol cell colour"] = "—"
     display["Price vs 20-day Low"] = display.apply(
         lambda row: f"₹{row['Live Price']:,.2f} vs ₹{row['20D Lowest Low']:,.2f} ({row['20D Low Distance']:+.2f}%)"
