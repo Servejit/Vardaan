@@ -3355,10 +3355,10 @@ def lighten_refresh_colour(hex_colour, amount=0.22):
 
 
 def render_header_flower_refresh():
-    """Render the circular refresh control with a fixed metallic-silver flower."""
-    active_gradient = "linear-gradient(180deg,#6F7780 0%,#F4F6F8 24%,#AEB6BF 48%,#FFFFFF 58%,#858E98 78%,#DDE2E7 100%)"
-    middle_glow = "#DDE2E7"
-    active_ring = "0 0 0 6px #E5E8EC, 0 0 0 4px #8D969F, 0 0 0 2px #C7CDD3"
+    """Render the circular refresh control with a fixed black-and-silver flower."""
+    active_gradient = "linear-gradient(135deg,#111318 0%,#252A31 30%,#B8C0C9 48%,#F5F7F9 58%,#8A939E 76%,#171A20 100%)"
+    middle_glow = "#C7CDD4"
+    active_ring = "0 0 0 6px #DDE2E7, 0 0 0 4px #20242A, 0 0 0 2px #AEB6BF"
     css = """
         <style>
         [data-testid="stAppViewContainer"] .st-key-header_flower_refresh {
