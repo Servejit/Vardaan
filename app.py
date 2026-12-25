@@ -2904,10 +2904,12 @@ def get_20d_hl_signal_data(symbols):
                         # Use matching intraday data; if today's intraday feed is
                         # newer than Yahoo's daily candle, treat the daily rows as
                         # the previous completed sessions and include today's feed.
-                        daily_session_ts = pd.Timestamp(d.index[-1])
-                        intraday_session_ts = pd.Timestamp(intr.index[-1])
-                        same_session = intraday_session_ts.date() == daily_session_ts.date()
-                        newer_intraday_session = intraday_session_ts.date() > daily_session_ts.date()
+                        # Compare dates in the NSE timezone; Yahoo daily and
+                        # intraday indexes can carry different timezone metadata.
+                        daily_session_date = _autogreen_market_dates(d.index)[-1]
+                        intraday_session_date = _autogreen_market_dates(intr.index)[-1]
+                        same_session = intraday_session_date == daily_session_date
+                        newer_intraday_session = intraday_session_date > daily_session_date
                         if (same_session or newer_intraday_session) and not first_open.empty and not highs.empty and not lows.empty:
                             if newer_intraday_session:
                                 history20 = d.tail(20)
@@ -2934,9 +2936,12 @@ def get_20d_hl_signal_data(symbols):
                     if price is not None and lowest20 is not None and lowest20 > 0
                     else None
                 )
+                # If Yahoo's 1-minute feed is for a newer session than
+                # its daily feed, the last daily close is the previous close.
+                previous_close_index = -1 if newer_intraday_session else -2
                 previous_close = (
-                    _autogreen_number(d["Close"].iloc[-2])
-                    if len(d) >= 2 else None
+                    _autogreen_number(d["Close"].iloc[previous_close_index])
+                    if len(d) >= (1 if newer_intraday_session else 2) else None
                 )
                 live_change_pct = (
                     ((price - previous_close) / previous_close) * 100
@@ -3031,17 +3036,55 @@ def get_20d_hl_signal_data(symbols):
             if existing is not None:
                 existing["% Chg"] = daily_pct_change
                 continue
+            # Start with the latest daily candle, then upgrade to today's
+            # 1-minute session data whenever Yahoo supplies a matching/newer NSE session.
             history20_daily = daily_frame.iloc[:-1].tail(20)
             day_open = _autogreen_number(latest.get("Open"))
             day_high = _autogreen_number(latest.get("High"))
             day_low = _autogreen_number(latest.get("Low"))
+            session_date_ts = pd.Timestamp(daily_frame.index[-1])
+            session_date = session_date_ts.strftime("%d %b %Y")
+            quote_status = "Yahoo daily candle only — " + session_date + "; not live"
+            fallback_previous_close = previous_close
+            try:
+                intraday_frame = yf.Ticker(ticker).history(
+                    period="1d", interval="1m", auto_adjust=False,
+                    actions=False, prepost=False, timeout=20
+                )
+            except Exception:
+                intraday_frame = pd.DataFrame()
+            if intraday_frame is not None and not intraday_frame.empty and {"Open", "High", "Low", "Close"}.issubset(intraday_frame.columns):
+                intraday_frame = intraday_frame.dropna(subset=["Close"]).sort_index()
+                if not intraday_frame.empty:
+                    daily_market_date = _autogreen_market_dates(daily_frame.index)[-1]
+                    intraday_market_date = _autogreen_market_dates(intraday_frame.index)[-1]
+                    if intraday_market_date >= daily_market_date:
+                        intraday_today = intraday_frame[
+                            _autogreen_market_dates(intraday_frame.index) == intraday_market_date
+                        ]
+                        opens = intraday_today["Open"].dropna()
+                        highs = intraday_today["High"].dropna()
+                        lows = intraday_today["Low"].dropna()
+                        closes = intraday_today["Close"].dropna()
+                        if not opens.empty and not highs.empty and not lows.empty and not closes.empty:
+                            if intraday_market_date > daily_market_date:
+                                history20_daily = daily_frame.tail(20)
+                                fallback_previous_close = _autogreen_number(daily_frame["Close"].iloc[-1])
+                            else:
+                                fallback_previous_close = _autogreen_number(daily_frame["Close"].iloc[-2]) if len(daily_frame) >= 2 else None
+                            day_open = _autogreen_number(opens.iloc[0])
+                            day_high = _autogreen_number(highs.max())
+                            day_low = _autogreen_number(lows.min())
+                            latest_close = _autogreen_number(closes.iloc[-1])
+                            session_date = pd.Timestamp(intraday_today.index[-1]).strftime("%d %b %Y")
+                            quote_status = "1-minute session OHLC — " + session_date + "; Yahoo data may be delayed"
             history_high = _autogreen_number(history20_daily["High"].max()) if "High" in history20_daily.columns and not history20_daily.empty else None
             history_low = _autogreen_number(history20_daily["Low"].min()) if "Low" in history20_daily.columns and not history20_daily.empty else None
             highest20 = max(v for v in (history_high, day_high) if v is not None) if any(v is not None for v in (history_high, day_high)) else None
             lowest20 = min(v for v in (history_low, day_low) if v is not None) if any(v is not None for v in (history_low, day_low)) else None
             rows.append({
                 "Symbol": normalized,
-                "Session Date": pd.Timestamp(daily_frame.index[-1]).strftime("%d %b %Y"),
+                "Session Date": session_date,
                 "Live Price": latest_close,
                 "20D Highest High": highest20,
                 "20D High Distance": ((highest20 - latest_close) / highest20 * 100) if highest20 and highest20 > 0 else None,
@@ -3050,11 +3093,11 @@ def get_20d_hl_signal_data(symbols):
                 "Today Open": day_open,
                 "Today High": day_high,
                 "Today Low": day_low,
-                "Previous Close": previous_close,
-                "% Chg": daily_pct_change,
+                "Previous Close": fallback_previous_close,
+                "% Chg": ((latest_close - fallback_previous_close) / fallback_previous_close * 100) if fallback_previous_close not in (None, 0) else None,
                 "O2L (%)": ((day_low - day_open) / day_open * 100) if day_low is not None and day_open not in (None, 0) else None,
                 "O2H (%)": ((day_high - day_open) / day_open * 100) if day_high is not None and day_open not in (None, 0) else None,
-                "Quote status": "Yahoo daily fallback — " + pd.Timestamp(daily_frame.index[-1]).strftime("%d %b %Y"),
+                "Quote status": quote_status,
                 "Sessions Checked": len(history20_daily) + 1,
             })
         except Exception:
