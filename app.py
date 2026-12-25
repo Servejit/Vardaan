@@ -2971,8 +2971,6 @@ def render_header_flower_refresh():
     # Begin with palette 1 in a fresh session; each refresh press advances one palette.
     if "header_flower_palette_index" not in st.session_state:
         st.session_state["header_flower_palette_index"] = 0
-    else:
-        st.session_state["header_flower_palette_index"] = 0
     palettes = [["#176B55","#F8DCE5","#B66A36","#F8DCE5","#176B55","#B66A36"],["#493477","#EADCF5","#247A91","#EADCF5","#493477","#247A91"],["#174F83","#DCEBFA","#B65C69","#DCEBFA","#174F83","#B65C69"],["#356B36","#E1F1D9","#A45B37","#E1F1D9","#356B36","#A45B37"],["#843B55","#F6DCE5","#315E87","#F6DCE5","#843B55","#315E87"],["#176B70","#DDF3E9","#9B4D83","#DDF3E9","#176B70","#9B4D83"],["#783C55","#F3DDE5","#A56B24","#F3DDE5","#783C55","#A56B24"],["#72521F","#F5EED5","#315B83","#F5EED5","#72521F","#315B83"],["#A34D28","#F8E4D5","#3C6289","#F8E4D5","#A34D28","#3C6289"],["#394C86","#E5ECF8","#26715C","#E5ECF8","#394C86","#26715C"]]
     palette_index = int(st.session_state.get("header_flower_palette_index", 0)) % len(palettes)
     p = palettes[palette_index]
