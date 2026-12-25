@@ -3241,8 +3241,37 @@ def render_20d_hl_signal_dashboard():
     index_rank_labels = {}
     _rank_data = display.copy()
     _rank_data["_normalized_symbol"] = _rank_data["Symbol"].map(normalize_stock_symbol)
-    _rank_data["_pct_chg_rank"] = pd.to_numeric(
-        _rank_data["% Chg"], errors="coerce"
+
+    # Use the exact same live quote source as Index Toppers for T/B ranking.
+    # This keeps LAURUSLABS' Midcap rank identical in both dashboards instead
+    # of mixing Index Toppers' intraday % change with 20D HL's daily-candle value.
+    _rank_universe = list(dict.fromkeys(
+        normalize_stock_symbol(item)
+        for members in index_members.values()
+        for item in members
+        if normalize_stock_symbol(item)
+    ))
+    try:
+        _rank_quotes = get_autogreen_live_prices(tuple(_rank_universe))
+    except Exception:
+        _rank_quotes = {}
+
+    _rank_data["_pct_chg_rank"] = _rank_data["_normalized_symbol"].map(
+        lambda symbol: (
+            pd.to_numeric(
+                _rank_quotes.get(symbol, {}).get("change_pct"),
+                errors="coerce"
+            )
+            if _rank_quotes.get(symbol, {}).get("change_pct") is not None
+            else pd.to_numeric(
+                _rank_data.loc[
+                    _rank_data["_normalized_symbol"] == symbol, "% Chg"
+                ].iloc[0],
+                errors="coerce"
+            )
+            if (_rank_data["_normalized_symbol"] == symbol).any()
+            else float("nan")
+        )
     )
     for index_name, members in index_members.items():
         _member_symbols = {
