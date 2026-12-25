@@ -5988,9 +5988,17 @@ def render_index_toppers_dashboard():
                 "Avg.O2H.4": f'({master_values.get(symbol_key, {}).get("16> C-B / Avg.4", "—")})',
             })
 
-        _pattern_by_symbol = {
+        # Keep the dropdown pattern sources separate: BUY uses the Top 15
+        # table and SELL uses the Bottom 15 table. Match each card by symbol.
+        _top_pattern_by_symbol = {
             normalize_stock_symbol(item.get("Stock Name")): item.get("3+3 Pattern", "—")
-            for item in table_rows + loser_table_rows
+            for item in table_rows
+            if normalize_stock_symbol(item.get("Stock Name"))
+        }
+        _bottom_pattern_by_symbol = {
+            normalize_stock_symbol(item.get("Stock Name")): item.get("3+3 Pattern", "—")
+            for item in loser_table_rows
+            if normalize_stock_symbol(item.get("Stock Name"))
         }
 
         # 20D HL-based Index Toppers signal card.
@@ -6112,7 +6120,7 @@ def render_index_toppers_dashboard():
                                 "price": _hl_row.get("Live Price"),
                                 "previous_close": _hl_row.get("Previous Close"),
                                 "index": _index_row.get("Index", ""),
-                                "pattern": _pattern_by_symbol.get(_symbol, "—"),
+                                "pattern": _top_pattern_by_symbol.get(_symbol, "—"),
                                 "target_price": _hl_row.get("20D Highest High"),
                                 "details": {
                                     "D-B": _index_row.get("D-B"),
@@ -6132,7 +6140,7 @@ def render_index_toppers_dashboard():
                                 "price": _hl_row.get("Live Price"),
                                 "previous_close": _hl_row.get("Previous Close"),
                                 "index": _index_row.get("Index", ""),
-                                "pattern": _pattern_by_symbol.get(_symbol, "—"),
+                                "pattern": _bottom_pattern_by_symbol.get(_symbol, "—"),
                                 "target_price": _hl_row.get("20D Lowest Low"),
                                 "details": {
                                     "D-B": _index_row.get("D-B"),
