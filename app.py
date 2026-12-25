@@ -15,41 +15,6 @@ from openpyxl import load_workbook
 from supabase import create_client, ClientOptions
 
 
-# 6THSENSE loading indicator — replaces Streamlit's default spinner graphic.
-st.markdown(
-    """
-    <style>
-    @keyframes sixsenseLoadingFlowerSpin {
-        0% { transform:rotate(0deg) scale(1); opacity:.82; }
-        50% { transform:rotate(180deg) scale(1.08); opacity:1; }
-        100% { transform:rotate(360deg) scale(1); opacity:.82; }
-    }
-    @keyframes sixsenseLoadingFlowerGlow {
-        0%,100% { filter:drop-shadow(0 0 1px rgba(39,183,168,.18)); }
-        50% { filter:drop-shadow(0 0 5px rgba(39,183,168,.62)); }
-    }
-    div[data-testid="stSpinner"] svg {
-        display:none !important;
-    }
-    div[data-testid="stSpinner"]::before {
-        content:"✿";
-        display:inline-block;
-        margin-right:8px;
-        color:#168F83;
-        font-size:25px;
-        line-height:1;
-        vertical-align:middle;
-        transform-origin:center;
-        animation:sixsenseLoadingFlowerSpin 2.1s linear infinite,
-                  sixsenseLoadingFlowerGlow 2.1s ease-in-out infinite;
-    }
-    @media (prefers-reduced-motion:reduce) {
-        div[data-testid="stSpinner"]::before { animation:none !important; }
-    }
-    </style>
-    """,
-    unsafe_allow_html=True,
-)
 
 
 
