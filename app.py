@@ -3347,6 +3347,113 @@ def get_20d_hl_signal_data(symbols):
 
 
 
+
+def _refresh_all_dashboard_data():
+    """Refresh the read-only data sources used by every dashboard without rendering pages."""
+    errors = []
+
+    def refresh_step(label, callback):
+        try:
+            callback()
+        except Exception as error:
+            errors.append(f"{label}: {error}")
+
+    # Clear all Streamlit caches first so every dashboard reloads from its source.
+    try:
+        st.cache_data.clear()
+    except Exception as error:
+        errors.append(f"Cache clear: {error}")
+    try:
+        st.cache_resource.clear()
+    except Exception as error:
+        errors.append(f"Resource cache clear: {error}")
+
+    # Shared Master workbook and stock universe.
+    master_bytes = None
+    symbols = []
+    def load_master_and_symbols():
+        nonlocal master_bytes, symbols
+        master_bytes = get_autogreen_master_bytes()
+        if master_bytes:
+            symbols = list(dict.fromkeys(get_trstar_master_symbols(master_bytes) or []))
+    refresh_step("Master workbook / stock list", load_master_and_symbols)
+
+    # Index Toppers: current index values, constituents, and live constituent quotes.
+    refresh_step("Index constituent groups", load_github_index_groups)
+    refresh_step("Index live values", load_live_yahoo_index_csv)
+    if symbols:
+        refresh_step("Index Toppers live quotes", lambda: get_autogreen_live_prices(tuple(symbols)))
+
+    # TR.Star: live prices and Master-derived dated/OHLC information.
+    if symbols:
+        refresh_step("TR.Star live prices", lambda: get_trstar_live_prices(tuple(symbols)))
+        refresh_step(
+            "TR.Star dated Master values",
+            lambda: get_trstar_dated_o2l_values(master_bytes, symbols),
+        )
+        refresh_step(
+            "TR.Star Master I/J values",
+            lambda: get_master_ij_values(master_bytes, symbols),
+        )
+
+    # 20D HL: use the same stock + index universe as the dashboard itself.
+    index_hl_symbols = []
+    def build_20d_universe():
+        groups = load_github_index_groups()
+        members = []
+        for group_name in ("50", "NEXT 50", "MID 50"):
+            members.extend(
+                item.get("NSE Symbol")
+                for item in groups.get(group_name, [])
+                if item.get("NSE Symbol")
+            )
+        index_hl_symbols.extend(dict.fromkeys(symbols + members))
+    refresh_step("20D HL stock universe", build_20d_universe)
+    if index_hl_symbols:
+        refresh_step(
+            "20D High / Low history",
+            lambda: get_20d_hl_signal_data(tuple(index_hl_symbols)),
+        )
+
+    # AutoGreen and Stock of the Day data/quotes. These are read-only fetches;
+    # do not call dashboard render functions, which may update signal history.
+    refresh_step("AutoGreen signal rows", load_autogreen_buy_signals)
+    refresh_step("Stock of the Day source rows", load_stock_of_the_day_rows)
+
+    stock_day_symbols = []
+    def load_stock_day_sources():
+        stock_master = get_cached_header_master_bytes()
+        buys, sells = get_stock_day_font_signal_symbols(stock_master)
+        entries = load_stock_day_manual_entries()
+        manual = [
+            normalize_stock_symbol(item.get("symbol"))
+            for item in entries
+            if normalize_stock_symbol(item.get("symbol"))
+        ]
+        stock_day_symbols.extend(
+            dict.fromkeys(
+                [normalize_stock_symbol(s) for s in (buys or []) + (sells or []) if normalize_stock_symbol(s)]
+                + manual
+            )
+        )
+        if stock_day_symbols:
+            quotes = get_trstar_live_prices(tuple(stock_day_symbols))
+            missing_open = []
+            for symbol in stock_day_symbols:
+                try:
+                    if float((quotes.get(symbol) or {}).get("open") or 0) <= 0:
+                        missing_open.append(symbol)
+                except (TypeError, ValueError):
+                    missing_open.append(symbol)
+            if missing_open:
+                get_stock_day_open_price_fallback(tuple(missing_open))
+            get_trstar_dated_o2l_values(stock_master, stock_day_symbols)
+            get_master_ij_values(stock_master, stock_day_symbols)
+    refresh_step("Stock of the Day data and prices", load_stock_day_sources)
+
+    return errors
+
+
 def render_header_flower_refresh():
     """Render a click-to-advance, solid-colour refresh flower with no shimmer."""
     refresh_colours = [["#123D78","#4E9BFF","#D5E9FF"],["#8F2858","#FF78B7","#FFD7EA"],["#43206F","#A66BFF","#E7D6FF"],["#075B5B","#39C6B5","#C8F4ED"],["#7D1725","#F04D5E","#FFD0D5"],["#365314","#A3D65C","#E8F5C8"],["#00566B","#00B8D9","#CFF7FF"],["#8C3A2B","#FF8066","#FFE0D6"],["#762078","#D946EF","#F8D7FF"],["#14532D","#45C878","#C8F5D8"]]
@@ -3415,15 +3522,13 @@ def render_header_flower_refresh():
         help="Click to change the flower colour and refresh the app",
     ):
         st.session_state["header_flower_colour_index"] = (colour_index + 1) % len(refresh_colours)
-        try:
-            st.cache_data.clear()
-        except Exception:
-            pass
-        try:
-            st.cache_resource.clear()
-        except Exception:
-            pass
+        with st.spinner("Refreshing all dashboard data..."):
+            st.session_state["_global_refresh_errors"] = _refresh_all_dashboard_data()
         st.rerun()
+
+    refresh_errors = st.session_state.pop("_global_refresh_errors", [])
+    if refresh_errors:
+        st.warning("Some dashboard data sources could not refresh: " + " | ".join(refresh_errors[:5]))
 
 
 def render_20d_hl_signal_dashboard():
