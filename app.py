@@ -78,12 +78,14 @@ def render_signal_history_sidebar():
         'color:#71849a;margin:8px 0 5px;">SIGNAL HISTORY · TODAY</div>',
         unsafe_allow_html=True,
     )
-    alphabet_colors = globals().get("_TRSTAR_ALPHABET_COLORS", {})
     for symbol, items in grouped.items():
-        base = alphabet_colors.get(symbol[:1], "#485765")
+        # Use the exact shared TR.Star alphabet palette for every sidebar stock.
+        first_letter = str(symbol or "").strip()[:1].upper()
+        base = _TRSTAR_ALPHABET_COLORS.get(first_letter, "#485765")
         rgb = tuple(int(base[i:i + 2], 16) for i in (1, 3, 5))
+        # Keep a clearly visible alphabet-colour tint in the card background.
         pale = "#{:02X}{:02X}{:02X}".format(
-            *(round(channel + (255 - channel) * 0.82) for channel in rgb)
+            *(round(channel + (255 - channel) * 0.72) for channel in rgb)
         )
         hit_count = sum(str(item.get("status", "")).upper() == "HIT" for item in items)
         active = next((item for item in reversed(items)
