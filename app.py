@@ -570,6 +570,31 @@ def delete_master():
     get_master.clear()
 
 
+20D_HL_FILE = "20d-hl.xlsx"
+
+
+@st.cache_data(ttl=900, max_entries=2, show_spinner=False)
+def get_20d_hl_file():
+    """Read the optional 20D HL workbook from private Supabase Storage."""
+    try:
+        return admin.storage.from_(BUCKET).download(20D_HL_FILE)
+    except Exception:
+        return None
+
+
+def save_20d_hl_file(data):
+    admin.storage.from_(BUCKET).upload(
+        20D_HL_FILE,
+        data,
+        {"content-type": EXCEL_MIME, "upsert": "true"}
+    )
+    get_20d_hl_file.clear()
+    _parse_uploaded_20d_hl_ranges.clear()
+    get_20d_hl_signal_data.clear()
+
+
+
+
 INDEX_CONSTITUENTS_CSV_URL = "https://raw.githubusercontent.com/Servejit/Vardaan/main/index_constituents.csv"
 
 def normalize_index_name(value):
@@ -3108,6 +3133,62 @@ def get_stock_day_open_price_fallback(symbols):
 
 
 
+
+@st.cache_data(ttl=900, max_entries=2, show_spinner=False)
+def _parse_uploaded_20d_hl_ranges(file_bytes):
+    """Build per-symbol 20-session High/Low ranges from the admin-uploaded workbook."""
+    if not file_bytes:
+        return {}
+    try:
+        excel = pd.ExcelFile(io.BytesIO(file_bytes))
+        valid_sheets = []
+        for position, sheet_name in enumerate(excel.sheet_names):
+            try:
+                frame = pd.read_excel(excel, sheet_name=sheet_name)
+                columns = {str(column).strip().lower(): column for column in frame.columns}
+                symbol_col = columns.get("symbol") or columns.get("stock") or columns.get("nse symbol")
+                high_col = columns.get("high")
+                low_col = columns.get("low")
+                if symbol_col is None or high_col is None or low_col is None:
+                    continue
+                parsed_date = pd.to_datetime(str(sheet_name), dayfirst=True, errors="coerce")
+                valid_sheets.append((sheet_name, position, parsed_date, frame,
+                                     symbol_col, high_col, low_col))
+            except Exception:
+                continue
+        if not valid_sheets:
+            return {}
+        dated = [item for item in valid_sheets if not pd.isna(item[2])]
+        if dated:
+            selected = sorted(dated, key=lambda item: item[2], reverse=True)[:20]
+        else:
+            selected = valid_sheets[:20]
+        ranges = {}
+        for sheet_name, _, _, frame, symbol_col, high_col, low_col in selected:
+            for _, row in frame[[symbol_col, high_col, low_col]].iterrows():
+                symbol = normalize_stock_symbol(row.get(symbol_col))
+                high = pd.to_numeric(row.get(high_col), errors="coerce")
+                low = pd.to_numeric(row.get(low_col), errors="coerce")
+                if not symbol:
+                    continue
+                item = ranges.setdefault(symbol, {"high": None, "low": None})
+                if pd.notna(high) and float(high) > 0:
+                    item["high"] = max(float(high), item["high"]) if item["high"] is not None else float(high)
+                if pd.notna(low) and float(low) > 0:
+                    item["low"] = min(float(low), item["low"]) if item["low"] is not None else float(low)
+        return ranges
+    except Exception:
+        return {}
+
+
+def get_uploaded_20d_hl_ranges():
+    try:
+        file_bytes = get_20d_hl_file()
+        return _parse_uploaded_20d_hl_ranges(file_bytes) if file_bytes else {}
+    except Exception:
+        return {}
+
+
 @st.cache_data(ttl=60, max_entries=1, show_spinner=False)
 
 def get_20d_hl_signal_data(symbols):
@@ -3393,6 +3474,32 @@ def get_20d_hl_signal_data(symbols):
 
     result = pd.DataFrame(rows)
     if not result.empty:
+        # An optional admin-uploaded 20-session workbook replaces Yahoo's
+        # historical range. Live session High/Low and live price remain current.
+        uploaded_ranges = get_uploaded_20d_hl_ranges()
+        if uploaded_ranges:
+            for row_index, result_row in result.iterrows():
+                symbol_key = normalize_stock_symbol(result_row.get("Symbol"))
+                uploaded_range = uploaded_ranges.get(symbol_key)
+                if not uploaded_range:
+                    continue
+                current_high = _autogreen_number(result_row.get("Today High"))
+                current_low = _autogreen_number(result_row.get("Today Low"))
+                highs = [value for value in (uploaded_range.get("high"), current_high) if value is not None]
+                lows = [value for value in (uploaded_range.get("low"), current_low) if value is not None]
+                highest20 = max(highs) if highs else None
+                lowest20 = min(lows) if lows else None
+                live_price = _autogreen_number(result_row.get("Live Price"))
+                result.at[row_index, "20D Highest High"] = highest20
+                result.at[row_index, "20D Lowest Low"] = lowest20
+                result.at[row_index, "20D High Distance"] = (
+                    ((highest20 - live_price) / highest20) * 100
+                    if highest20 and highest20 > 0 and live_price is not None else None
+                )
+                result.at[row_index, "20D Low Distance"] = (
+                    ((live_price - lowest20) / lowest20) * 100
+                    if lowest20 and lowest20 > 0 and live_price is not None else None
+                )
         result["_Nearest Distance"] = result[
             ["20D High Distance", "20D Low Distance"]
         ].min(axis=1)
@@ -8801,6 +8908,35 @@ elif page == "Master Excel":
     # ============================================================
 
     if is_admin:
+
+        st.divider()
+        st.markdown("**20D HL DATA FILE**")
+        st.caption("Optional historical source for 20D High/Low calculations. If no file is stored, the existing Yahoo data source remains active.")
+        existing_20d_file = get_20d_hl_file()
+        if existing_20d_file:
+            st.success("20D HL file is uploaded and active. It is available to the dashboards only; no user download is provided.")
+        else:
+            st.info("No 20D HL file uploaded. Existing Yahoo-based calculations are active.")
+        uploaded_20d_file = st.file_uploader(
+            "Upload / replace 20D HL Excel file",
+            type=["xlsx"],
+            key="admin_upload_20d_hl_file",
+        )
+        if uploaded_20d_file and st.button(
+            "Save 20D HL File",
+            use_container_width=True,
+            key="save_admin_20d_hl_file",
+        ):
+            try:
+                candidate_bytes = uploaded_20d_file.getvalue()
+                candidate_ranges = _parse_uploaded_20d_hl_ranges(candidate_bytes)
+                if not candidate_ranges:
+                    raise ValueError("The workbook must contain daily sheets with Symbol, High and Low columns.")
+                save_20d_hl_file(candidate_bytes)
+                st.success(f"20D HL file uploaded successfully. {len(candidate_ranges)} stock symbols were recognised.")
+                st.rerun()
+            except Exception as upload_20d_error:
+                st.error(f"20D HL upload failed: {upload_20d_error}")
 
         st.divider()
         st.markdown("**MANUAL STOCK OF THE DAY SIGNALS**")
