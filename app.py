@@ -3395,6 +3395,14 @@ def _refresh_all_dashboard_data():
             "TR.Star Master I/J values",
             lambda: get_master_ij_values(master_bytes, symbols),
         )
+        refresh_step(
+            "Index Toppers dated O2L values",
+            lambda: get_index_toppers_dated_o2l_values(symbols),
+        )
+        refresh_step(
+            "Index Toppers Master values",
+            lambda: get_index_toppers_master_values(symbols),
+        )
 
     # 20D HL: use the same stock + index universe as the dashboard itself.
     index_hl_symbols = []
