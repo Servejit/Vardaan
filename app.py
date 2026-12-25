@@ -2477,6 +2477,19 @@ def get_autogreen_live_prices(symbols):
             if history.empty:
                 return symbol, empty
 
+            # Preserve intraday bars before daily history is fetched. Daily
+            # candles can be stale or rounded differently from the intraday feed.
+            intraday_session = pd.DataFrame()
+            intraday_session_date = None
+            if not history.index.empty:
+                candidate_date = _autogreen_market_dates(history.index)[-1]
+                candidate_session = history[
+                    _autogreen_market_dates(history.index) == candidate_date
+                ]
+                if len(candidate_session) > 1:
+                    intraday_session = candidate_session.copy()
+                    intraday_session_date = candidate_date
+
             # The 5-day fallback must use only its latest session for today's OHLC.
             latest_session_date = _autogreen_market_dates(history.index)[-1]
             current_session = history[
@@ -2507,11 +2520,49 @@ def get_autogreen_live_prices(symbols):
                 daily_clean = daily.dropna(subset=["Open", "High", "Low", "Close"]).sort_index()
                 if not daily_clean.empty:
                     daily_quote = daily_clean.iloc[-1]
-                    latest_session_date = _autogreen_market_dates(daily_clean.index)[-1]
-                    price = _autogreen_number(daily_quote.get("Close"))
-                    open_price = _autogreen_number(daily_quote.get("Open"))
-                    high = _autogreen_number(daily_quote.get("High"))
-                    low = _autogreen_number(daily_quote.get("Low"))
+                    daily_session_date = _autogreen_market_dates(daily_clean.index)[-1]
+                    daily_price = _autogreen_number(daily_quote.get("Close"))
+                    daily_open = _autogreen_number(daily_quote.get("Open"))
+                    daily_high = _autogreen_number(daily_quote.get("High"))
+                    daily_low = _autogreen_number(daily_quote.get("Low"))
+                    latest_session_date = daily_session_date
+                    price = daily_price
+                    open_price, high, low = daily_open, daily_high, daily_low
+
+                    # Same-session daily and intraday candles are complementary:
+                    # retain the wider observed range so a missing/rounded daily
+                    # high or low cannot erase a more precise intraday extreme.
+                    if not intraday_session.empty and intraday_session_date == daily_session_date:
+                        intraday_highs = intraday_session["High"].dropna() if "High" in intraday_session else []
+                        intraday_lows = intraday_session["Low"].dropna() if "Low" in intraday_session else []
+                        intraday_opens = intraday_session["Open"].dropna() if "Open" in intraday_session else []
+                        intraday_closes = intraday_session["Close"].dropna()
+                        if len(intraday_highs):
+                            observed_high = _autogreen_number(intraday_highs.max())
+                            high = max(value for value in (daily_high, observed_high) if value is not None)
+                        if len(intraday_lows):
+                            observed_low = _autogreen_number(intraday_lows.min())
+                            low = min(value for value in (daily_low, observed_low) if value is not None)
+                        if len(intraday_opens) and daily_open is None:
+                            open_price = _autogreen_number(intraday_opens.iloc[0])
+                        if len(intraday_closes):
+                            price = _autogreen_number(intraday_closes.iloc[-1])
+                    elif not intraday_session.empty and intraday_session_date > daily_session_date:
+                        # Intraday feed is for a newer NSE session than daily data.
+                        intraday_opens = intraday_session["Open"].dropna() if "Open" in intraday_session else []
+                        intraday_highs = intraday_session["High"].dropna() if "High" in intraday_session else []
+                        intraday_lows = intraday_session["Low"].dropna() if "Low" in intraday_session else []
+                        intraday_closes = intraday_session["Close"].dropna()
+                        if len(intraday_opens):
+                            open_price = _autogreen_number(intraday_opens.iloc[0])
+                        if len(intraday_highs):
+                            high = _autogreen_number(intraday_highs.max())
+                        if len(intraday_lows):
+                            low = _autogreen_number(intraday_lows.min())
+                        if len(intraday_closes):
+                            price = _autogreen_number(intraday_closes.iloc[-1])
+                        latest_session_date = intraday_session_date
+
                     current_session = daily_clean.iloc[[-1]]
                     open_price, high, low = _validate_quote_ohlc(price, open_price, high, low)
 
@@ -2917,8 +2968,14 @@ def get_20d_hl_signal_data(symbols):
                                 history_high = _autogreen_number(history20["High"].max()) if not history20.empty else None
                                 history_low = _autogreen_number(history20["Low"].min()) if not history20.empty else None
                             day_open = _autogreen_number(first_open.iloc[0])
-                            day_high = _autogreen_number(highs.max())
-                            day_low = _autogreen_number(lows.min())
+                            intraday_high = _autogreen_number(highs.max())
+                            intraday_low = _autogreen_number(lows.min())
+                            if newer_intraday_session:
+                                day_high = intraday_high
+                                day_low = intraday_low
+                            else:
+                                day_high = max(v for v in (day_high, intraday_high) if v is not None)
+                                day_low = min(v for v in (day_low, intraday_low) if v is not None)
                             price = _autogreen_number(intr["Close"].iloc[-1])
                             session_date = intraday_date
                             quote_status = "1-minute session OHLC — " + session_date + "; Yahoo data may be delayed"
@@ -3074,8 +3131,14 @@ def get_20d_hl_signal_data(symbols):
                             else:
                                 fallback_previous_close = _autogreen_number(daily_frame["Close"].iloc[-2]) if len(daily_frame) >= 2 else None
                             day_open = _autogreen_number(opens.iloc[0])
-                            day_high = _autogreen_number(highs.max())
-                            day_low = _autogreen_number(lows.min())
+                            intraday_high = _autogreen_number(highs.max())
+                            intraday_low = _autogreen_number(lows.min())
+                            if intraday_market_date > daily_market_date:
+                                day_high = intraday_high
+                                day_low = intraday_low
+                            else:
+                                day_high = max(v for v in (day_high, intraday_high) if v is not None)
+                                day_low = min(v for v in (day_low, intraday_low) if v is not None)
                             latest_close = _autogreen_number(closes.iloc[-1])
                             session_date = pd.Timestamp(intraday_today.index[-1]).strftime("%d %b %Y")
                             quote_status = "1-minute session OHLC — " + session_date + "; Yahoo data may be delayed"
