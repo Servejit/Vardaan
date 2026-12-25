@@ -5343,7 +5343,7 @@ def render_index_toppers_dashboard():
                          if normalize_stock_symbol(item.get("Stock Name")) == _symbol),
                         {},
                     )
-                    if pd.notna(_high_distance) and _high_distance >= 0 and _high_distance <= 1.0:
+                    if pd.notna(_high_distance) and _high_distance <= 1.0:
                         # BUY eligibility is restricted to T1-T5; distance selects within that group.
                         _buy_ranks = [label for label in _rank_labels if label.startswith("T")]
                         if _buy_ranks:
