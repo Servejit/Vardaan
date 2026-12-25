@@ -3333,8 +3333,10 @@ def render_20d_hl_signal_dashboard():
     # Keep only Master-file symbols in the visible table; extra index constituents
     # above are used only to calculate accurate T1..T5 / B1..B5 ranks.
     display = display[display["Symbol"].isin(display_symbols)].copy()
-    # Keep the Index Rank column visible but intentionally blank.
-    display["Index Rank"] = ""
+    # Show the live % Chg rank within every index where this stock is a top/bottom-five member.
+    display["Index Rank"] = display["Symbol"].map(
+        lambda symbol: " | ".join(index_rank_labels.get(normalize_stock_symbol(symbol), []))
+    )
     display["Symbol cell colour"] = "—"
     display["Price vs 20-day Low"] = display.apply(
         lambda row: f"₹{row['Live Price']:,.2f} vs ₹{row['20D Lowest Low']:,.2f} ({row['20D Low Distance']:+.2f}%)"
@@ -5473,11 +5475,25 @@ def render_index_toppers_dashboard():
                 # The card itself is then selected by the smallest absolute
                 # 20D High/Low distance among eligible T1-T5/B1-B5 stocks.
                 _hl_data_ranked = hl_data.copy()
-                _hl_data_ranked["_pct_chg_rank"] = pd.to_numeric(
-                    _hl_data_ranked["% Chg"], errors="coerce"
-                )
                 _hl_data_ranked["_normalized_symbol"] = _hl_data_ranked["Symbol"].map(
                     normalize_stock_symbol
+                )
+                # Match the 20D HL table's ranking source: live % Chg from Index Toppers.
+                try:
+                    _hl_rank_quotes = get_autogreen_live_prices(tuple(_all_hl_members))
+                except Exception:
+                    _hl_rank_quotes = {}
+                _hl_live_changes = pd.Series({
+                    normalize_stock_symbol(_quote_symbol): pd.to_numeric(
+                        _quote.get("change_pct"), errors="coerce"
+                    )
+                    for _quote_symbol, _quote in _hl_rank_quotes.items()
+                    if _quote.get("change_pct") is not None
+                })
+                _hl_data_ranked["_pct_chg_rank"] = _hl_data_ranked[
+                    "_normalized_symbol"
+                ].map(_hl_live_changes).combine_first(
+                    pd.to_numeric(_hl_data_ranked["% Chg"], errors="coerce")
                 )
                 for _index_name, _members in index_members.items():
                     _member_symbols = {
@@ -5508,8 +5524,8 @@ def render_index_toppers_dashboard():
                     _symbol = normalize_stock_symbol(_hl_row.get("Symbol"))
                     _high_distance = pd.to_numeric(_hl_row.get("20D High Distance"), errors="coerce")
                     _low_distance = pd.to_numeric(_hl_row.get("20D Low Distance"), errors="coerce")
-                    # T/B ranks are intentionally undefined while Index Rank is blank; never select a card.
-                    _rank_labels = []
+                    # Use the same index-specific live % Chg T/B ranks shown in 20D HL.
+                    _rank_labels = hl_rank_labels.get(_symbol, [])
                     _index_row = next(
                         (item for item in candidates + loser_candidates
                          if normalize_stock_symbol(item.get("Stock Name")) == _symbol),
