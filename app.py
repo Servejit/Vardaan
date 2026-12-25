@@ -3235,43 +3235,42 @@ def render_20d_hl_signal_dashboard():
         st.warning("No 20-session price history is currently available.")
         return
 
-    # T1-T5/B1-B5 are the daily % Chg ranks inside each index.
-    # Signal selection is separate: among T1-T5 or B1-B5, choose the
-    # eligible stock with the smallest absolute 20D High/Low distance.
+    # T1-T5/B1-B5 are ranked independently for every index using live % Chg.
+    # IMPORTANT: build the ranking pool from ALL official index constituents,
+    # never from display (which contains only stocks with 20-session history).
+    # 20D history controls whether a stock can appear in this table; it must
+    # never change another stock's rank within its index.
     index_rank_labels = {}
-    _rank_data = display.copy()
-    _rank_data["_normalized_symbol"] = _rank_data["Symbol"].map(normalize_stock_symbol)
-
-    # Use the exact same live quote source as Index Toppers for T/B ranking.
-    # This keeps LAURUSLABS' Midcap rank identical in both dashboards instead
-    # of mixing Index Toppers' intraday % change with 20D HL's daily-candle value.
     _rank_universe = list(dict.fromkeys(
         normalize_stock_symbol(item)
         for members in index_members.values()
         for item in members
         if normalize_stock_symbol(item)
     ))
+
+    # Use the same live quote source as Index Toppers for every constituent.
     try:
         _rank_quotes = get_autogreen_live_prices(tuple(_rank_universe))
     except Exception:
         _rank_quotes = {}
 
-    _rank_data["_pct_chg_rank"] = pd.to_numeric(
-        _rank_data["% Chg"], errors="coerce"
-    )
-    _same_source_changes = pd.Series({
-        symbol: pd.to_numeric(
-            quote.get("change_pct"), errors="coerce"
+    # Build ranking data from the complete index-member universe, not display.
+    _quote_changes_by_symbol = {}
+    for _quote_symbol, _quote in (_rank_quotes or {}).items():
+        _normalized_quote_symbol = normalize_stock_symbol(_quote_symbol)
+        _quote_change = pd.to_numeric(
+            (_quote or {}).get("change_pct"), errors="coerce"
         )
-        for symbol, quote in _rank_quotes.items()
-        if quote.get("change_pct") is not None
+        if _normalized_quote_symbol and pd.notna(_quote_change):
+            _quote_changes_by_symbol[_normalized_quote_symbol] = float(_quote_change)
+
+    _rank_data = pd.DataFrame({
+        "_normalized_symbol": _rank_universe
     })
-    _rank_data["_live_pct_chg_rank"] = _rank_data["_normalized_symbol"].map(
-        _same_source_changes
+    _rank_data["_pct_chg_rank"] = _rank_data["_normalized_symbol"].map(
+        _quote_changes_by_symbol
     )
-    _rank_data["_pct_chg_rank"] = _rank_data[
-        "_live_pct_chg_rank"
-    ].combine_first(_rank_data["_pct_chg_rank"])
+
     for index_name, members in index_members.items():
         _member_symbols = {
             normalize_stock_symbol(item) for item in members
@@ -3280,6 +3279,8 @@ def render_20d_hl_signal_dashboard():
         ranked_members = _rank_data[
             _rank_data["_normalized_symbol"].isin(_member_symbols)
         ].dropna(subset=["_pct_chg_rank"]).drop_duplicates("_normalized_symbol")
+
+        # Exactly the five highest live % Chg values receive T1-T5.
         top_movers = ranked_members.sort_values(
             ["_pct_chg_rank", "_normalized_symbol"],
             ascending=[False, True], kind="stable"
@@ -3288,6 +3289,8 @@ def render_20d_hl_signal_dashboard():
             top_movers["_normalized_symbol"].tolist(), start=1
         ):
             index_rank_labels.setdefault(symbol, []).append(f"T{rank}, {index_name}")
+
+        # Exactly the five lowest live % Chg values receive B1-B5.
         bottom_movers = ranked_members.sort_values(
             ["_pct_chg_rank", "_normalized_symbol"],
             ascending=[True, True], kind="stable"
