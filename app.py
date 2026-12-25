@@ -8914,7 +8914,7 @@ elif page == "Master Excel":
         st.caption("Admin tools are grouped by task. Open only the section you need.")
 
         with st.expander("Upload / Replace Master Excel", expanded=True):
-    # ========================================================
+            # ========================================================
             # UPLOAD / REPLACE
             # ========================================================
     
@@ -8954,7 +8954,7 @@ elif page == "Master Excel":
                         )
 
         with st.expander("20D HL Historical Data", expanded=False):
-    st.caption("Optional historical source for 20D High/Low calculations. If no file is stored, the existing Yahoo data source remains active.")
+            st.caption("Optional historical source for 20D High/Low calculations. If no file is stored, the existing Yahoo data source remains active.")
             existing_20d_file = get_20d_hl_file()
             if existing_20d_file:
                 st.success("20D HL file is uploaded and active. It is available to the dashboards only; no user download is provided.")
@@ -8982,7 +8982,7 @@ elif page == "Master Excel":
                     st.error(f"20D HL upload failed: {upload_20d_error}")
 
         with st.expander("Modify Workbook — Cell Values & Font Colours", expanded=False):
-    # ========================================================
+            # ========================================================
             # MODIFY
             # ========================================================
     
@@ -9175,7 +9175,7 @@ elif page == "Master Excel":
                     )
 
         with st.expander("Manual Stock of the Day Signals", expanded=False):
-    st.caption("Add any stock independently of Master Excel Column A. Saved entries appear on the Stock of the Day dashboard and sidebar.")
+            st.caption("Add any stock independently of Master Excel Column A. Saved entries appear on the Stock of the Day dashboard and sidebar.")
             with st.form("master_excel_manual_stock_day_form", clear_on_submit=True):
                 manual_symbol = st.text_input("Stock Name / NSE Symbol").strip().upper()
                 manual_side = st.selectbox("Signal", ["BUY", "SELL"])
@@ -9236,7 +9236,7 @@ elif page == "Master Excel":
                             st.error(f"Could not remove {m_symbol}: {remove_error}")
 
         with st.expander("Delete Master Excel", expanded=False):
-    # ========================================================
+            # ========================================================
             # DELETE MASTER
             # ========================================================
     
