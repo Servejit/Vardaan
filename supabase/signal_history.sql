@@ -47,9 +47,12 @@ begin
  if v_hits>=10 then return jsonb_build_object('action','LIMIT_REACHED','hit_count',v_hits); end if;
  -- Keep only the current trading day's history. This runs only when a new
  -- signal is actually about to be inserted, not on ordinary sidebar reads.
- perform pg_advisory_xact_lock(hashtext('signal_history_cleanup:'||v_trade_date::text));
  if exists (select 1 from public.signal_history where trade_date < v_trade_date) then
-  delete from public.signal_history where trade_date < v_trade_date;
+  -- Serialize only the one-time cleanup; ordinary signals avoid this lock.
+  perform pg_advisory_xact_lock(hashtext('signal_history_cleanup:'||v_trade_date::text));
+  if exists (select 1 from public.signal_history where trade_date < v_trade_date) then
+   delete from public.signal_history where trade_date < v_trade_date;
+  end if;
  end if;
 
  insert into public.signal_history(trade_date,symbol,side,entry_price,target_price,status,signal_at)
