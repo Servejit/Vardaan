@@ -8919,14 +8919,14 @@ elif page == "Master Excel":
         <div class="masterx-section"><span class="masterx-section-icon">⚙</span> ADMIN CONTROL PANEL</div>
         """, unsafe_allow_html=True)
         with st.expander("Upload / Replace Master Excel", expanded=True):
-            col_master_file, col_master_delete = st.columns([3, 1], gap="medium")
-            with col_master_file:
-                uploaded = st.file_uploader(
-                    "Upload Master Excel",
-                    type=["xlsx"],
-                    label_visibility="collapsed",
-                )
-                if st.button("Save Master File", use_container_width=True, disabled=not bool(uploaded), key="save_master_file_compact"):
+            uploaded = st.file_uploader(
+                "Upload Master Excel",
+                type=["xlsx"],
+                label_visibility="collapsed",
+            )
+            col_master_upload, col_master_delete = st.columns(2, gap="small")
+            with col_master_upload:
+                if st.button("Upload", use_container_width=True, disabled=not bool(uploaded), key="save_master_file_compact"):
                     try:
                         save_master(uploaded.getvalue())
                         st.success("Master file uploaded successfully.")
@@ -8934,9 +8934,7 @@ elif page == "Master Excel":
                     except Exception as e:
                         st.error(f"Upload error: {e}")
             with col_master_delete:
-                st.write("")
-                st.write("")
-                if st.button("Delete Master Excel", use_container_width=True, disabled=not bool(master), key="delete_master_from_upload_section"):
+                if st.button("Delete", use_container_width=True, disabled=not bool(master), key="delete_master_from_upload_section"):
                     try:
                         delete_master()
                         st.success("Master file deleted.")
@@ -8946,15 +8944,15 @@ elif page == "Master Excel":
 
         with st.expander("20D HL Historical Data", expanded=False):
             existing_20d_file = get_20d_hl_file()
-            col_20d_file, col_20d_delete = st.columns([3, 1], gap="medium")
-            with col_20d_file:
-                uploaded_20d_file = st.file_uploader(
-                    "Upload 20D HL Excel",
-                    type=["xlsx"],
-                    key="admin_upload_20d_hl_file",
-                    label_visibility="collapsed",
-                )
-                if st.button("Save 20D HL File", use_container_width=True, disabled=not bool(uploaded_20d_file), key="save_admin_20d_hl_file"):
+            uploaded_20d_file = st.file_uploader(
+                "Upload 20D HL Excel",
+                type=["xlsx"],
+                key="admin_upload_20d_hl_file",
+                label_visibility="collapsed",
+            )
+            col_20d_upload, col_20d_delete = st.columns(2, gap="small")
+            with col_20d_upload:
+                if st.button("Upload", use_container_width=True, disabled=not bool(uploaded_20d_file), key="save_admin_20d_hl_file"):
                     try:
                         candidate_bytes = uploaded_20d_file.getvalue()
                         candidate_ranges = _parse_uploaded_20d_hl_ranges(candidate_bytes)
@@ -8966,9 +8964,7 @@ elif page == "Master Excel":
                     except Exception as upload_20d_error:
                         st.error(f"20D HL upload failed: {upload_20d_error}")
             with col_20d_delete:
-                st.write("")
-                st.write("")
-                if st.button("Delete 20D HL File", use_container_width=True, disabled=not bool(existing_20d_file), key="delete_admin_20d_hl_file"):
+                if st.button("Delete", use_container_width=True, disabled=not bool(existing_20d_file), key="delete_admin_20d_hl_file"):
                     try:
                         delete_20d_hl_file()
                         st.success("20D HL file deleted. Existing Yahoo-based calculations are active again.")
