@@ -3333,11 +3333,8 @@ def render_20d_hl_signal_dashboard():
     # Keep only Master-file symbols in the visible table; extra index constituents
     # above are used only to calculate accurate T1..T5 / B1..B5 ranks.
     display = display[display["Symbol"].isin(display_symbols)].copy()
-    display["Index Rank"] = display["Symbol"].map(
-        lambda symbol: " | ".join(
-            index_rank_labels.get(normalize_stock_symbol(symbol), [])
-        ) or "—"
-    )
+    # Keep the Index Rank column visible but intentionally blank.
+    display["Index Rank"] = ""
     display["Symbol cell colour"] = "—"
     display["Price vs 20-day Low"] = display.apply(
         lambda row: f"₹{row['Live Price']:,.2f} vs ₹{row['20D Lowest Low']:,.2f} ({row['20D Low Distance']:+.2f}%)"
