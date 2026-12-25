@@ -595,6 +595,13 @@ def save_20d_hl_file(data):
 
 
 
+def delete_20d_hl_file():
+    admin.storage.from_(BUCKET).remove([TWENTY_D_HL_FILE])
+    get_20d_hl_file.clear()
+    _parse_uploaded_20d_hl_ranges.clear()
+    get_20d_hl_signal_data.clear()
+
+
 INDEX_CONSTITUENTS_CSV_URL = "https://raw.githubusercontent.com/Servejit/Vardaan/main/index_constituents.csv"
 
 def normalize_index_name(value):
@@ -8953,6 +8960,20 @@ elif page == "Master Excel":
                             f"Upload error: {e}"
                         )
 
+
+            st.divider()
+            st.markdown("**Delete Master Excel**")
+            if master:
+                if st.button("Delete Master Excel", use_container_width=True, key="delete_master_from_upload_section"):
+                    try:
+                        delete_master()
+                        st.success("Master file deleted.")
+                        st.rerun()
+                    except Exception as delete_error:
+                        st.error(f"Delete error: {delete_error}")
+            else:
+                st.info("There is no Master file to delete.")
+
         with st.expander("20D HL Historical Data", expanded=False):
             st.caption("Optional historical source for 20D High/Low calculations. If no file is stored, the existing Yahoo data source remains active.")
             existing_20d_file = get_20d_hl_file()
@@ -8981,6 +9002,19 @@ elif page == "Master Excel":
                 except Exception as upload_20d_error:
                     st.error(f"20D HL upload failed: {upload_20d_error}")
 
+
+            st.divider()
+            st.markdown("**Delete 20D HL File**")
+            if existing_20d_file:
+                if st.button("Delete 20D HL File", use_container_width=True, key="delete_admin_20d_hl_file"):
+                    try:
+                        delete_20d_hl_file()
+                        st.success("20D HL file deleted. Existing Yahoo-based calculations are active again.")
+                        st.rerun()
+                    except Exception as delete_20d_error:
+                        st.error(f"20D HL delete failed: {delete_20d_error}")
+            else:
+                st.info("There is no 20D HL file to delete.")
         with st.expander("Change Matching Cell Font Colour", expanded=False):
             # ========================================================
             # MODIFY
@@ -9183,48 +9217,6 @@ elif page == "Master Excel":
                             st.rerun()
                         except Exception as remove_error:
                             st.error(f"Could not remove {m_symbol}: {remove_error}")
-
-        with st.expander("Delete Master Excel", expanded=False):
-            # ========================================================
-            # DELETE MASTER
-            # ========================================================
-    
-            st.divider()
-    
-            st.markdown("""
-            <div class="masterx-section"><span class="masterx-section-icon">⌫</span> DELETE MASTER FILE</div>
-            """, unsafe_allow_html=True)
-    
-            if master:
-    
-                if st.button(
-                    "Delete Master Excel",
-                    use_container_width=True
-                ):
-    
-                    try:
-    
-                        delete_master()
-    
-                        st.success(
-                            "Master file deleted."
-                        )
-    
-                        st.rerun()
-    
-                    except Exception as e:
-                        st.error(
-                            f"Delete error: {e}"
-                        )
-    
-            else:
-    
-                st.info(
-                    "There is no Master file to delete."
-                )
-    
-            # ========================================================
-            # ========================================================
 
         # USER MANAGEMENT — ICE BLUE ADMIN CENTRE
         # ========================================================
