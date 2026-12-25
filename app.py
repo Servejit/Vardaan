@@ -8934,87 +8934,58 @@ elif page == "Master Excel":
                 type=["xlsx"]
             )
     
-            if uploaded:
-    
-                if st.button(
-                    "Save Master File",
-                    use_container_width=True
-                ):
-    
+            col_master_upload, col_master_delete = st.columns(2, gap="small")
+            with col_master_upload:
+                if st.button("Save Master File", use_container_width=True, disabled=not bool(uploaded), key="save_master_file_compact"):
                     try:
-    
-                        # Save ORIGINAL bytes directly.
-                        # No pandas rewriting.
-                        save_master(
-                            uploaded.getvalue()
-                        )
-    
-                        st.success(
-                            "Master file uploaded successfully."
-                        )
-    
+                        save_master(uploaded.getvalue())
+                        st.success("Master file uploaded successfully.")
                         st.rerun()
-    
                     except Exception as e:
-                        st.error(
-                            f"Upload error: {e}"
-                        )
-
-
-            st.divider()
-            st.markdown("**Delete Master Excel**")
-            if master:
-                if st.button("Delete Master Excel", use_container_width=True, key="delete_master_from_upload_section"):
+                        st.error(f"Upload error: {e}")
+            with col_master_delete:
+                if st.button("Delete Master Excel", use_container_width=True, disabled=not bool(master), key="delete_master_from_upload_section"):
                     try:
                         delete_master()
                         st.success("Master file deleted.")
                         st.rerun()
                     except Exception as delete_error:
                         st.error(f"Delete error: {delete_error}")
-            else:
-                st.info("There is no Master file to delete.")
 
         with st.expander("20D HL Historical Data", expanded=False):
             st.caption("Optional historical source for 20D High/Low calculations. If no file is stored, the existing Yahoo data source remains active.")
             existing_20d_file = get_20d_hl_file()
             if existing_20d_file:
-                st.success("20D HL file is uploaded and active. It is available to the dashboards only; no user download is provided.")
+                st.caption("20D HL file: Active")
             else:
-                st.info("No 20D HL file uploaded. Existing Yahoo-based calculations are active.")
+                st.caption("20D HL file: Not uploaded — Yahoo source active")
             uploaded_20d_file = st.file_uploader(
                 "Upload / replace 20D HL Excel file",
                 type=["xlsx"],
                 key="admin_upload_20d_hl_file",
             )
-            if uploaded_20d_file and st.button(
-                "Save 20D HL File",
-                use_container_width=True,
-                key="save_admin_20d_hl_file",
-            ):
-                try:
-                    candidate_bytes = uploaded_20d_file.getvalue()
-                    candidate_ranges = _parse_uploaded_20d_hl_ranges(candidate_bytes)
-                    if not candidate_ranges:
-                        raise ValueError("The workbook must contain daily sheets with Symbol, High and Low columns.")
-                    save_20d_hl_file(candidate_bytes)
-                    st.success(f"20D HL file uploaded successfully. {len(candidate_ranges)} stock symbols were recognised.")
-                    st.rerun()
-                except Exception as upload_20d_error:
-                    st.error(f"20D HL upload failed: {upload_20d_error}")
-
-
-            st.divider()
-            st.markdown("**Delete 20D HL File**")
-            if existing_20d_file:
-                if st.button("Delete 20D HL File", use_container_width=True, key="delete_admin_20d_hl_file"):
+            col_20d_upload, col_20d_delete = st.columns(2, gap="small")
+            with col_20d_upload:
+                if st.button("Save 20D HL File", use_container_width=True, disabled=not bool(uploaded_20d_file), key="save_admin_20d_hl_file"):
+                    try:
+                        candidate_bytes = uploaded_20d_file.getvalue()
+                        candidate_ranges = _parse_uploaded_20d_hl_ranges(candidate_bytes)
+                        if not candidate_ranges:
+                            raise ValueError("The workbook must contain daily sheets with Symbol, High and Low columns.")
+                        save_20d_hl_file(candidate_bytes)
+                        st.success(f"20D HL file uploaded successfully. {len(candidate_ranges)} stock symbols were recognised.")
+                        st.rerun()
+                    except Exception as upload_20d_error:
+                        st.error(f"20D HL upload failed: {upload_20d_error}")
+            with col_20d_delete:
+                if st.button("Delete 20D HL File", use_container_width=True, disabled=not bool(existing_20d_file), key="delete_admin_20d_hl_file"):
                     try:
                         delete_20d_hl_file()
                         st.success("20D HL file deleted. Existing Yahoo-based calculations are active again.")
                         st.rerun()
                     except Exception as delete_20d_error:
                         st.error(f"20D HL delete failed: {delete_20d_error}")
-            else:
-                st.info("There is no 20D HL file to delete.")
+
         with st.expander("Change Matching Cell Font Colour", expanded=False):
             # ========================================================
             # MODIFY
