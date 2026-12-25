@@ -3231,9 +3231,26 @@ def render_20d_hl_signal_dashboard():
     with st.spinner(f"Calculating 20-day High / Low for {len(symbols)} stocks..."):
         display = get_20d_hl_signal_data(symbols)
 
+    # Keep every stock from the Master file in the table, even when Yahoo
+    # has no 20-session history for that symbol. Missing market values stay blank.
+    _history_columns = [
+        "Symbol", "Session Date", "Live Price", "20D Highest High",
+        "20D High Distance", "20D Lowest Low", "20D Low Distance",
+        "Today Open", "Today High", "Today Low", "Previous Close", "% Chg",
+        "O2L (%)", "O2H (%)", "Quote status", "Sessions Checked",
+    ]
     if display.empty:
-        st.warning("No 20-session price history is currently available.")
-        return
+        display = pd.DataFrame(columns=_history_columns)
+    else:
+        display = display.reindex(columns=_history_columns)
+
+    _master_stock_rows = pd.DataFrame({
+        "Symbol": list(dict.fromkeys(
+            str(item).strip().upper() for item in display_symbols
+            if str(item).strip() and str(item).strip().lower() not in {"nan", "none"}
+        ))
+    })
+    display = _master_stock_rows.merge(display, on="Symbol", how="left", sort=False)
 
     # T1-T5/B1-B5 are ranked independently for every index using live % Chg.
     # IMPORTANT: build the ranking pool from ALL official index constituents,
@@ -3339,14 +3356,12 @@ def render_20d_hl_signal_dashboard():
     _ranked_display_rows = []
     for _display_row in display.to_dict("records"):
         _normalized_symbol = normalize_stock_symbol(_display_row.get("Symbol"))
-        for _rank_label in index_rank_labels.get(_normalized_symbol, []):
+        _stock_rank_labels = index_rank_labels.get(_normalized_symbol, []) or ["-"]
+        for _rank_label in _stock_rank_labels:
             _separate_rank_row = dict(_display_row)
             _separate_rank_row["Index Rank"] = _rank_label
             _ranked_display_rows.append(_separate_rank_row)
     display = pd.DataFrame(_ranked_display_rows)
-    if display.empty:
-        st.warning("No stocks from the selected indexes have a usable 20-session price history and % Chg rank.")
-        return
     display["Symbol cell colour"] = "—"
     display["Price vs 20-day Low"] = display.apply(
         lambda row: f"₹{row['Live Price']:,.2f} vs ₹{row['20D Lowest Low']:,.2f} ({row['20D Low Distance']:+.2f}%)"
