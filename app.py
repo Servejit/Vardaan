@@ -2947,6 +2947,76 @@ def get_20d_hl_signal_data(symbols):
             except Exception:
                 continue
 
+    # Yahoo batch downloads can omit individual NSE tickers or return a row
+    # without a usable daily % change. Recover those constituents one-by-one so
+    # index T1..T5 / B1..B5 ranks are not silently lost from the rank universe.
+    rows_by_symbol = {
+        normalize_stock_symbol(item.get("Symbol")): item
+        for item in rows
+        if normalize_stock_symbol(item.get("Symbol"))
+    }
+    for symbol in unique_symbols:
+        normalized = normalize_stock_symbol(symbol)
+        existing = rows_by_symbol.get(normalized)
+        if existing is not None and pd.notna(existing.get("% Chg")):
+            continue
+        ticker = str(symbol).strip().upper() + ".NS"
+        try:
+            one_daily = yf.download(
+                tickers=ticker, period="2mo", interval="1d",
+                auto_adjust=False, progress=False, threads=False, timeout=20
+            )
+            if one_daily is None or one_daily.empty:
+                continue
+            if isinstance(one_daily.columns, pd.MultiIndex):
+                if ticker in one_daily.columns.get_level_values(0):
+                    one_daily = one_daily[ticker]
+                elif ticker in one_daily.columns.get_level_values(-1):
+                    one_daily = one_daily.xs(ticker, axis=1, level=-1)
+                else:
+                    one_daily.columns = one_daily.columns.get_level_values(0)
+            daily_frame = one_daily.dropna(how="all").sort_index()
+            if "Close" not in daily_frame.columns:
+                continue
+            daily_frame = daily_frame.dropna(subset=["Close"])
+            if len(daily_frame) < 2:
+                continue
+            latest = daily_frame.iloc[-1]
+            previous_close = _autogreen_number(daily_frame["Close"].iloc[-2])
+            latest_close = _autogreen_number(latest.get("Close"))
+            if latest_close is None or previous_close in (None, 0):
+                continue
+            daily_pct_change = ((latest_close - previous_close) / previous_close) * 100
+            if existing is not None:
+                existing["% Chg"] = daily_pct_change
+                continue
+            last20_daily = daily_frame.tail(20)
+            highest20 = _autogreen_number(last20_daily["High"].max()) if "High" in last20_daily.columns else None
+            lowest20 = _autogreen_number(last20_daily["Low"].min()) if "Low" in last20_daily.columns else None
+            day_open = _autogreen_number(latest.get("Open"))
+            day_high = _autogreen_number(latest.get("High"))
+            day_low = _autogreen_number(latest.get("Low"))
+            rows.append({
+                "Symbol": normalized,
+                "Session Date": pd.Timestamp(daily_frame.index[-1]).strftime("%d %b %Y"),
+                "Live Price": latest_close,
+                "20D Highest High": highest20,
+                "20D High Distance": ((highest20 - latest_close) / highest20 * 100) if highest20 and highest20 > 0 else None,
+                "20D Lowest Low": lowest20,
+                "20D Low Distance": ((latest_close - lowest20) / lowest20 * 100) if lowest20 and lowest20 > 0 else None,
+                "Today Open": day_open,
+                "Today High": day_high,
+                "Today Low": day_low,
+                "Previous Close": previous_close,
+                "% Chg": daily_pct_change,
+                "O2L (%)": ((day_low - day_open) / day_open * 100) if day_low is not None and day_open not in (None, 0) else None,
+                "O2H (%)": ((day_high - day_open) / day_open * 100) if day_high is not None and day_open not in (None, 0) else None,
+                "Quote status": "Yahoo daily fallback — " + pd.Timestamp(daily_frame.index[-1]).strftime("%d %b %Y"),
+                "Sessions Checked": len(last20_daily),
+            })
+        except Exception:
+            continue
+
     result = pd.DataFrame(rows)
     if not result.empty:
         result["_Nearest Distance"] = result[
