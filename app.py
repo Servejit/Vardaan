@@ -3348,18 +3348,16 @@ def get_20d_hl_signal_data(symbols):
 
 
 def render_header_flower_refresh():
-    """Render a click-to-advance, ten-colour refresh flower with no shimmer."""
+    """Render a click-to-advance, solid-colour refresh flower with no shimmer."""
     refresh_colours = [["#8A6500","#FFD84D","#FFF1A6"],["#43206F","#A66BFF","#E7D6FF"],["#14532D","#45C878","#C8F5D8"],["#8F2858","#FF78B7","#FFD7EA"],["#123D78","#4E9BFF","#D5E9FF"],["#8A3B08","#FF9A3D","#FFE0B8"],["#075B5B","#39C6B5","#C8F4ED"],["#7D1725","#F04D5E","#FFD0D5"],["#76520A","#E9B949","#FFF0B8"],["#303841","#B8C0C9","#F5F7F9"]]
     colour_index = int(st.session_state.get("header_flower_colour_index", 0)) % len(refresh_colours)
     dark_colour, flower_colour, light_colour = refresh_colours[colour_index]
-    active_gradient = f"linear-gradient(135deg,{dark_colour} 0%,{flower_colour} 52%,{light_colour} 100%)"
     css = """
         <style>
         [data-testid="stAppViewContainer"] .st-key-header_flower_refresh {
-            position:relative !important; display:flex !important;
-            justify-content:center !important; align-items:center !important;
-            width:100% !important; height:5.5rem !important; z-index:10 !important;
-            margin:0.65rem auto 0.08rem auto !important; padding:0 !important;
+            position:relative !important; display:flex !important; justify-content:center !important;
+            align-items:center !important; width:100% !important; height:5.5rem !important;
+            z-index:10 !important; margin:0.65rem auto 0.08rem auto !important; padding:0 !important;
         }
         [data-testid="stAppViewContainer"] .st-key-header_flower_refresh,
         [data-testid="stAppViewContainer"] .st-key-header_flower_refresh [data-testid="stButton"] {
@@ -3373,35 +3371,34 @@ def render_header_flower_refresh():
             position:relative !important; display:flex !important; align-items:center !important;
             justify-content:center !important; width:5.5rem !important; min-width:5.5rem !important;
             max-width:5.5rem !important; height:5.5rem !important; min-height:5.5rem !important;
-            padding:0 !important; margin:0 !important;
-            border:2px solid __LIGHT_COLOUR__ !important; border-radius:50% !important;
-            color:transparent !important; -webkit-text-fill-color:transparent !important;
-            background:#E8F5E9 !important;
-            box-shadow:0 0 0 2px __LIGHT_COLOUR__, 0 1px 4px rgba(39,135,71,.12) !important;
-            cursor:pointer !important;
-            transition:background .18s ease,border-color .18s ease,transform .18s ease,box-shadow .18s ease !important;
+            padding:0 !important; margin:0 !important; border:2px solid __LIGHT__ !important;
+            border-radius:50% !important; color:transparent !important;
+            -webkit-text-fill-color:transparent !important; background:#E8F5E9 !important;
+            box-shadow:0 0 0 2px __LIGHT__, 0 1px 4px rgba(39,135,71,.12) !important;
+            cursor:pointer !important; animation:none !important; transition:none !important;
         }
         [data-testid="stAppViewContainer"] .st-key-header_flower_refresh button::after {
             content:"" !important; position:absolute !important; inset:0 !important;
-            display:block !important; border-radius:50% !important; pointer-events:none !important; z-index:3 !important;
-            box-shadow:0 0 0 4px __LIGHT_COLOUR__ !important;
+            display:block !important; border-radius:50% !important; pointer-events:none !important;
+            z-index:3 !important; box-shadow:0 0 0 4px __LIGHT__ !important;
+            animation:none !important; background:none !important; opacity:1 !important;
         }
         [data-testid="stAppViewContainer"] .st-key-header_flower_refresh button::before {
             content:"" !important; display:block !important; position:absolute !important;
             left:50% !important; top:50% !important; width:72px !important; height:44px !important;
             margin:0 !important; transform:translate(-50%,-50%) !important;
-            background-image:__ACTIVE_GRADIENT__ !important; background-size:100% 100% !important;
-            animation:none !important;
-            filter:drop-shadow(0 0 3px __LIGHT_COLOUR__) drop-shadow(0 0 6px __LIGHT_COLOUR__) !important;
+            background-color:__FLOWER__ !important; background-image:none !important;
+            background-size:100% 100% !important; animation:none !important;
+            transition:none !important; filter:drop-shadow(0 0 3px __LIGHT__) !important;
             -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 72' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M60 58 C43 43 43 24 60 8 C77 24 77 43 60 58Z'/%3E%3Cpath d='M55 58 C34 51 22 35 27 20 C43 26 54 40 55 58Z'/%3E%3Cpath d='M65 58 C86 51 98 35 93 20 C77 26 66 40 65 58Z'/%3E%3Cpath d='M49 59 C30 60 16 52 10 40 C28 38 43 45 49 59Z'/%3E%3Cpath d='M71 59 C90 60 104 52 110 40 C92 38 77 45 71 59Z'/%3E%3Cpath d='M34 64 Q60 69 86 64'/%3E%3C/svg%3E") center / contain no-repeat !important;
             mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 72' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M60 58 C43 43 43 24 60 8 C77 24 77 43 60 58Z'/%3E%3Cpath d='M55 58 C34 51 22 35 27 20 C43 26 54 40 55 58Z'/%3E%3Cpath d='M65 58 C86 51 98 35 93 20 C77 26 66 40 65 58Z'/%3E%3Cpath d='M49 59 C30 60 16 52 10 40 C28 38 43 45 49 59Z'/%3E%3Cpath d='M71 59 C90 60 104 52 110 40 C92 38 77 45 71 59Z'/%3E%3Cpath d='M34 64 Q60 69 86 64'/%3E%3C/svg%3E") center / contain no-repeat !important;
-            pointer-events:none !important;
+            pointer-events:none !important; opacity:1 !important;
         }
         [data-testid="stAppViewContainer"] .st-key-header_flower_refresh button:hover {
-            transform:none !important; border-color:__LIGHT_COLOUR__ !important; background:#DCEEDD !important;
+            transform:none !important; border-color:__LIGHT__ !important; background:#DCEEDD !important;
         }
         [data-testid="stAppViewContainer"] .st-key-header_flower_refresh button:focus-visible {
-            outline:2px solid __LIGHT_COLOUR__ !important; outline-offset:3px !important;
+            outline:2px solid __LIGHT__ !important; outline-offset:3px !important;
         }
         [data-testid="stAppViewContainer"] .st-key-header_flower_refresh button p { display:none !important; }
         [data-testid="stMainBlockContainer"] h1 { text-align:center !important; }
@@ -3410,8 +3407,7 @@ def render_header_flower_refresh():
         }
         </style>
     """
-    css = (css.replace("__ACTIVE_GRADIENT__", active_gradient)
-              .replace("__LIGHT_COLOUR__", light_colour))
+    css = css.replace("__FLOWER__", flower_colour).replace("__LIGHT__", light_colour)
     st.markdown(css, unsafe_allow_html=True)
     if st.button(
         " ",
