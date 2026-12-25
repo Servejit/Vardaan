@@ -2962,22 +2962,45 @@ def get_20d_hl_signal_data(symbols):
             continue
         ticker = str(symbol).strip().upper() + ".NS"
         try:
-            one_daily = yf.download(
-                tickers=ticker, period="2mo", interval="1d",
-                auto_adjust=False, progress=False, threads=False, timeout=20
-            )
-            if one_daily is None or one_daily.empty:
+            # Try the download endpoint first, then Yahoo's per-ticker
+            # history endpoint. Some NSE symbols intermittently return an
+            # empty or differently-shaped batch/download response.
+            try:
+                one_daily = yf.download(
+                    tickers=ticker, period="2mo", interval="1d",
+                    auto_adjust=False, progress=False, threads=False, timeout=20
+                )
+            except Exception:
+                one_daily = pd.DataFrame()
+
+            def _normalise_single_ticker_frame(frame):
+                if frame is None or frame.empty:
+                    return pd.DataFrame()
+                if isinstance(frame.columns, pd.MultiIndex):
+                    if ticker in frame.columns.get_level_values(0):
+                        frame = frame[ticker]
+                    elif ticker in frame.columns.get_level_values(-1):
+                        frame = frame.xs(ticker, axis=1, level=-1)
+                    elif frame.columns.get_level_values(0).nunique() == 1:
+                        frame.columns = frame.columns.get_level_values(0)
+                    elif frame.columns.get_level_values(-1).nunique() == 1:
+                        frame.columns = frame.columns.get_level_values(-1)
+                return frame
+
+            one_daily = _normalise_single_ticker_frame(one_daily)
+            if one_daily.empty or "Close" not in one_daily.columns:
+                try:
+                    one_daily = yf.Ticker(ticker).history(
+                        period="2mo", interval="1d", auto_adjust=False
+                    )
+                except Exception:
+                    one_daily = pd.DataFrame()
+                one_daily = _normalise_single_ticker_frame(one_daily)
+
+            if one_daily.empty or "Close" not in one_daily.columns:
                 continue
-            if isinstance(one_daily.columns, pd.MultiIndex):
-                if ticker in one_daily.columns.get_level_values(0):
-                    one_daily = one_daily[ticker]
-                elif ticker in one_daily.columns.get_level_values(-1):
-                    one_daily = one_daily.xs(ticker, axis=1, level=-1)
-                else:
-                    one_daily.columns = one_daily.columns.get_level_values(0)
+
             daily_frame = one_daily.dropna(how="all").sort_index()
-            if "Close" not in daily_frame.columns:
-                continue
             daily_frame = daily_frame.dropna(subset=["Close"])
             if len(daily_frame) < 2:
                 continue
