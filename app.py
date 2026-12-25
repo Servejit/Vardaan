@@ -5319,17 +5319,43 @@ def render_index_toppers_dashboard():
             hl_data = get_20d_hl_signal_data(hl_symbols)
             if not hl_data.empty:
                 hl_rank_labels = {}
+                # T1-T5 are the five constituents nearest to their 20D High.
+                # B1-B5 are the five constituents nearest to their 20D Low.
+                # Rank by absolute distance, not daily % change, so the closest
+                # qualifying symbols are never pushed out by unrelated momentum.
+                _hl_data_ranked = hl_data.copy()
+                _hl_data_ranked["_high_distance_rank"] = pd.to_numeric(
+                    _hl_data_ranked["20D High Distance"], errors="coerce"
+                ).abs()
+                _hl_data_ranked["_low_distance_rank"] = pd.to_numeric(
+                    _hl_data_ranked["20D Low Distance"], errors="coerce"
+                ).abs()
+                _hl_data_ranked["_normalized_symbol"] = _hl_data_ranked["Symbol"].map(
+                    normalize_stock_symbol
+                )
                 for _index_name, _members in index_members.items():
                     _member_symbols = {normalize_stock_symbol(item) for item in _members}
-                    _ranked = hl_data[
-                        hl_data["Symbol"].map(normalize_stock_symbol).isin(_member_symbols)
-                        & pd.to_numeric(hl_data["% Chg"], errors="coerce").notna()
-                    ].sort_values("% Chg", ascending=False, kind="stable")
-                    for _rank, _symbol in enumerate(_ranked.head(5)["Symbol"].tolist(), start=1):
-                        hl_rank_labels.setdefault(_symbol, []).append(f"T{_rank}, {_index_name}")
+                    _index_rows = _hl_data_ranked[
+                        _hl_data_ranked["_normalized_symbol"].isin(_member_symbols)
+                    ]
+                    _top_nearest = _index_rows.dropna(
+                        subset=["_high_distance_rank"]
+                    ).sort_values(
+                        ["_high_distance_rank", "_normalized_symbol"],
+                        ascending=[True, True], kind="stable"
+                    ).drop_duplicates("_normalized_symbol").head(5)
                     for _rank, _symbol in enumerate(
-                        _ranked.tail(5).sort_values("% Chg", ascending=True, kind="stable")["Symbol"].tolist(),
-                        start=1,
+                        _top_nearest["_normalized_symbol"].tolist(), start=1
+                    ):
+                        hl_rank_labels.setdefault(_symbol, []).append(f"T{_rank}, {_index_name}")
+                    _bottom_nearest = _index_rows.dropna(
+                        subset=["_low_distance_rank"]
+                    ).sort_values(
+                        ["_low_distance_rank", "_normalized_symbol"],
+                        ascending=[True, True], kind="stable"
+                    ).drop_duplicates("_normalized_symbol").head(5)
+                    for _rank, _symbol in enumerate(
+                        _bottom_nearest["_normalized_symbol"].tolist(), start=1
                     ):
                         hl_rank_labels.setdefault(_symbol, []).append(f"B{_rank}, {_index_name}")
 
@@ -5343,7 +5369,7 @@ def render_index_toppers_dashboard():
                          if normalize_stock_symbol(item.get("Stock Name")) == _symbol),
                         {},
                     )
-                    if pd.notna(_high_distance) and _high_distance <= 1.0:
+                    if pd.notna(_high_distance) and abs(float(_high_distance)) <= 1.0:
                         # BUY eligibility is restricted to T1-T5; distance selects within that group.
                         _buy_ranks = [label for label in _rank_labels if label.startswith("T")]
                         if _buy_ranks:
@@ -5363,7 +5389,7 @@ def render_index_toppers_dashboard():
                                     "O2H%": _index_row.get("O2H%"),
                                 },
                             })
-                    if pd.notna(_low_distance) and _low_distance >= 0 and _low_distance <= 1.0:
+                    if pd.notna(_low_distance) and abs(float(_low_distance)) <= 1.0:
                         # SELL eligibility is restricted to B1-B5; distance selects within that group.
                         _sell_ranks = [label for label in _rank_labels if label.startswith("B")]
                         if _sell_ranks:
