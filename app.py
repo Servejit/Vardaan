@@ -3455,25 +3455,25 @@ def render_header_flower_refresh():
         }
         @keyframes refreshTenColourShimmer {
             0% { background-image:linear-gradient(135deg,#8A6500 0%,#FFD84D 34%,#FFFFFF 48%,#FFF1A6 54%,#FFD84D 68%,#8A6500 100%); background-position:0% 0%; }
-            9% { background-image:linear-gradient(135deg,#8A6500 0%,#FFD84D 34%,#FFFFFF 48%,#FFF1A6 54%,#FFD84D 68%,#8A6500 100%); background-position:100% 100%; }
+            9.99% { background-image:linear-gradient(135deg,#8A6500 0%,#FFD84D 34%,#FFFFFF 48%,#FFF1A6 54%,#FFD84D 68%,#8A6500 100%); background-position:100% 100%; }
             10% { background-image:linear-gradient(135deg,#43206F 0%,#A66BFF 34%,#FFFFFF 48%,#E7D6FF 54%,#A66BFF 68%,#43206F 100%); background-position:0% 0%; }
-            19% { background-image:linear-gradient(135deg,#43206F 0%,#A66BFF 34%,#FFFFFF 48%,#E7D6FF 54%,#A66BFF 68%,#43206F 100%); background-position:100% 100%; }
+            19.99% { background-image:linear-gradient(135deg,#43206F 0%,#A66BFF 34%,#FFFFFF 48%,#E7D6FF 54%,#A66BFF 68%,#43206F 100%); background-position:100% 100%; }
             20% { background-image:linear-gradient(135deg,#14532D 0%,#45C878 34%,#FFFFFF 48%,#C8F5D8 54%,#45C878 68%,#14532D 100%); background-position:0% 0%; }
-            29% { background-image:linear-gradient(135deg,#14532D 0%,#45C878 34%,#FFFFFF 48%,#C8F5D8 54%,#45C878 68%,#14532D 100%); background-position:100% 100%; }
+            29.99% { background-image:linear-gradient(135deg,#14532D 0%,#45C878 34%,#FFFFFF 48%,#C8F5D8 54%,#45C878 68%,#14532D 100%); background-position:100% 100%; }
             30% { background-image:linear-gradient(135deg,#8F2858 0%,#FF78B7 34%,#FFFFFF 48%,#FFD7EA 54%,#FF78B7 68%,#8F2858 100%); background-position:0% 0%; }
-            39% { background-image:linear-gradient(135deg,#8F2858 0%,#FF78B7 34%,#FFFFFF 48%,#FFD7EA 54%,#FF78B7 68%,#8F2858 100%); background-position:100% 100%; }
+            39.99% { background-image:linear-gradient(135deg,#8F2858 0%,#FF78B7 34%,#FFFFFF 48%,#FFD7EA 54%,#FF78B7 68%,#8F2858 100%); background-position:100% 100%; }
             40% { background-image:linear-gradient(135deg,#123D78 0%,#4E9BFF 34%,#FFFFFF 48%,#D5E9FF 54%,#4E9BFF 68%,#123D78 100%); background-position:0% 0%; }
-            49% { background-image:linear-gradient(135deg,#123D78 0%,#4E9BFF 34%,#FFFFFF 48%,#D5E9FF 54%,#4E9BFF 68%,#123D78 100%); background-position:100% 100%; }
+            49.99% { background-image:linear-gradient(135deg,#123D78 0%,#4E9BFF 34%,#FFFFFF 48%,#D5E9FF 54%,#4E9BFF 68%,#123D78 100%); background-position:100% 100%; }
             50% { background-image:linear-gradient(135deg,#8A3B08 0%,#FF9A3D 34%,#FFFFFF 48%,#FFE0B8 54%,#FF9A3D 68%,#8A3B08 100%); background-position:0% 0%; }
-            59% { background-image:linear-gradient(135deg,#8A3B08 0%,#FF9A3D 34%,#FFFFFF 48%,#FFE0B8 54%,#FF9A3D 68%,#8A3B08 100%); background-position:100% 100%; }
+            59.99% { background-image:linear-gradient(135deg,#8A3B08 0%,#FF9A3D 34%,#FFFFFF 48%,#FFE0B8 54%,#FF9A3D 68%,#8A3B08 100%); background-position:100% 100%; }
             60% { background-image:linear-gradient(135deg,#075B5B 0%,#39C6B5 34%,#FFFFFF 48%,#C8F4ED 54%,#39C6B5 68%,#075B5B 100%); background-position:0% 0%; }
-            69% { background-image:linear-gradient(135deg,#075B5B 0%,#39C6B5 34%,#FFFFFF 48%,#C8F4ED 54%,#39C6B5 68%,#075B5B 100%); background-position:100% 100%; }
+            69.99% { background-image:linear-gradient(135deg,#075B5B 0%,#39C6B5 34%,#FFFFFF 48%,#C8F4ED 54%,#39C6B5 68%,#075B5B 100%); background-position:100% 100%; }
             70% { background-image:linear-gradient(135deg,#7D1725 0%,#F04D5E 34%,#FFFFFF 48%,#FFD0D5 54%,#F04D5E 68%,#7D1725 100%); background-position:0% 0%; }
-            79% { background-image:linear-gradient(135deg,#7D1725 0%,#F04D5E 34%,#FFFFFF 48%,#FFD0D5 54%,#F04D5E 68%,#7D1725 100%); background-position:100% 100%; }
+            79.99% { background-image:linear-gradient(135deg,#7D1725 0%,#F04D5E 34%,#FFFFFF 48%,#FFD0D5 54%,#F04D5E 68%,#7D1725 100%); background-position:100% 100%; }
             80% { background-image:linear-gradient(135deg,#76520A 0%,#E9B949 34%,#FFFFFF 48%,#FFF0B8 54%,#E9B949 68%,#76520A 100%); background-position:0% 0%; }
-            89% { background-image:linear-gradient(135deg,#76520A 0%,#E9B949 34%,#FFFFFF 48%,#FFF0B8 54%,#E9B949 68%,#76520A 100%); background-position:100% 100%; }
+            89.99% { background-image:linear-gradient(135deg,#76520A 0%,#E9B949 34%,#FFFFFF 48%,#FFF0B8 54%,#E9B949 68%,#76520A 100%); background-position:100% 100%; }
             90% { background-image:linear-gradient(135deg,#303841 0%,#B8C0C9 34%,#FFFFFF 48%,#F5F7F9 54%,#B8C0C9 68%,#303841 100%); background-position:0% 0%; }
-            99% { background-image:linear-gradient(135deg,#303841 0%,#B8C0C9 34%,#FFFFFF 48%,#F5F7F9 54%,#B8C0C9 68%,#303841 100%); background-position:100% 100%; }
+            99.99% { background-image:linear-gradient(135deg,#303841 0%,#B8C0C9 34%,#FFFFFF 48%,#F5F7F9 54%,#B8C0C9 68%,#303841 100%); background-position:100% 100%; }
             100% { background-image:linear-gradient(135deg,#8A6500 0%,#FFD84D 34%,#FFFFFF 48%,#FFF1A6 54%,#FFD84D 68%,#8A6500 100%); background-position:0% 0%; }
         }
         @media (prefers-reduced-motion:reduce) {
