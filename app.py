@@ -3271,21 +3271,6 @@ def render_20d_hl_signal_dashboard():
         _quote_changes_by_symbol
     )
 
-    # Fallback to the 20D data's daily % Chg only for symbols whose live
-    # quote is unavailable. This prevents a missing Yahoo quote from removing
-    # a constituent (such as LAURUSLABS) from the Top/Bottom ranking.
-    _history_changes_by_symbol = {}
-    for _history_row in display.to_dict("records"):
-        _history_symbol = normalize_stock_symbol(_history_row.get("Symbol"))
-        _history_change = pd.to_numeric(
-            _history_row.get("% Chg"), errors="coerce"
-        )
-        if _history_symbol and pd.notna(_history_change):
-            _history_changes_by_symbol[_history_symbol] = float(_history_change)
-    _rank_data["_pct_chg_rank"] = _rank_data["_pct_chg_rank"].combine_first(
-        _rank_data["_normalized_symbol"].map(_history_changes_by_symbol)
-    )
-
     for index_name, members in index_members.items():
         _member_symbols = {
             normalize_stock_symbol(item) for item in members
