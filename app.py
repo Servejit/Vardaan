@@ -3349,7 +3349,7 @@ def get_20d_hl_signal_data(symbols):
 
 def render_header_flower_refresh():
     """Render a click-to-advance, solid-colour refresh flower with no shimmer."""
-    refresh_colours = [["#8A6500","#FFD84D","#FFF1A6"],["#43206F","#A66BFF","#E7D6FF"],["#14532D","#45C878","#C8F5D8"],["#8F2858","#FF78B7","#FFD7EA"],["#123D78","#4E9BFF","#D5E9FF"],["#8A3B08","#FF9A3D","#FFE0B8"],["#075B5B","#39C6B5","#C8F4ED"],["#7D1725","#F04D5E","#FFD0D5"],["#76520A","#E9B949","#FFF0B8"],["#303841","#B8C0C9","#F5F7F9"]]
+    refresh_colours = [["#43206F","#A66BFF","#E7D6FF"],["#14532D","#45C878","#C8F5D8"],["#8F2858","#FF78B7","#FFD7EA"],["#123D78","#4E9BFF","#D5E9FF"],["#075B5B","#39C6B5","#C8F4ED"],["#7D1725","#F04D5E","#FFD0D5"],["#76520A","#E9B949","#FFF0B8"],["#303841","#B8C0C9","#F5F7F9"],["#00566B","#00B8D9","#CFF7FF"],["#762078","#D946EF","#F8D7FF"]]
     colour_index = int(st.session_state.get("header_flower_colour_index", 0)) % len(refresh_colours)
     dark_colour, flower_colour, light_colour = refresh_colours[colour_index]
     css = """
