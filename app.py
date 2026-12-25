@@ -119,8 +119,6 @@ def render_signal_history_sidebar():
             '<path d="M71 59 C90 60 104 52 110 40 C92 38 77 45 71 59Z"/>'
             '</g></svg><span style="font-size:12px;font-weight:900;color:' + base
             + ';white-space:nowrap;">' + html.escape(symbol) + '</span></div>' + badge + '</div>',
-            '<div style="font-size:8px;font-weight:900;letter-spacing:1px;color:' + base
-            + ';text-align:center;margin:1px 0 4px;">S H I M M E R I N G</div>',
         ]
         for side in ("BUY", "SELL"):
             side_rows = [item for item in items if str(item.get("side", "")).upper() == side]
