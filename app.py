@@ -3355,10 +3355,10 @@ def lighten_refresh_colour(hex_colour, amount=0.22):
 
 
 def render_header_flower_refresh():
-    """Render the circular refresh control with a fixed black-and-silver flower."""
-    active_gradient = "linear-gradient(135deg,#111318 0%,#252A31 30%,#B8C0C9 48%,#F5F7F9 58%,#8A939E 76%,#171A20 100%)"
-    middle_glow = "#C7CDD4"
-    active_ring = "0 0 0 6px #DDE2E7, 0 0 0 4px #20242A, 0 0 0 2px #AEB6BF"
+    """Render the refresh flower with a ten-colour diagonal shimmer sequence."""
+    active_gradient = "linear-gradient(135deg,#8A6500 0%,#FFD84D 34%,#FFFFFF 48%,#FFF1A6 54%,#FFD84D 68%,#8A6500 100%)"
+    middle_glow = "#FFF1A6"
+    active_ring = "0 0 0 6px #FFF1A6, 0 0 0 4px #303841, 0 0 0 2px #B8C0C9"
     css = """
         <style>
         [data-testid="stAppViewContainer"] .st-key-header_flower_refresh {
@@ -3428,7 +3428,7 @@ def render_header_flower_refresh():
             transform:translate(-50%,-50%) !important;
             background-image:__ACTIVE_GRADIENT__ !important;
             background-size:220% 220% !important;
-            animation:refreshBlackSilverShimmer 3.2s ease-in-out infinite !important;
+            animation:refreshTenColourShimmer 30s linear infinite !important;
             filter:drop-shadow(0 0 3px __MIDDLE_GLOW__) drop-shadow(0 0 7px __MIDDLE_GLOW__) !important;
             -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 72' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M60 58 C43 43 43 24 60 8 C77 24 77 43 60 58Z'/%3E%3Cpath d='M55 58 C34 51 22 35 27 20 C43 26 54 40 55 58Z'/%3E%3Cpath d='M65 58 C86 51 98 35 93 20 C77 26 66 40 65 58Z'/%3E%3Cpath d='M49 59 C30 60 16 52 10 40 C28 38 43 45 49 59Z'/%3E%3Cpath d='M71 59 C90 60 104 52 110 40 C92 38 77 45 71 59Z'/%3E%3Cpath d='M34 64 Q60 69 86 64'/%3E%3C/svg%3E") center / contain no-repeat !important;
             mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 72' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M60 58 C43 43 43 24 60 8 C77 24 77 43 60 58Z'/%3E%3Cpath d='M55 58 C34 51 22 35 27 20 C43 26 54 40 55 58Z'/%3E%3Cpath d='M65 58 C86 51 98 35 93 20 C77 26 66 40 65 58Z'/%3E%3Cpath d='M49 59 C30 60 16 52 10 40 C28 38 43 45 49 59Z'/%3E%3Cpath d='M71 59 C90 60 104 52 110 40 C92 38 77 45 71 59Z'/%3E%3Cpath d='M34 64 Q60 69 86 64'/%3E%3C/svg%3E") center / contain no-repeat !important;
@@ -3453,9 +3453,28 @@ def render_header_flower_refresh():
                 margin:0.65rem auto 0.08rem auto !important;
             }
         }
-        @keyframes refreshBlackSilverShimmer {
-            0%,100% { background-position:0% 50%; filter:brightness(0.92) drop-shadow(0 0 3px #AEB6BF) drop-shadow(0 0 7px #AEB6BF); }
-            50% { background-position:100% 50%; filter:brightness(1.22) drop-shadow(0 0 5px #F5F7F9) drop-shadow(0 0 11px #C7CDD4); }
+        @keyframes refreshTenColourShimmer {
+            0% { background-image:linear-gradient(135deg,#8A6500 0%,#FFD84D 34%,#FFFFFF 48%,#FFF1A6 54%,#FFD84D 68%,#8A6500 100%); background-position:0% 0%; }
+            9% { background-image:linear-gradient(135deg,#8A6500 0%,#FFD84D 34%,#FFFFFF 48%,#FFF1A6 54%,#FFD84D 68%,#8A6500 100%); background-position:100% 100%; }
+            10% { background-image:linear-gradient(135deg,#43206F 0%,#A66BFF 34%,#FFFFFF 48%,#E7D6FF 54%,#A66BFF 68%,#43206F 100%); background-position:0% 0%; }
+            19% { background-image:linear-gradient(135deg,#43206F 0%,#A66BFF 34%,#FFFFFF 48%,#E7D6FF 54%,#A66BFF 68%,#43206F 100%); background-position:100% 100%; }
+            20% { background-image:linear-gradient(135deg,#14532D 0%,#45C878 34%,#FFFFFF 48%,#C8F5D8 54%,#45C878 68%,#14532D 100%); background-position:0% 0%; }
+            29% { background-image:linear-gradient(135deg,#14532D 0%,#45C878 34%,#FFFFFF 48%,#C8F5D8 54%,#45C878 68%,#14532D 100%); background-position:100% 100%; }
+            30% { background-image:linear-gradient(135deg,#8F2858 0%,#FF78B7 34%,#FFFFFF 48%,#FFD7EA 54%,#FF78B7 68%,#8F2858 100%); background-position:0% 0%; }
+            39% { background-image:linear-gradient(135deg,#8F2858 0%,#FF78B7 34%,#FFFFFF 48%,#FFD7EA 54%,#FF78B7 68%,#8F2858 100%); background-position:100% 100%; }
+            40% { background-image:linear-gradient(135deg,#123D78 0%,#4E9BFF 34%,#FFFFFF 48%,#D5E9FF 54%,#4E9BFF 68%,#123D78 100%); background-position:0% 0%; }
+            49% { background-image:linear-gradient(135deg,#123D78 0%,#4E9BFF 34%,#FFFFFF 48%,#D5E9FF 54%,#4E9BFF 68%,#123D78 100%); background-position:100% 100%; }
+            50% { background-image:linear-gradient(135deg,#8A3B08 0%,#FF9A3D 34%,#FFFFFF 48%,#FFE0B8 54%,#FF9A3D 68%,#8A3B08 100%); background-position:0% 0%; }
+            59% { background-image:linear-gradient(135deg,#8A3B08 0%,#FF9A3D 34%,#FFFFFF 48%,#FFE0B8 54%,#FF9A3D 68%,#8A3B08 100%); background-position:100% 100%; }
+            60% { background-image:linear-gradient(135deg,#075B5B 0%,#39C6B5 34%,#FFFFFF 48%,#C8F4ED 54%,#39C6B5 68%,#075B5B 100%); background-position:0% 0%; }
+            69% { background-image:linear-gradient(135deg,#075B5B 0%,#39C6B5 34%,#FFFFFF 48%,#C8F4ED 54%,#39C6B5 68%,#075B5B 100%); background-position:100% 100%; }
+            70% { background-image:linear-gradient(135deg,#7D1725 0%,#F04D5E 34%,#FFFFFF 48%,#FFD0D5 54%,#F04D5E 68%,#7D1725 100%); background-position:0% 0%; }
+            79% { background-image:linear-gradient(135deg,#7D1725 0%,#F04D5E 34%,#FFFFFF 48%,#FFD0D5 54%,#F04D5E 68%,#7D1725 100%); background-position:100% 100%; }
+            80% { background-image:linear-gradient(135deg,#76520A 0%,#E9B949 34%,#FFFFFF 48%,#FFF0B8 54%,#E9B949 68%,#76520A 100%); background-position:0% 0%; }
+            89% { background-image:linear-gradient(135deg,#76520A 0%,#E9B949 34%,#FFFFFF 48%,#FFF0B8 54%,#E9B949 68%,#76520A 100%); background-position:100% 100%; }
+            90% { background-image:linear-gradient(135deg,#303841 0%,#B8C0C9 34%,#FFFFFF 48%,#F5F7F9 54%,#B8C0C9 68%,#303841 100%); background-position:0% 0%; }
+            99% { background-image:linear-gradient(135deg,#303841 0%,#B8C0C9 34%,#FFFFFF 48%,#F5F7F9 54%,#B8C0C9 68%,#303841 100%); background-position:100% 100%; }
+            100% { background-image:linear-gradient(135deg,#8A6500 0%,#FFD84D 34%,#FFFFFF 48%,#FFF1A6 54%,#FFD84D 68%,#8A6500 100%); background-position:0% 0%; }
         }
         @media (prefers-reduced-motion:reduce) {
             [data-testid="stAppViewContainer"] .st-key-header_flower_refresh button,
