@@ -3256,23 +3256,22 @@ def render_20d_hl_signal_dashboard():
     except Exception:
         _rank_quotes = {}
 
-    _rank_data["_pct_chg_rank"] = _rank_data["_normalized_symbol"].map(
-        lambda symbol: (
-            pd.to_numeric(
-                _rank_quotes.get(symbol, {}).get("change_pct"),
-                errors="coerce"
-            )
-            if _rank_quotes.get(symbol, {}).get("change_pct") is not None
-            else pd.to_numeric(
-                _rank_data.loc[
-                    _rank_data["_normalized_symbol"] == symbol, "% Chg"
-                ].iloc[0],
-                errors="coerce"
-            )
-            if (_rank_data["_normalized_symbol"] == symbol).any()
-            else float("nan")
-        )
+    _rank_data["_pct_chg_rank"] = pd.to_numeric(
+        _rank_data["% Chg"], errors="coerce"
     )
+    _same_source_changes = pd.Series({
+        symbol: pd.to_numeric(
+            quote.get("change_pct"), errors="coerce"
+        )
+        for symbol, quote in _rank_quotes.items()
+        if quote.get("change_pct") is not None
+    })
+    _rank_data["_live_pct_chg_rank"] = _rank_data["_normalized_symbol"].map(
+        _same_source_changes
+    )
+    _rank_data["_pct_chg_rank"] = _rank_data[
+        "_live_pct_chg_rank"
+    ].combine_first(_rank_data["_pct_chg_rank"])
     for index_name, members in index_members.items():
         _member_symbols = {
             normalize_stock_symbol(item) for item in members
