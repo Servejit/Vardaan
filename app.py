@@ -5480,39 +5480,38 @@ def render_index_toppers_dashboard():
             hl_data = get_20d_hl_signal_data(hl_symbols)
             if not hl_data.empty:
                 hl_rank_labels = {}
-                # T/B rank is based on daily % Chg within each index:
-                # T1 is the highest % Chg; B1 is the lowest % Chg.
-                # The card itself is then selected by the smallest absolute
-                # 20D High/Low distance among eligible T1-T5/B1-B5 stocks.
-                _hl_data_ranked = hl_data.copy()
-                _hl_data_ranked["_normalized_symbol"] = _hl_data_ranked["Symbol"].map(
-                    normalize_stock_symbol
-                )
-                # Match the 20D HL table's ranking source: live % Chg from Index Toppers.
+                # Rank every official index constituent, independently of 20D history.
+                # The 20D history is used only later to decide which stocks can
+                # produce a BUY/SELL signal card, never to change T1-T5/B1-B5.
                 try:
                     _hl_rank_quotes = get_autogreen_live_prices(tuple(_all_hl_members))
                 except Exception:
                     _hl_rank_quotes = {}
-                _hl_live_changes = pd.Series({
-                    normalize_stock_symbol(_quote_symbol): pd.to_numeric(
-                        _quote.get("change_pct"), errors="coerce"
+                _hl_live_changes = {}
+                for _quote_symbol, _quote in (_hl_rank_quotes or {}).items():
+                    _normalized_quote_symbol = normalize_stock_symbol(_quote_symbol)
+                    _quote_change = pd.to_numeric(
+                        (_quote or {}).get("change_pct"), errors="coerce"
                     )
-                    for _quote_symbol, _quote in _hl_rank_quotes.items()
-                    if _quote.get("change_pct") is not None
+                    if _normalized_quote_symbol and pd.notna(_quote_change):
+                        _hl_live_changes[_normalized_quote_symbol] = float(_quote_change)
+
+                _hl_rank_data = pd.DataFrame({
+                    "_normalized_symbol": _all_hl_members
                 })
-                _hl_data_ranked["_pct_chg_rank"] = _hl_data_ranked[
+                _hl_rank_data["_pct_chg_rank"] = _hl_rank_data[
                     "_normalized_symbol"
-                ].map(_hl_live_changes).combine_first(
-                    pd.to_numeric(_hl_data_ranked["% Chg"], errors="coerce")
-                )
+                ].map(_hl_live_changes)
+
                 for _index_name, _members in index_members.items():
                     _member_symbols = {
                         normalize_stock_symbol(item) for item in _members
                         if normalize_stock_symbol(item)
                     }
-                    _index_rows = _hl_data_ranked[
-                        _hl_data_ranked["_normalized_symbol"].isin(_member_symbols)
+                    _index_rows = _hl_rank_data[
+                        _hl_rank_data["_normalized_symbol"].isin(_member_symbols)
                     ].dropna(subset=["_pct_chg_rank"]).drop_duplicates("_normalized_symbol")
+
                     _top_movers = _index_rows.sort_values(
                         ["_pct_chg_rank", "_normalized_symbol"],
                         ascending=[False, True], kind="stable"
@@ -5521,6 +5520,7 @@ def render_index_toppers_dashboard():
                         _top_movers["_normalized_symbol"].tolist(), start=1
                     ):
                         hl_rank_labels.setdefault(_symbol, []).append(f"T{_rank}, {_index_name}")
+
                     _bottom_movers = _index_rows.sort_values(
                         ["_pct_chg_rank", "_normalized_symbol"],
                         ascending=[True, True], kind="stable"
