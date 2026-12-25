@@ -8918,6 +8918,9 @@ elif page == "Master Excel":
         st.markdown("""
         <div class="masterx-section"><span class="masterx-section-icon">⚙</span> ADMIN CONTROL PANEL</div>
         """, unsafe_allow_html=True)
+        admin_file_action_message = st.session_state.pop("admin_file_action_message", None)
+        if admin_file_action_message:
+            st.success(admin_file_action_message)
         with st.expander("Upload / Replace Master Excel", expanded=True):
             uploaded = st.file_uploader(
                 "Upload Master Excel",
@@ -8929,7 +8932,7 @@ elif page == "Master Excel":
                 if st.button("Upload", use_container_width=True, disabled=not bool(uploaded), key="save_master_file_compact"):
                     try:
                         save_master(uploaded.getvalue())
-                        st.success("Master file uploaded successfully.")
+                        st.session_state["admin_file_action_message"] = "Master file uploaded successfully."
                         st.rerun()
                     except Exception as e:
                         st.error(f"Upload error: {e}")
@@ -8937,7 +8940,7 @@ elif page == "Master Excel":
                 if st.button("Delete", use_container_width=True, disabled=not bool(master), key="delete_master_from_upload_section"):
                     try:
                         delete_master()
-                        st.success("Master file deleted.")
+                        st.session_state["admin_file_action_message"] = "Master file deleted successfully."
                         st.rerun()
                     except Exception as delete_error:
                         st.error(f"Delete error: {delete_error}")
@@ -8959,7 +8962,7 @@ elif page == "Master Excel":
                         if not candidate_ranges:
                             raise ValueError("The workbook must contain daily sheets with Symbol, High and Low columns.")
                         save_20d_hl_file(candidate_bytes)
-                        st.success(f"20D HL file uploaded successfully. {len(candidate_ranges)} stock symbols were recognised.")
+                        st.session_state["admin_file_action_message"] = f"20D HL file uploaded successfully. {len(candidate_ranges)} stock symbols were recognised."
                         st.rerun()
                     except Exception as upload_20d_error:
                         st.error(f"20D HL upload failed: {upload_20d_error}")
@@ -8967,7 +8970,7 @@ elif page == "Master Excel":
                 if st.button("Delete", use_container_width=True, disabled=not bool(existing_20d_file), key="delete_admin_20d_hl_file"):
                     try:
                         delete_20d_hl_file()
-                        st.success("20D HL file deleted. Existing Yahoo-based calculations are active again.")
+                        st.session_state["admin_file_action_message"] = "20D HL file deleted successfully. Existing Yahoo-based calculations are active again."
                         st.rerun()
                     except Exception as delete_20d_error:
                         st.error(f"20D HL delete failed: {delete_20d_error}")
