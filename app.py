@@ -8918,17 +8918,7 @@ elif page == "Master Excel":
         st.markdown("""
         <div class="masterx-section"><span class="masterx-section-icon">⚙</span> ADMIN CONTROL PANEL</div>
         """, unsafe_allow_html=True)
-        st.caption("Admin tools are grouped by task. Open only the section you need.")
-
         with st.expander("Upload / Replace Master Excel", expanded=True):
-            # ========================================================
-            # UPLOAD / REPLACE
-            # ========================================================
-    
-            st.markdown("""
-            <div class="masterx-section"><span class="masterx-section-icon">⇧</span> UPLOAD / REPLACE MASTER FILE</div>
-            """, unsafe_allow_html=True)
-    
             uploaded = st.file_uploader(
                 "Select .xlsx file",
                 type=["xlsx"]
@@ -8953,12 +8943,7 @@ elif page == "Master Excel":
                         st.error(f"Delete error: {delete_error}")
 
         with st.expander("20D HL Historical Data", expanded=False):
-            st.caption("Optional historical source for 20D High/Low calculations. If no file is stored, the existing Yahoo data source remains active.")
             existing_20d_file = get_20d_hl_file()
-            if existing_20d_file:
-                st.caption("20D HL file: Active")
-            else:
-                st.caption("20D HL file: Not uploaded — Yahoo source active")
             uploaded_20d_file = st.file_uploader(
                 "Upload / replace 20D HL Excel file",
                 type=["xlsx"],
@@ -8993,12 +8978,6 @@ elif page == "Master Excel":
     
             if master:
     
-                st.divider()
-    
-                st.markdown("""
-                <div class="masterx-section"><span class="masterx-section-icon">✎</span> CHANGE MATCHING CELL FONT COLOUR</div>
-                """, unsafe_allow_html=True)
-    
                 try:
     
                     wb = load_workbook(
@@ -9013,14 +8992,6 @@ elif page == "Master Excel":
     
                     ws = wb[sheet]
     
-                    # Change font colour only for matching values in the selected sheet and column.
-                    st.divider()
-                    st.markdown("**Change Matching Cell Font Colour**")
-                    st.caption(
-                        f"Only cells matching the entered value in the selected sheet ({sheet}) "
-                        "and column will change. All matching cells are updated; other sheets "
-                        "and cells remain unchanged."
-                    )
                     match_col1, match_col2 = st.columns(2)
                     with match_col1:
                         match_column_letter = st.text_input(
