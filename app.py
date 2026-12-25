@@ -8981,7 +8981,7 @@ elif page == "Master Excel":
                 except Exception as upload_20d_error:
                     st.error(f"20D HL upload failed: {upload_20d_error}")
 
-        with st.expander("Modify Workbook — Cell Values & Font Colours", expanded=False):
+        with st.expander("Change Matching Cell Font Colour", expanded=False):
             # ========================================================
             # MODIFY
             # ========================================================
@@ -8991,7 +8991,7 @@ elif page == "Master Excel":
                 st.divider()
     
                 st.markdown("""
-                <div class="masterx-section"><span class="masterx-section-icon">✎</span> MODIFY MASTER EXCEL</div>
+                <div class="masterx-section"><span class="masterx-section-icon">✎</span> CHANGE MATCHING CELL FONT COLOUR</div>
                 """, unsafe_allow_html=True)
     
                 try:
@@ -9007,57 +9007,6 @@ elif page == "Master Excel":
                     )
     
                     ws = wb[sheet]
-    
-                    cell = st.text_input(
-                        "Cell Address",
-                        value="A1"
-                    ).strip().upper()
-    
-                    try:
-    
-                        old_value = ws[cell].value
-    
-                        st.write(
-                            f"Current value: "
-                            f"`{old_value}`"
-                        )
-    
-                        new_value = st.text_input(
-                            "New Value",
-                            value=(
-                                ""
-                                if old_value is None
-                                else str(old_value)
-                            )
-                        )
-    
-                        if st.button(
-                            "Save Cell Change",
-                            use_container_width=True
-                        ):
-    
-                            # ONLY change cell value.
-                            # Existing Excel formatting remains.
-                            ws[cell].value = new_value
-    
-                            output = io.BytesIO()
-    
-                            wb.save(output)
-    
-                            save_master(
-                                output.getvalue()
-                            )
-    
-                            st.success(
-                                "Cell updated successfully."
-                            )
-    
-                            st.rerun()
-    
-                    except Exception:
-                        st.error(
-                            "Invalid cell address."
-                        )
     
                     # Change font colour only for matching values in the selected sheet and column.
                     st.divider()
