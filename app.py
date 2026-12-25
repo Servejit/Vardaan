@@ -91,9 +91,15 @@ def render_signal_history_sidebar():
         if locked:
             badge = '<span style="color:#9B1C31;background:#F9DCE1;">LIMIT REACHED</span>'
         elif active and str(active.get("side", "")).upper() == "BUY":
-            badge = '<span style="color:#176B2C;background:#DDF2DF;">BUY</span>'
+            badge = ('<span style="display:inline-block;padding:3px 7px;border-radius:999px;'
+                     'font-size:9px;font-weight:950;letter-spacing:.45px;'
+                     'color:#176B2C;background:#DDF2DF;border:1px solid #A9D8B0;">'
+                     'BUY SIGNAL</span>')
         elif active:
-            badge = '<span style="color:#A61B29;background:#F8D7DA;">SELL</span>'
+            badge = ('<span style="display:inline-block;padding:3px 7px;border-radius:999px;'
+                     'font-size:9px;font-weight:950;letter-spacing:.45px;'
+                     'color:#A61B29;background:#F8D7DA;border:1px solid #E8AEB6;">'
+                     'SELL SIGNAL</span>')
         else:
             badge = ""
         flower_id = "signalHistoryFlower_" + re.sub(r"[^A-Za-z0-9_]", "_", symbol)
