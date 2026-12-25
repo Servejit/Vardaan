@@ -8908,378 +8908,375 @@ elif page == "Master Excel":
     # ============================================================
 
     if is_admin:
-
-        st.divider()
-        st.markdown("**20D HL DATA FILE**")
-        st.caption("Optional historical source for 20D High/Low calculations. If no file is stored, the existing Yahoo data source remains active.")
-        existing_20d_file = get_20d_hl_file()
-        if existing_20d_file:
-            st.success("20D HL file is uploaded and active. It is available to the dashboards only; no user download is provided.")
-        else:
-            st.info("No 20D HL file uploaded. Existing Yahoo-based calculations are active.")
-        uploaded_20d_file = st.file_uploader(
-            "Upload / replace 20D HL Excel file",
-            type=["xlsx"],
-            key="admin_upload_20d_hl_file",
-        )
-        if uploaded_20d_file and st.button(
-            "Save 20D HL File",
-            use_container_width=True,
-            key="save_admin_20d_hl_file",
-        ):
-            try:
-                candidate_bytes = uploaded_20d_file.getvalue()
-                candidate_ranges = _parse_uploaded_20d_hl_ranges(candidate_bytes)
-                if not candidate_ranges:
-                    raise ValueError("The workbook must contain daily sheets with Symbol, High and Low columns.")
-                save_20d_hl_file(candidate_bytes)
-                st.success(f"20D HL file uploaded successfully. {len(candidate_ranges)} stock symbols were recognised.")
-                st.rerun()
-            except Exception as upload_20d_error:
-                st.error(f"20D HL upload failed: {upload_20d_error}")
-
-        st.divider()
-        st.markdown("**MANUAL STOCK OF THE DAY SIGNALS**")
-        st.caption("Add any stock independently of Master Excel Column A. Saved entries appear on the Stock of the Day dashboard and sidebar.")
-        with st.form("master_excel_manual_stock_day_form", clear_on_submit=True):
-            manual_symbol = st.text_input("Stock Name / NSE Symbol").strip().upper()
-            manual_side = st.selectbox("Signal", ["BUY", "SELL"])
-            manual_entry = st.number_input("Entry Price", min_value=0.0, step=0.05, format="%.2f")
-            manual_target = st.number_input("Target Price", min_value=0.0, step=0.05, format="%.2f")
-            manual_submit = st.form_submit_button("Save Manual Stock Signal", use_container_width=True)
-        if manual_submit:
-            try:
-                if not manual_symbol or manual_entry <= 0 or manual_target <= 0:
-                    st.error("Enter stock name, Entry Price and Target Price above zero.")
-                else:
-                    upsert_stock_day_manual_record(manual_symbol, manual_side, manual_entry, manual_target)
-                    st.success(f"{manual_symbol} {manual_side} signal saved permanently.")
-                    st.rerun()
-            except Exception as manual_error:
-                st.error(f"Could not save manual signal: {manual_error}")
-
-        saved_manual_entries = load_stock_day_manual_entries()
-        if saved_manual_entries:
-            st.markdown("**Saved Manual Signals**")
-            for manual_item in saved_manual_entries:
-                m_symbol = normalize_stock_symbol(manual_item.get("symbol"))
-                m_side = str(manual_item.get("side", "BUY")).upper()
-                m_status = "TARGET ACHIEVED" if manual_item.get("achieved") else "ACTIVE"
-                st.write(f"{m_symbol} · {m_side} · {m_status}")
-                with st.form(f"restart_manual_stock_{m_symbol}_{m_side}", clear_on_submit=False):
-                    restart_entry = st.number_input(
-                        f"{m_symbol} {m_side} New Entry Price",
-                        min_value=0.0, value=float(manual_item.get("entry") or 0.0),
-                        step=0.05, format="%.2f",
-                    )
-                    restart_target = st.number_input(
-                        f"{m_symbol} {m_side} New Target Price",
-                        min_value=0.0, value=float(manual_item.get("target") or 0.0),
-                        step=0.05, format="%.2f",
-                    )
-                    restart_submit = st.form_submit_button("Start New Signal", use_container_width=True)
-                if restart_submit:
-                    if restart_entry <= 0 or restart_target <= 0:
-                        st.error("Enter new Entry Price and Target Price above zero.")
-                    else:
-                        try:
-                            upsert_stock_day_manual_record(
-                                m_symbol, m_side, restart_entry, restart_target,
-                                reset_achieved=True,
-                            )
-                            st.success(f"{m_symbol} {m_side} restarted as a new signal.")
-                            st.rerun()
-                        except Exception as restart_error:
-                            st.error(f"Could not restart {m_symbol}: {restart_error}")
-                if st.button(f"Remove {m_symbol} {m_side}", key=f"remove_manual_stock_{m_symbol}_{m_side}"):
-                    try:
-                        remaining = [item for item in saved_manual_entries
-                                     if stock_day_manual_key(item.get("symbol"), item.get("side")) != stock_day_manual_key(m_symbol, m_side)]
-                        save_stock_day_manual_entries(remaining)
-                        st.rerun()
-                    except Exception as remove_error:
-                        st.error(f"Could not remove {m_symbol}: {remove_error}")
-
-
-
-
-        st.divider()
-
         st.markdown("""
         <div class="masterx-section"><span class="masterx-section-icon">⚙</span> ADMIN CONTROL PANEL</div>
         """, unsafe_allow_html=True)
+        st.caption("Admin tools are grouped by task. Open only the section you need.")
 
-        # ========================================================
-        # UPLOAD / REPLACE
-        # ========================================================
-
-        st.markdown("""
-        <div class="masterx-section"><span class="masterx-section-icon">⇧</span> UPLOAD / REPLACE MASTER FILE</div>
-        """, unsafe_allow_html=True)
-
-        uploaded = st.file_uploader(
-            "Select .xlsx file",
-            type=["xlsx"]
-        )
-
-        if uploaded:
-
-            if st.button(
-                "Save Master File",
-                use_container_width=True
-            ):
-
-                try:
-
-                    # Save ORIGINAL bytes directly.
-                    # No pandas rewriting.
-                    save_master(
-                        uploaded.getvalue()
-                    )
-
-                    st.success(
-                        "Master file uploaded successfully."
-                    )
-
-                    st.rerun()
-
-                except Exception as e:
-                    st.error(
-                        f"Upload error: {e}"
-                    )
-
-        # ========================================================
-        # MODIFY
-        # ========================================================
-
-        if master:
-
-            st.divider()
-
+        with st.expander("Upload / Replace Master Excel", expanded=True):
+    # ========================================================
+            # UPLOAD / REPLACE
+            # ========================================================
+    
             st.markdown("""
-            <div class="masterx-section"><span class="masterx-section-icon">✎</span> MODIFY MASTER EXCEL</div>
+            <div class="masterx-section"><span class="masterx-section-icon">⇧</span> UPLOAD / REPLACE MASTER FILE</div>
             """, unsafe_allow_html=True)
-
-            try:
-
-                wb = load_workbook(
-                    io.BytesIO(master),
-                    data_only=False
-                )
-
-                sheet = st.selectbox(
-                    "Select Sheet",
-                    wb.sheetnames
-                )
-
-                ws = wb[sheet]
-
-                cell = st.text_input(
-                    "Cell Address",
-                    value="A1"
-                ).strip().upper()
-
-                try:
-
-                    old_value = ws[cell].value
-
-                    st.write(
-                        f"Current value: "
-                        f"`{old_value}`"
-                    )
-
-                    new_value = st.text_input(
-                        "New Value",
-                        value=(
-                            ""
-                            if old_value is None
-                            else str(old_value)
-                        )
-                    )
-
-                    if st.button(
-                        "Save Cell Change",
-                        use_container_width=True
-                    ):
-
-                        # ONLY change cell value.
-                        # Existing Excel formatting remains.
-                        ws[cell].value = new_value
-
-                        output = io.BytesIO()
-
-                        wb.save(output)
-
-                        save_master(
-                            output.getvalue()
-                        )
-
-                        st.success(
-                            "Cell updated successfully."
-                        )
-
-                        st.rerun()
-
-                except Exception:
-                    st.error(
-                        "Invalid cell address."
-                    )
-
-                # Change font colour only for matching values in the selected sheet and column.
-                st.divider()
-                st.markdown("**Change Matching Cell Font Colour**")
-                st.caption(
-                    f"Only cells matching the entered value in the selected sheet ({sheet}) "
-                    "and column will change. All matching cells are updated; other sheets "
-                    "and cells remain unchanged."
-                )
-                match_col1, match_col2 = st.columns(2)
-                with match_col1:
-                    match_column_letter = st.text_input(
-                        "Column Letter",
-                        value="A",
-                        key="master_match_font_column_letter",
-                    ).strip().upper()
-                    match_cell_value = st.text_area(
-                        "Cell Value(s) to Find",
-                        value="",
-                        key="master_match_font_cell_value",
-                        placeholder="Paste one stock per line, or separate symbols with commas/spaces. Example:\n360ONE\nNESTLEIND\nSUZLON",
-                        height=130,
-                    ).strip()
-                with match_col2:
-                    # Only White and Black remain available in Master Excel.
-                    # Reset any older saved Green/Red selection before rendering.
-                    if st.session_state.get("master_match_font_colour_name") not in ("White", "Black"):
-                        st.session_state["master_match_font_colour_name"] = "White"
-                    match_font_colour_name = st.selectbox(
-                        "Font Colour",
-                        ["White", "Black"],
-                        key="master_match_font_colour_name",
-                    )
-
-                match_font_colour_hex = {
-                    "White": "FFFFFFFF",
-                    "Black": "FF000000",
-                }[match_font_colour_name]
-
+    
+            uploaded = st.file_uploader(
+                "Select .xlsx file",
+                type=["xlsx"]
+            )
+    
+            if uploaded:
+    
                 if st.button(
-                    "Apply Font Colour to Matching Cells",
-                    use_container_width=True,
-                    key="apply_master_matching_cell_font_colour",
+                    "Save Master File",
+                    use_container_width=True
                 ):
-                    if not re.fullmatch(r"[A-Z]{1,3}", match_column_letter):
-                        st.error("Enter a valid Excel column letter, such as A or U.")
-                    elif not match_cell_value:
-                        st.error("Enter one or more cell values, such as VEDL or 360ONE.")
-                    else:
-                        try:
-                            from openpyxl.utils.cell import column_index_from_string
-                            match_column_index = column_index_from_string(match_column_letter)
-                            match_values = list(dict.fromkeys(
-                                value.strip().casefold()
-                                for value in re.split(r"[\s,;]+", match_cell_value)
-                                if value.strip()
-                            ))
-                            if match_column_index > ws.max_column:
-                                st.warning(
-                                    f"Column {match_column_letter} has no matching cells "
-                                    f"in the selected sheet ({sheet})."
-                                )
-                            else:
-                                wanted_values = set(match_values)
-                                changed_cells = []
-                                found_values = set()
-                                for row_number in range(1, ws.max_row + 1):
-                                    target_cell = ws.cell(
-                                        row=row_number,
-                                        column=match_column_index,
-                                    )
-                                    cell_value = target_cell.value
-                                    if cell_value is None:
-                                        continue
-                                    normalized_value = str(cell_value).strip().casefold()
-                                    if normalized_value in wanted_values:
-                                        updated_font = copy.copy(target_cell.font)
-                                        updated_font.color = match_font_colour_hex
-                                        target_cell.font = updated_font
-                                        changed_cells.append(target_cell.coordinate)
-                                        found_values.add(normalized_value)
+    
+                    try:
+    
+                        # Save ORIGINAL bytes directly.
+                        # No pandas rewriting.
+                        save_master(
+                            uploaded.getvalue()
+                        )
+    
+                        st.success(
+                            "Master file uploaded successfully."
+                        )
+    
+                        st.rerun()
+    
+                    except Exception as e:
+                        st.error(
+                            f"Upload error: {e}"
+                        )
 
-                                if not changed_cells:
+        with st.expander("20D HL Historical Data", expanded=False):
+    st.caption("Optional historical source for 20D High/Low calculations. If no file is stored, the existing Yahoo data source remains active.")
+            existing_20d_file = get_20d_hl_file()
+            if existing_20d_file:
+                st.success("20D HL file is uploaded and active. It is available to the dashboards only; no user download is provided.")
+            else:
+                st.info("No 20D HL file uploaded. Existing Yahoo-based calculations are active.")
+            uploaded_20d_file = st.file_uploader(
+                "Upload / replace 20D HL Excel file",
+                type=["xlsx"],
+                key="admin_upload_20d_hl_file",
+            )
+            if uploaded_20d_file and st.button(
+                "Save 20D HL File",
+                use_container_width=True,
+                key="save_admin_20d_hl_file",
+            ):
+                try:
+                    candidate_bytes = uploaded_20d_file.getvalue()
+                    candidate_ranges = _parse_uploaded_20d_hl_ranges(candidate_bytes)
+                    if not candidate_ranges:
+                        raise ValueError("The workbook must contain daily sheets with Symbol, High and Low columns.")
+                    save_20d_hl_file(candidate_bytes)
+                    st.success(f"20D HL file uploaded successfully. {len(candidate_ranges)} stock symbols were recognised.")
+                    st.rerun()
+                except Exception as upload_20d_error:
+                    st.error(f"20D HL upload failed: {upload_20d_error}")
+
+        with st.expander("Modify Workbook — Cell Values & Font Colours", expanded=False):
+    # ========================================================
+            # MODIFY
+            # ========================================================
+    
+            if master:
+    
+                st.divider()
+    
+                st.markdown("""
+                <div class="masterx-section"><span class="masterx-section-icon">✎</span> MODIFY MASTER EXCEL</div>
+                """, unsafe_allow_html=True)
+    
+                try:
+    
+                    wb = load_workbook(
+                        io.BytesIO(master),
+                        data_only=False
+                    )
+    
+                    sheet = st.selectbox(
+                        "Select Sheet",
+                        wb.sheetnames
+                    )
+    
+                    ws = wb[sheet]
+    
+                    cell = st.text_input(
+                        "Cell Address",
+                        value="A1"
+                    ).strip().upper()
+    
+                    try:
+    
+                        old_value = ws[cell].value
+    
+                        st.write(
+                            f"Current value: "
+                            f"`{old_value}`"
+                        )
+    
+                        new_value = st.text_input(
+                            "New Value",
+                            value=(
+                                ""
+                                if old_value is None
+                                else str(old_value)
+                            )
+                        )
+    
+                        if st.button(
+                            "Save Cell Change",
+                            use_container_width=True
+                        ):
+    
+                            # ONLY change cell value.
+                            # Existing Excel formatting remains.
+                            ws[cell].value = new_value
+    
+                            output = io.BytesIO()
+    
+                            wb.save(output)
+    
+                            save_master(
+                                output.getvalue()
+                            )
+    
+                            st.success(
+                                "Cell updated successfully."
+                            )
+    
+                            st.rerun()
+    
+                    except Exception:
+                        st.error(
+                            "Invalid cell address."
+                        )
+    
+                    # Change font colour only for matching values in the selected sheet and column.
+                    st.divider()
+                    st.markdown("**Change Matching Cell Font Colour**")
+                    st.caption(
+                        f"Only cells matching the entered value in the selected sheet ({sheet}) "
+                        "and column will change. All matching cells are updated; other sheets "
+                        "and cells remain unchanged."
+                    )
+                    match_col1, match_col2 = st.columns(2)
+                    with match_col1:
+                        match_column_letter = st.text_input(
+                            "Column Letter",
+                            value="A",
+                            key="master_match_font_column_letter",
+                        ).strip().upper()
+                        match_cell_value = st.text_area(
+                            "Cell Value(s) to Find",
+                            value="",
+                            key="master_match_font_cell_value",
+                            placeholder="Paste one stock per line, or separate symbols with commas/spaces. Example:\n360ONE\nNESTLEIND\nSUZLON",
+                            height=130,
+                        ).strip()
+                    with match_col2:
+                        # Only White and Black remain available in Master Excel.
+                        # Reset any older saved Green/Red selection before rendering.
+                        if st.session_state.get("master_match_font_colour_name") not in ("White", "Black"):
+                            st.session_state["master_match_font_colour_name"] = "White"
+                        match_font_colour_name = st.selectbox(
+                            "Font Colour",
+                            ["White", "Black"],
+                            key="master_match_font_colour_name",
+                        )
+    
+                    match_font_colour_hex = {
+                        "White": "FFFFFFFF",
+                        "Black": "FF000000",
+                    }[match_font_colour_name]
+    
+                    if st.button(
+                        "Apply Font Colour to Matching Cells",
+                        use_container_width=True,
+                        key="apply_master_matching_cell_font_colour",
+                    ):
+                        if not re.fullmatch(r"[A-Z]{1,3}", match_column_letter):
+                            st.error("Enter a valid Excel column letter, such as A or U.")
+                        elif not match_cell_value:
+                            st.error("Enter one or more cell values, such as VEDL or 360ONE.")
+                        else:
+                            try:
+                                from openpyxl.utils.cell import column_index_from_string
+                                match_column_index = column_index_from_string(match_column_letter)
+                                match_values = list(dict.fromkeys(
+                                    value.strip().casefold()
+                                    for value in re.split(r"[\s,;]+", match_cell_value)
+                                    if value.strip()
+                                ))
+                                if match_column_index > ws.max_column:
                                     st.warning(
-                                        f"No exact match was found for any of the "
-                                        f"{len(match_values)} entered value(s) in column "
-                                        f"{match_column_letter} of sheet '{sheet}'. "
-                                        "No changes were saved."
+                                        f"Column {match_column_letter} has no matching cells "
+                                        f"in the selected sheet ({sheet})."
                                     )
                                 else:
-                                    output = io.BytesIO()
-                                    wb.save(output)
-                                    save_master(output.getvalue())
-                                    missing_values = sorted(wanted_values - found_values)
-                                    st.success(
-                                        f"{match_font_colour_name} font colour applied to "
-                                        f"{len(changed_cells)} matching cell(s) for "
-                                        f"{len(found_values)} stock value(s) in "
-                                        f"'{sheet}' column {match_column_letter}."
-                                    )
-                                    if missing_values:
-                                        st.info(
-                                            "Not found in the selected column: "
-                                            + ", ".join(value.upper() for value in missing_values)
+                                    wanted_values = set(match_values)
+                                    changed_cells = []
+                                    found_values = set()
+                                    for row_number in range(1, ws.max_row + 1):
+                                        target_cell = ws.cell(
+                                            row=row_number,
+                                            column=match_column_index,
                                         )
-                                    st.rerun()
-                        except Exception as colour_error:
-                            st.error(
-                                f"Could not update matching cell font colour: {colour_error}"
-                            )
-
-            except Exception as e:
-                st.error(
-                    f"Excel error: {e}"
-                )
-
-        # ========================================================
-        # DELETE MASTER
-        # ========================================================
-
-        st.divider()
-
-        st.markdown("""
-        <div class="masterx-section"><span class="masterx-section-icon">⌫</span> DELETE MASTER FILE</div>
-        """, unsafe_allow_html=True)
-
-        if master:
-
-            if st.button(
-                "Delete Master Excel",
-                use_container_width=True
-            ):
-
-                try:
-
-                    delete_master()
-
-                    st.success(
-                        "Master file deleted."
-                    )
-
-                    st.rerun()
-
+                                        cell_value = target_cell.value
+                                        if cell_value is None:
+                                            continue
+                                        normalized_value = str(cell_value).strip().casefold()
+                                        if normalized_value in wanted_values:
+                                            updated_font = copy.copy(target_cell.font)
+                                            updated_font.color = match_font_colour_hex
+                                            target_cell.font = updated_font
+                                            changed_cells.append(target_cell.coordinate)
+                                            found_values.add(normalized_value)
+    
+                                    if not changed_cells:
+                                        st.warning(
+                                            f"No exact match was found for any of the "
+                                            f"{len(match_values)} entered value(s) in column "
+                                            f"{match_column_letter} of sheet '{sheet}'. "
+                                            "No changes were saved."
+                                        )
+                                    else:
+                                        output = io.BytesIO()
+                                        wb.save(output)
+                                        save_master(output.getvalue())
+                                        missing_values = sorted(wanted_values - found_values)
+                                        st.success(
+                                            f"{match_font_colour_name} font colour applied to "
+                                            f"{len(changed_cells)} matching cell(s) for "
+                                            f"{len(found_values)} stock value(s) in "
+                                            f"'{sheet}' column {match_column_letter}."
+                                        )
+                                        if missing_values:
+                                            st.info(
+                                                "Not found in the selected column: "
+                                                + ", ".join(value.upper() for value in missing_values)
+                                            )
+                                        st.rerun()
+                            except Exception as colour_error:
+                                st.error(
+                                    f"Could not update matching cell font colour: {colour_error}"
+                                )
+    
                 except Exception as e:
                     st.error(
-                        f"Delete error: {e}"
+                        f"Excel error: {e}"
                     )
 
-        else:
+        with st.expander("Manual Stock of the Day Signals", expanded=False):
+    st.caption("Add any stock independently of Master Excel Column A. Saved entries appear on the Stock of the Day dashboard and sidebar.")
+            with st.form("master_excel_manual_stock_day_form", clear_on_submit=True):
+                manual_symbol = st.text_input("Stock Name / NSE Symbol").strip().upper()
+                manual_side = st.selectbox("Signal", ["BUY", "SELL"])
+                manual_entry = st.number_input("Entry Price", min_value=0.0, step=0.05, format="%.2f")
+                manual_target = st.number_input("Target Price", min_value=0.0, step=0.05, format="%.2f")
+                manual_submit = st.form_submit_button("Save Manual Stock Signal", use_container_width=True)
+            if manual_submit:
+                try:
+                    if not manual_symbol or manual_entry <= 0 or manual_target <= 0:
+                        st.error("Enter stock name, Entry Price and Target Price above zero.")
+                    else:
+                        upsert_stock_day_manual_record(manual_symbol, manual_side, manual_entry, manual_target)
+                        st.success(f"{manual_symbol} {manual_side} signal saved permanently.")
+                        st.rerun()
+                except Exception as manual_error:
+                    st.error(f"Could not save manual signal: {manual_error}")
+    
+            saved_manual_entries = load_stock_day_manual_entries()
+            if saved_manual_entries:
+                st.markdown("**Saved Manual Signals**")
+                for manual_item in saved_manual_entries:
+                    m_symbol = normalize_stock_symbol(manual_item.get("symbol"))
+                    m_side = str(manual_item.get("side", "BUY")).upper()
+                    m_status = "TARGET ACHIEVED" if manual_item.get("achieved") else "ACTIVE"
+                    st.write(f"{m_symbol} · {m_side} · {m_status}")
+                    with st.form(f"restart_manual_stock_{m_symbol}_{m_side}", clear_on_submit=False):
+                        restart_entry = st.number_input(
+                            f"{m_symbol} {m_side} New Entry Price",
+                            min_value=0.0, value=float(manual_item.get("entry") or 0.0),
+                            step=0.05, format="%.2f",
+                        )
+                        restart_target = st.number_input(
+                            f"{m_symbol} {m_side} New Target Price",
+                            min_value=0.0, value=float(manual_item.get("target") or 0.0),
+                            step=0.05, format="%.2f",
+                        )
+                        restart_submit = st.form_submit_button("Start New Signal", use_container_width=True)
+                    if restart_submit:
+                        if restart_entry <= 0 or restart_target <= 0:
+                            st.error("Enter new Entry Price and Target Price above zero.")
+                        else:
+                            try:
+                                upsert_stock_day_manual_record(
+                                    m_symbol, m_side, restart_entry, restart_target,
+                                    reset_achieved=True,
+                                )
+                                st.success(f"{m_symbol} {m_side} restarted as a new signal.")
+                                st.rerun()
+                            except Exception as restart_error:
+                                st.error(f"Could not restart {m_symbol}: {restart_error}")
+                    if st.button(f"Remove {m_symbol} {m_side}", key=f"remove_manual_stock_{m_symbol}_{m_side}"):
+                        try:
+                            remaining = [item for item in saved_manual_entries
+                                         if stock_day_manual_key(item.get("symbol"), item.get("side")) != stock_day_manual_key(m_symbol, m_side)]
+                            save_stock_day_manual_entries(remaining)
+                            st.rerun()
+                        except Exception as remove_error:
+                            st.error(f"Could not remove {m_symbol}: {remove_error}")
 
-            st.info(
-                "There is no Master file to delete."
-            )
+        with st.expander("Delete Master Excel", expanded=False):
+    # ========================================================
+            # DELETE MASTER
+            # ========================================================
+    
+            st.divider()
+    
+            st.markdown("""
+            <div class="masterx-section"><span class="masterx-section-icon">⌫</span> DELETE MASTER FILE</div>
+            """, unsafe_allow_html=True)
+    
+            if master:
+    
+                if st.button(
+                    "Delete Master Excel",
+                    use_container_width=True
+                ):
+    
+                    try:
+    
+                        delete_master()
+    
+                        st.success(
+                            "Master file deleted."
+                        )
+    
+                        st.rerun()
+    
+                    except Exception as e:
+                        st.error(
+                            f"Delete error: {e}"
+                        )
+    
+            else:
+    
+                st.info(
+                    "There is no Master file to delete."
+                )
+    
+            # ========================================================
+            # ========================================================
 
-        # ========================================================
-        # ========================================================
         # USER MANAGEMENT — ICE BLUE ADMIN CENTRE
         # ========================================================
 
