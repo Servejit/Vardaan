@@ -68,6 +68,18 @@ def render_signal_history_sidebar():
         return
     if not rows:
         return
+    st.markdown("""
+    <style>
+    @keyframes signalHistoryCardShimmer {
+        0% { background-position:0 0, 200% 50%; }
+        100% { background-position:0 0, -100% 50%; }
+    }
+    @keyframes signalHistoryFlowerGlow {
+        0%,100% { filter:brightness(1) drop-shadow(0 0 1px rgba(255,255,255,.25)); }
+        50% { filter:brightness(1.65) drop-shadow(0 0 4px rgba(255,255,255,.95)); }
+    }
+    </style>
+    """, unsafe_allow_html=True)
     grouped = {}
     for item in rows:
         symbol = str(item.get("symbol", "")).strip().upper()
@@ -106,10 +118,15 @@ def render_signal_history_sidebar():
         parts = [
             '<div class="index-topper-card" style="' + shared_card_style
             + 'margin:0 0 7px;padding:6px 7px;border-radius:9px;'
-            + 'box-shadow:none;min-height:0;">',
+            + 'min-height:0;border:1px solid transparent !important;'
+            + 'background:linear-gradient(135deg,var(--trstar-card-light) 0%,var(--trstar-card-lighter) 52%,var(--trstar-card-soft) 100%) padding-box,'
+            + 'linear-gradient(110deg,var(--trstar-base) 0%,#FFFFFF 38%,var(--trstar-base) 58%,var(--trstar-base) 100%) border-box !important;'
+            + 'background-size:100% 100%,300% 300%;background-position:0 0,200% 50%;'
+            + 'animation:signalHistoryCardShimmer 5.8s linear infinite;'
+            + 'box-shadow:0 0 0 1px rgba(255,255,255,.65) inset,0 0 10px color-mix(in srgb,var(--trstar-base) 35%,transparent);">',
             '<div style="display:flex;align-items:center;justify-content:space-between;gap:4px;">',
             '<div style="display:flex;align-items:center;gap:5px;min-width:0;">',
-            '<svg viewBox="0 0 120 72" width="25" height="17" aria-hidden="true">'
+            '<svg viewBox="0 0 120 72" width="25" height="17" aria-hidden="true" style="animation:signalHistoryFlowerGlow 2.2s ease-in-out infinite;">'
             '<defs><linearGradient id="' + flower_id + '" x1="-100%" y1="0%" x2="0%" y2="0%">'
             '<stop offset="0%" stop-color="' + base + '"/><stop offset="45%" stop-color="' + base + '"/>'
             '<stop offset="50%" stop-color="#FFFFFF"/><stop offset="55%" stop-color="' + base + '"/>'
