@@ -2959,6 +2959,13 @@ def get_20d_hl_signal_data(symbols):
 
 
 
+def lighten_refresh_colour(hex_colour, amount=0.22):
+    """Lighten the centre flower colour so it reads brighter without washing out."""
+    value = hex_colour.lstrip("#")
+    channels = [int(value[i:i + 2], 16) for i in (0, 2, 4)]
+    return "#" + "".join(f"{round(channel + (255 - channel) * amount):02X}" for channel in channels)
+
+
 def render_header_flower_refresh():
     """Render the circular refresh control; each press advances the three-colour palette."""
     # Begin with palette 1 in a fresh session; each refresh press advances one palette.
@@ -2967,7 +2974,8 @@ def render_header_flower_refresh():
     palettes = [["#9B1838","#E8A9BB","#14213D","#E8A9BB","#9B1838","#14213D"],["#51266E","#C7A5DB","#00545A","#C7A5DB","#51266E","#00545A"],["#174A8B","#A9CBEA","#701C35","#A9CBEA","#174A8B","#701C35"],["#14532D","#B8D9A9","#70263B","#B8D9A9","#14532D","#70263B"],["#4A102A","#E5A3B6","#172A50","#E5A3B6","#4A102A","#172A50"],["#07543D","#A8D8C1","#582C65","#A8D8C1","#07543D","#582C65"],["#173A78","#D9AAB8","#681B32","#D9AAB8","#173A78","#681B32"],["#20543A","#D9C78C","#30266B","#D9C78C","#20543A","#30266B"],["#004D50","#E5B18A","#54266F","#E5B18A","#004D50","#54266F"],["#A71935","#B9C5D9","#06445C","#B9C5D9","#A71935","#06445C"],["#6B1738","#D99AAE","#123B58","#D99AAE","#6B1738","#123B58"],["#4B286D","#BBA5D5","#8B351F","#BBA5D5","#4B286D","#8B351F"],["#155B75","#A9D0D8","#6B203B","#A9D0D8","#155B75","#6B203B"],["#28552D","#D5B58C","#54234D","#D5B58C","#28552D","#54234D"],["#8A1F42","#D9A6C2","#173B65","#D9A6C2","#8A1F42","#173B65"],["#254D79","#B8C8A2","#79304B","#B8C8A2","#254D79","#79304B"],["#5A245E","#D5A9A0","#145B52","#D5A9A0","#5A245E","#145B52"],["#173F3A","#C5B6D9","#8B2635","#C5B6D9","#173F3A","#8B2635"],["#762D21","#B5D0C7","#263C75","#B5D0C7","#762D21","#263C75"],["#233D68","#D9B1A0","#6A274C","#D9B1A0","#233D68","#6A274C"],["#155B4A","#C7D39B","#54245F","#C7D39B","#155B4A","#54245F"],["#70213A","#A9C6D8","#31522B","#A9C6D8","#70213A","#31522B"],["#43265E","#D6B1C8","#165B70","#D6B1C8","#43265E","#165B70"],["#17466A","#D8C08F","#702A31","#D8C08F","#17466A","#702A31"],["#63321F","#B5C7A8","#3C286D","#B5C7A8","#63321F","#3C286D"],["#1D5147","#D8A9A0","#772B52","#D8A9A0","#1D5147","#772B52"],["#7B263C","#AFC9A5","#173E65","#AFC9A5","#7B263C","#173E65"],["#253D75","#D5AFC4","#315B46","#D5AFC4","#253D75","#315B46"],["#54254A","#B9C9D9","#7A3D20","#B9C9D9","#54254A","#7A3D20"],["#145A62","#D9B7A0","#572C65","#D9B7A0","#145A62","#572C65"],["#682B22","#B5C7D9","#244D38","#B5C7D9","#682B22","#244D38"],["#243F5D","#D8A6A9","#6A315B","#D8A6A9","#243F5D","#6A315B"],["#245A38","#C6B2D9","#7D2937","#C6B2D9","#245A38","#7D2937"],["#7A204D","#B8D5C8","#263B70","#B8D5C8","#7A204D","#263B70"],["#34306F","#D8B5A1","#1D5948","#D8B5A1","#34306F","#1D5948"],["#6C351E","#C2B6D9","#174C65","#C2B6D9","#6C351E","#174C65"],["#164A55","#D9B4C8","#6B2734","#D9B4C8","#164A55","#6B2734"],["#792A32","#B7C9A0","#3A286A","#B7C9A0","#792A32","#3A286A"],["#2D4C78","#D7B69A","#5B2547","#D7B69A","#2D4C78","#5B2547"],["#155A3D","#C5B7A0","#6D2862","#C5B7A0","#155A3D","#6D2862"],["#5D2040","#AFCBD8","#315A2B","#AFCBD8","#5D2040","#315A2B"],["#1E4560","#D9AFC0","#784020","#D9AFC0","#1E4560","#784020"],["#592D70","#C7D2A0","#174B55","#C7D2A0","#592D70","#174B55"],["#6D2630","#B5B9D9","#24553C","#B5B9D9","#6D2630","#24553C"],["#214B36","#D9B0A2","#542A70","#D9B0A2","#214B36","#542A70"],["#164B70","#CDB5D9","#77302C","#CDB5D9","#164B70","#77302C"],["#762D54","#B7D0A9","#17465B","#B7D0A9","#762D54","#17465B"],["#35406D","#D9BD8F","#28563B","#D9BD8F","#35406D","#28563B"],["#16554D","#D5A9BD","#6C2635","#D5A9BD","#16554D","#6C2635"],["#812C27","#B6C9D7","#3C2864","#B6C9D7","#812C27","#3C2864"]]
     palette_index = int(st.session_state.get("header_flower_palette_index", 0)) % len(palettes)
     p = palettes[palette_index]
-    active_gradient = f"linear-gradient(180deg,{p[0]} 0%,{p[1]} 50%,{p[2]} 100%)"
+    middle_glow = lighten_refresh_colour(p[1], 0.22)
+    active_gradient = f"linear-gradient(180deg,{p[0]} 0%,{middle_glow} 50%,{p[2]} 100%)"
     active_ring = f"0 0 0 6px {p[3]}, 0 0 0 4px {p[4]}, 0 0 0 2px {p[5]}"
     css = """
         <style>
@@ -3039,6 +3047,7 @@ def render_header_flower_refresh():
             background-image:__ACTIVE_GRADIENT__ !important;
             background-size:100% 100% !important;
             animation:none !important;
+            filter:drop-shadow(0 0 3px __MIDDLE_GLOW__) drop-shadow(0 0 7px __MIDDLE_GLOW__) !important;
             -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 72' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M60 58 C43 43 43 24 60 8 C77 24 77 43 60 58Z'/%3E%3Cpath d='M55 58 C34 51 22 35 27 20 C43 26 54 40 55 58Z'/%3E%3Cpath d='M65 58 C86 51 98 35 93 20 C77 26 66 40 65 58Z'/%3E%3Cpath d='M49 59 C30 60 16 52 10 40 C28 38 43 45 49 59Z'/%3E%3Cpath d='M71 59 C90 60 104 52 110 40 C92 38 77 45 71 59Z'/%3E%3Cpath d='M34 64 Q60 69 86 64'/%3E%3C/svg%3E") center / contain no-repeat !important;
             mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 72' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M60 58 C43 43 43 24 60 8 C77 24 77 43 60 58Z'/%3E%3Cpath d='M55 58 C34 51 22 35 27 20 C43 26 54 40 55 58Z'/%3E%3Cpath d='M65 58 C86 51 98 35 93 20 C77 26 66 40 65 58Z'/%3E%3Cpath d='M49 59 C30 60 16 52 10 40 C28 38 43 45 49 59Z'/%3E%3Cpath d='M71 59 C90 60 104 52 110 40 C92 38 77 45 71 59Z'/%3E%3Cpath d='M34 64 Q60 69 86 64'/%3E%3C/svg%3E") center / contain no-repeat !important;
             pointer-events:none !important;
@@ -3071,7 +3080,7 @@ def render_header_flower_refresh():
         }
         </style>
         """
-    css = css.replace("__ACTIVE_GRADIENT__", active_gradient).replace("__ACTIVE_RING__", active_ring)
+    css = css.replace("__ACTIVE_GRADIENT__", active_gradient).replace("__ACTIVE_RING__", active_ring).replace("__MIDDLE_GLOW__", middle_glow)
     st.markdown(css, unsafe_allow_html=True)
     # One original circular refresh control, centered by its full-width wrapper.
     if st.button(
