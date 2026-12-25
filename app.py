@@ -3146,7 +3146,11 @@ def render_20d_hl_signal_dashboard():
     # using the full official constituent lists.
     index_rank_labels = {}
     for index_name, members in index_members.items():
-        ranked = display[display["Symbol"].isin(members) & display["% Chg"].notna()].sort_values(
+        _member_symbols = {normalize_stock_symbol(item) for item in members}
+        ranked = display[
+            display["Symbol"].map(normalize_stock_symbol).isin(_member_symbols)
+            & pd.to_numeric(display["% Chg"], errors="coerce").notna()
+        ].sort_values(
             "% Chg", ascending=False, kind="stable"
         )
         for rank, symbol in enumerate(ranked.head(5)["Symbol"].tolist(), start=1):
@@ -5300,13 +5304,26 @@ def render_index_toppers_dashboard():
                 "Nifty Next 50": [item["NSE Symbol"] for item in _hl_index_groups.get("NEXT 50", [])],
                 "Nifty Midcap 50": [item["NSE Symbol"] for item in _hl_index_groups.get("MID 50", [])],
             }
-            hl_symbols = list(dict.fromkeys(symbols))
+            # Always fetch every official constituent before calculating T1-T5 / B1-B5.
+            # The visible Index Toppers candidate list may be filtered and is not a safe rank universe.
+            _all_hl_members = list(dict.fromkeys(
+                normalize_stock_symbol(item)
+                for _members in index_members.values()
+                for item in _members
+                if normalize_stock_symbol(item)
+            ))
+            hl_symbols = list(dict.fromkeys(
+                [normalize_stock_symbol(item) for item in symbols if normalize_stock_symbol(item)]
+                + _all_hl_members
+            ))
             hl_data = get_20d_hl_signal_data(hl_symbols)
             if not hl_data.empty:
                 hl_rank_labels = {}
                 for _index_name, _members in index_members.items():
+                    _member_symbols = {normalize_stock_symbol(item) for item in _members}
                     _ranked = hl_data[
-                        hl_data["Symbol"].isin(_members) & hl_data["% Chg"].notna()
+                        hl_data["Symbol"].map(normalize_stock_symbol).isin(_member_symbols)
+                        & pd.to_numeric(hl_data["% Chg"], errors="coerce").notna()
                     ].sort_values("% Chg", ascending=False, kind="stable")
                     for _rank, _symbol in enumerate(_ranked.head(5)["Symbol"].tolist(), start=1):
                         hl_rank_labels.setdefault(_symbol, []).append(f"T{_rank}, {_index_name}")
