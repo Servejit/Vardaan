@@ -83,10 +83,11 @@ def render_signal_history_sidebar():
         first_letter = str(symbol or "").strip()[:1].upper()
         base = _TRSTAR_ALPHABET_COLORS.get(first_letter, "#485765")
         rgb = tuple(int(base[i:i + 2], 16) for i in (1, 3, 5))
-        # Keep a clearly visible alphabet-colour tint in the card background.
-        pale = "#{:02X}{:02X}{:02X}".format(
-            *(round(channel + (255 - channel) * 0.72) for channel in rgb)
-        )
+
+        def _sidebar_blend_white(amount):
+            return "#{:02X}{:02X}{:02X}".format(*(
+                round(channel + (255 - channel) * amount) for channel in rgb
+            ))
         hit_count = sum(str(item.get("status", "")).upper() == "HIT" for item in items)
         active = next((item for item in reversed(items)
                        if str(item.get("status", "")).upper() == "RUNNING"), None)
@@ -102,8 +103,11 @@ def render_signal_history_sidebar():
         flower_id = "signalHistoryFlower_" + re.sub(r"[^A-Za-z0-9_]", "_", symbol)
         parts = [
             '<div style="border:1.5px solid ' + base + ';border-radius:9px;padding:6px 7px;'
-            'margin:0 0 7px;background:linear-gradient(135deg,' + pale
-            + ' 0%,#FFFFFF 52%,' + pale + ' 100%);">',
+            'margin:0 0 7px;background:linear-gradient(135deg,'
+            + _sidebar_blend_white(0.35) + ' 0%,'
+            + _sidebar_blend_white(0.45) + ' 52%,'
+            + _sidebar_blend_white(0.25) + ' 100%) !important;'
+            + 'background-color:' + _sidebar_blend_white(0.35) + ' !important;">',
             '<div style="display:flex;align-items:center;justify-content:space-between;gap:4px;">',
             '<div style="display:flex;align-items:center;gap:5px;min-width:0;">',
             '<svg viewBox="0 0 120 72" width="25" height="17" aria-hidden="true">'
