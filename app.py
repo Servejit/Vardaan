@@ -8945,36 +8945,6 @@ elif page == "Master Excel":
                     except Exception as delete_error:
                         st.error(f"Delete error: {delete_error}")
 
-        with st.expander("20D HL Historical Data", expanded=False):
-            existing_20d_file = get_20d_hl_file()
-            uploaded_20d_file = st.file_uploader(
-                "Upload 20D HL Excel",
-                type=["xlsx"],
-                key="admin_upload_20d_hl_file",
-                label_visibility="collapsed",
-            )
-            col_20d_upload, col_20d_delete = st.columns(2, gap="small")
-            with col_20d_upload:
-                if st.button("Upload", use_container_width=True, disabled=not bool(uploaded_20d_file), key="save_admin_20d_hl_file"):
-                    try:
-                        candidate_bytes = uploaded_20d_file.getvalue()
-                        candidate_ranges = _parse_uploaded_20d_hl_ranges(candidate_bytes)
-                        if not candidate_ranges:
-                            raise ValueError("The workbook must contain daily sheets with Symbol, High and Low columns.")
-                        save_20d_hl_file(candidate_bytes)
-                        st.session_state["admin_file_action_message"] = f"20D HL file uploaded successfully. {len(candidate_ranges)} stock symbols were recognised."
-                        st.rerun()
-                    except Exception as upload_20d_error:
-                        st.error(f"20D HL upload failed: {upload_20d_error}")
-            with col_20d_delete:
-                if st.button("Delete", use_container_width=True, disabled=not bool(existing_20d_file), key="delete_admin_20d_hl_file"):
-                    try:
-                        delete_20d_hl_file()
-                        st.session_state["admin_file_action_message"] = "20D HL file deleted successfully. Existing Yahoo-based calculations are active again."
-                        st.rerun()
-                    except Exception as delete_20d_error:
-                        st.error(f"20D HL delete failed: {delete_20d_error}")
-
         with st.expander("Change Matching Cell Font Colour", expanded=False):
             # ========================================================
             # MODIFY
