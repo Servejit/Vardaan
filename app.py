@@ -55,14 +55,70 @@ def _advance_shared_signal(symbol, side, live_price, entry_price, target_price):
     return data if isinstance(data, dict) else {}
 
 
+def _advance_shared_signal_if_needed(symbol, side, live_price, entry_price, target_price):
+    """Call the history RPC once for a new signal, then again only when its active target is reached."""
+    today = _signal_history_now().date().isoformat()
+    symbol_key = str(symbol).strip().upper()
+    cache_key = today + ":" + symbol_key
+    cache = st.session_state.setdefault("_signal_history_rpc_cache", {})
+    previous = cache.get(cache_key)
+
+    if previous:
+        trade = previous.get("trade") or {}
+        previous_action = str(previous.get("action", "")).upper()
+        if previous_action == "LIMIT_REACHED":
+            return previous
+        if trade and str(trade.get("status", "")).upper() == "RUNNING":
+            active_side = str(trade.get("side", "")).upper()
+            active_target = pd.to_numeric(trade.get("target_price"), errors="coerce")
+            current_live = pd.to_numeric(live_price, errors="coerce")
+            target_reached = (
+                pd.notna(active_target) and pd.notna(current_live)
+                and (
+                    current_live >= active_target if active_side == "BUY"
+                    else current_live <= active_target if active_side == "SELL"
+                    else False
+                )
+            )
+            if not target_reached:
+                return previous
+
+    result = _advance_shared_signal(
+        symbol_key, side, live_price, entry_price, target_price
+    )
+    cache[cache_key] = result
+    # A real RPC may have started/advanced history; let the sidebar reload once.
+    st.session_state.pop("_signal_history_sidebar_cache", None)
+    return result
+
+
+def _get_signal_history_sidebar_rows():
+    """Cache today's sidebar rows per browser session; global refresh cache clears won't flush this."""
+    today = _signal_history_now().date().isoformat()
+    now = time.monotonic()
+    cached = st.session_state.get("_signal_history_sidebar_cache")
+    if (
+        isinstance(cached, dict)
+        and cached.get("trade_date") == today
+        and now - float(cached.get("fetched_at", 0)) < 30
+    ):
+        return cached.get("rows") or []
+    rows = (
+        _signal_history_client().table(SIGNAL_HISTORY_TABLE)
+        .select("symbol,side,status,signal_at,target_hit_at")
+        .eq("trade_date", today).order("signal_at").execute().data or []
+    )
+    st.session_state["_signal_history_sidebar_cache"] = {
+        "trade_date": today,
+        "fetched_at": now,
+        "rows": rows,
+    }
+    return rows
+
+
 def render_signal_history_sidebar():
     try:
-        today = _signal_history_now().date().isoformat()
-        rows = (
-            _signal_history_client().table(SIGNAL_HISTORY_TABLE)
-            .select("symbol,side,status,signal_at,target_hit_at")
-            .eq("trade_date", today).order("signal_at").execute().data or []
-        )
+        rows = _get_signal_history_sidebar_rows()
     except Exception:
         st.caption("Signal history will appear after the shared Supabase table is installed.")
         return
@@ -6136,7 +6192,7 @@ def render_index_toppers_dashboard():
                         _target_number = pd.to_numeric(_target_value, errors="coerce")
                         _history_live_price = pd.to_numeric(_chosen_signal.get("price"), errors="coerce")
                         if pd.notna(_history_live_price) and pd.notna(_entry_number) and pd.notna(_target_number):
-                            _history_result = _advance_shared_signal(
+                            _history_result = _advance_shared_signal_if_needed(
                                 _card_symbol, "BUY" if _is_buy else "SELL",
                                 float(_history_live_price), float(_entry_number), float(_target_number)
                             )
