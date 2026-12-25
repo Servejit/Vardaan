@@ -5516,7 +5516,7 @@ def render_index_toppers_dashboard():
                     )
                     if pd.notna(_high_distance) and abs(float(_high_distance)) <= 1.0:
                         # BUY eligibility is restricted to T1-T5; distance selects within that group.
-                        _buy_ranks = [label for label in _rank_labels if label.startswith("T")]
+                        _buy_ranks = [label for label in _rank_labels if re.match(r"^T[1-5],", str(label))]
                         if _buy_ranks:
                             hl_signal_rows.append({
                                 "signal": "BUY", "symbol": _symbol,
@@ -5536,7 +5536,7 @@ def render_index_toppers_dashboard():
                             })
                     if pd.notna(_low_distance) and abs(float(_low_distance)) <= 1.0:
                         # SELL eligibility is restricted to B1-B5; distance selects within that group.
-                        _sell_ranks = [label for label in _rank_labels if label.startswith("B")]
+                        _sell_ranks = [label for label in _rank_labels if re.match(r"^B[1-5],", str(label))]
                         if _sell_ranks:
                             hl_signal_rows.append({
                                 "signal": "SELL", "symbol": _symbol,
