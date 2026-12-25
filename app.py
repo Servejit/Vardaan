@@ -2888,6 +2888,7 @@ def get_20d_hl_signal_data(symbols):
                 price = _autogreen_number(daily_row.get("Close"))
                 session_date = pd.Timestamp(d.index[-1]).strftime("%d %b %Y")
                 quote_status = "Daily candle only — " + session_date + "; not live"
+                newer_intraday_session = False
 
                 if isinstance(intraday.columns, pd.MultiIndex):
                     intr = intraday[ticker].dropna(how="all") if ticker in intraday.columns.get_level_values(0) else pd.DataFrame()
