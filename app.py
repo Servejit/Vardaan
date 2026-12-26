@@ -6997,6 +6997,68 @@ elif page == "Master Excel":
                     except Exception as delete_error:
                         st.error(f"Delete error: {delete_error}")
 
+        with st.expander("Manual Stock of the Day Signals", expanded=False):
+            st.caption("Add and manage manual BUY or SELL stock entries independently of Master Excel Column A.")
+            with st.form("master_excel_manual_stock_day_form", clear_on_submit=True):
+                manual_symbol = st.text_input("Stock Name / NSE Symbol").strip().upper()
+                manual_side = st.selectbox("Signal", ["BUY", "SELL"])
+                manual_entry = st.number_input("Entry Price", min_value=0.0, step=0.05, format="%.2f")
+                manual_target = st.number_input("Target Price", min_value=0.0, step=0.05, format="%.2f")
+                manual_submit = st.form_submit_button("Save Manual Stock Signal", use_container_width=True)
+            if manual_submit:
+                try:
+                    if not manual_symbol or manual_entry <= 0 or manual_target <= 0:
+                        st.error("Enter stock name, Entry Price and Target Price above zero.")
+                    else:
+                        upsert_stock_day_manual_record(manual_symbol, manual_side, manual_entry, manual_target)
+                        st.success(f"{manual_symbol} {manual_side} signal saved permanently.")
+                        st.rerun()
+                except Exception as manual_error:
+                    st.error(f"Could not save manual signal: {manual_error}")
+    
+            saved_manual_entries = load_stock_day_manual_entries()
+            if saved_manual_entries:
+                st.markdown("**Saved Manual Signals**")
+                for manual_item in saved_manual_entries:
+                    m_symbol = normalize_stock_symbol(manual_item.get("symbol"))
+                    m_side = str(manual_item.get("side", "BUY")).upper()
+                    m_status = "TARGET ACHIEVED" if manual_item.get("achieved") else "ACTIVE"
+                    st.write(f"{m_symbol} · {m_side} · {m_status}")
+                    with st.form(f"restart_manual_stock_{m_symbol}_{m_side}", clear_on_submit=False):
+                        restart_entry = st.number_input(
+                            f"{m_symbol} {m_side} New Entry Price",
+                            min_value=0.0, value=float(manual_item.get("entry") or 0.0),
+                            step=0.05, format="%.2f",
+                        )
+                        restart_target = st.number_input(
+                            f"{m_symbol} {m_side} New Target Price",
+                            min_value=0.0, value=float(manual_item.get("target") or 0.0),
+                            step=0.05, format="%.2f",
+                        )
+                        restart_submit = st.form_submit_button("Start New Signal", use_container_width=True)
+                    if restart_submit:
+                        if restart_entry <= 0 or restart_target <= 0:
+                            st.error("Enter new Entry Price and Target Price above zero.")
+                        else:
+                            try:
+                                upsert_stock_day_manual_record(
+                                    m_symbol, m_side, restart_entry, restart_target,
+                                    reset_achieved=True,
+                                )
+                                st.success(f"{m_symbol} {m_side} restarted as a new signal.")
+                                st.rerun()
+                            except Exception as restart_error:
+                                st.error(f"Could not restart {m_symbol}: {restart_error}")
+                    if st.button(f"Remove {m_symbol} {m_side}", key=f"remove_manual_stock_{m_symbol}_{m_side}"):
+                        try:
+                            remaining = [item for item in saved_manual_entries
+                                         if stock_day_manual_key(item.get("symbol"), item.get("side")) != stock_day_manual_key(m_symbol, m_side)]
+                            save_stock_day_manual_entries(remaining)
+                            st.rerun()
+                        except Exception as remove_error:
+                            st.error(f"Could not remove {m_symbol}: {remove_error}")
+
+
         # USER MANAGEMENT — ICE BLUE ADMIN CENTRE
         # ========================================================
 
