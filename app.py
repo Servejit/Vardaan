@@ -6648,7 +6648,7 @@ hr {
 # ============================================================
 
 def render_manual_stock_signals_sidebar():
-    """Show manual BUY/SELL signals using the same alphabet-coloured sidebar card style."""
+    """Show manual BUY/SELL signals with the same flower and shimmering card style as signal history."""
     try:
         entries = load_stock_day_manual_entries()
     except Exception:
@@ -6660,34 +6660,70 @@ def render_manual_stock_signals_sidebar():
     ]
     if not valid_entries:
         return
-    st.markdown("**MANUAL BUY / SELL SIGNALS**")
+    st.markdown("""
+    <style>
+    @keyframes manualSignalCardShimmer {
+        0% { background-position:0 0, 200% 50%; }
+        100% { background-position:0 0, -100% 50%; }
+    }
+    @keyframes manualSignalFlowerGlow {
+        0%,100% { filter:brightness(1) drop-shadow(0 0 1px rgba(255,255,255,.25)); }
+        50% { filter:brightness(1.65) drop-shadow(0 0 4px rgba(255,255,255,.95)); }
+    }
+    </style>
+    """, unsafe_allow_html=True)
+    st.markdown(
+        '<div style="font-size:10px;font-weight:900;letter-spacing:1.2px;'
+        'color:#71849a;margin:8px 0 5px;">MANUAL BUY / SELL SIGNALS</div>',
+        unsafe_allow_html=True,
+    )
     for item in valid_entries:
         symbol = normalize_stock_symbol(item.get("symbol"))
         side = str(item.get("side", "BUY")).upper()
         achieved = bool(item.get("achieved"))
+        base = _TRSTAR_ALPHABET_COLORS.get(symbol[:1].upper(), "#485765")
         shared_card_style = _stock_day_card_style(symbol)
         side_colour = "#176B2C" if side == "BUY" else "#A61B29"
         side_bg = "#DDF2DF" if side == "BUY" else "#F8D7DA"
         status = "TARGET HIT" if achieved else "ACTIVE"
         entry_text = _stock_day_format_manual_price(item.get("entry"))
         target_text = _stock_day_format_manual_price(item.get("target"))
+        flower_id = "manualSignalFlower_" + re.sub(r"[^A-Za-z0-9_]", "_", symbol)
         st.markdown(
-            '<div class="index-topper-card" style="'
-            + shared_card_style
-            + 'margin:0 0 8px;padding:9px 10px;border-radius:11px;'
-            + 'box-shadow:0 5px 14px rgba(54,91,59,.10);">'
-            + '<div style="display:flex;justify-content:space-between;align-items:center;gap:7px;">'
-            + '<span style="font-size:0.94rem;font-weight:900;color:var(--trstar-ink);">'
-            + html.escape(symbol) + '</span>'
-            + '<span style="font-size:0.66rem;font-weight:950;letter-spacing:.05em;'
-            + 'padding:3px 7px;border-radius:999px;color:' + side_colour
-            + ';background:' + side_bg + ';">' + side + '</span></div>'
-            + '<div style="font-size:0.70rem;color:var(--trstar-muted);margin-top:6px;line-height:1.5;">'
+            '<div class="index-topper-card" style="' + shared_card_style
+            + 'margin:0 0 7px;padding:7px 8px;border-radius:9px;min-height:0;'
+            + 'border:1px solid transparent !important;'
+            + 'background:linear-gradient(135deg,var(--trstar-card-light) 0%,var(--trstar-card-lighter) 52%,var(--trstar-card-soft) 100%) padding-box,'
+            + 'linear-gradient(110deg,var(--trstar-base) 0%,#FFFFFF 38%,var(--trstar-base) 58%,var(--trstar-base) 100%) border-box !important;'
+            + 'background-size:100% 100%,300% 300%;background-position:0 0,200% 50%;'
+            + 'animation:manualSignalCardShimmer 5.8s linear infinite;'
+            + 'box-shadow:0 0 0 1px rgba(255,255,255,.65) inset,0 0 10px color-mix(in srgb,var(--trstar-base) 35%,transparent);">'
+            + '<div style="display:flex;align-items:center;justify-content:space-between;gap:5px;">'
+            + '<div style="display:flex;align-items:center;gap:5px;min-width:0;">'
+            + '<svg viewBox="0 0 120 72" width="25" height="17" aria-hidden="true" style="flex:none;animation:manualSignalFlowerGlow 2.2s ease-in-out infinite;">'
+            + '<defs><linearGradient id="' + flower_id + '" x1="-100%" y1="0%" x2="0%" y2="0%">'
+            + '<stop offset="0%" stop-color="' + base + '"/><stop offset="45%" stop-color="' + base + '"/>'
+            + '<stop offset="50%" stop-color="#FFFFFF"/><stop offset="55%" stop-color="' + base + '"/>'
+            + '<stop offset="100%" stop-color="' + base + '"/>'
+            + '<animate attributeName="x1" values="-100%;100%;-100%" dur="4.2s" repeatCount="indefinite"/>'
+            + '<animate attributeName="x2" values="0%;200%;0%" dur="4.2s" repeatCount="indefinite"/>'
+            + '</linearGradient></defs><g fill="none" stroke="url(#' + flower_id + ')" stroke-width="5" stroke-linecap="round">'
+            + '<path d="M60 58 C43 43 43 24 60 8 C77 24 77 43 60 58Z"/>'
+            + '<path d="M55 58 C34 51 22 35 27 20 C43 26 54 40 55 58Z"/>'
+            + '<path d="M65 58 C86 51 98 35 93 20 C77 26 66 40 65 58Z"/>'
+            + '<path d="M49 59 C30 60 16 52 10 40 C28 38 43 45 49 59Z"/>'
+            + '<path d="M71 59 C90 60 104 52 110 40 C92 38 77 45 71 59Z"/>'
+            + '</g></svg><span style="font-size:12px;font-weight:900;color:' + base
+            + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + html.escape(symbol) + '</span></div>'
+            + '<span style="display:inline-block;flex:none;padding:3px 7px;border-radius:999px;'
+            + 'font-size:9px;font-weight:950;letter-spacing:.45px;color:' + side_colour
+            + ';background:' + side_bg + ';border:1px solid ' + (side === "BUY" ? "#A9D8B0" : "#E8AEB6") + ';">'
+            + side + '</span></div>'
+            + '<div style="font-size:10px;color:var(--trstar-muted);margin-top:5px;line-height:1.5;">'
             + 'Entry: <b style="color:var(--trstar-ink);">' + entry_text + '</b><br>'
             + 'Target: <b style="color:var(--trstar-ink);">' + target_text + '</b></div>'
-            + '<div style="font-size:0.63rem;font-weight:900;letter-spacing:.08em;'
-            + 'color:var(--trstar-ink);margin-top:5px;">' + status + '</div>'
-            + '</div>',
+            + '<div style="font-size:9px;font-weight:900;letter-spacing:.08em;color:var(--trstar-ink);margin-top:4px;">'
+            + status + '</div></div>',
             unsafe_allow_html=True,
         )
 
