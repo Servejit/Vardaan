@@ -6648,40 +6648,46 @@ hr {
 # ============================================================
 
 def render_manual_stock_signals_sidebar():
-    """Show manually entered BUY/SELL signals in the sidebar without restoring a dashboard."""
+    """Show manual BUY/SELL signals using the same alphabet-coloured sidebar card style."""
     try:
         entries = load_stock_day_manual_entries()
     except Exception:
         entries = []
-    if not entries:
+    valid_entries = [
+        item for item in entries
+        if normalize_stock_symbol(item.get("symbol"))
+        and str(item.get("side", "BUY")).upper() in ("BUY", "SELL")
+    ]
+    if not valid_entries:
         return
     st.markdown("**MANUAL BUY / SELL SIGNALS**")
-    for item in entries:
+    for item in valid_entries:
         symbol = normalize_stock_symbol(item.get("symbol"))
         side = str(item.get("side", "BUY")).upper()
-        if not symbol or side not in ("BUY", "SELL"):
-            continue
         achieved = bool(item.get("achieved"))
-        accent = "#16845B" if side == "BUY" else "#C34D58"
-        tint = "#EAF7EF" if side == "BUY" else "#FCEDEF"
+        shared_card_style = _stock_day_card_style(symbol)
+        side_colour = "#176B2C" if side == "BUY" else "#A61B29"
+        side_bg = "#DDF2DF" if side == "BUY" else "#F8D7DA"
         status = "TARGET HIT" if achieved else "ACTIVE"
         entry_text = _stock_day_format_manual_price(item.get("entry"))
         target_text = _stock_day_format_manual_price(item.get("target"))
         st.markdown(
-            f"""
-            <div style="margin:0 0 9px;padding:11px 12px;border:1px solid {accent}55;
-                        border-left:4px solid {accent};border-radius:12px;
-                        background:linear-gradient(135deg,{tint},#FFFFFF 88%);">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-                <span style="font-size:0.95rem;font-weight:850;color:#29445B;">{html.escape(symbol)}</span>
-                <span style="font-size:0.69rem;font-weight:850;letter-spacing:.06em;color:{accent};">{side}</span>
-              </div>
-              <div style="font-size:0.72rem;color:#62758A;margin-top:5px;">
-                Entry: <b>{entry_text}</b> &nbsp; Target: <b>{target_text}</b>
-              </div>
-              <div style="font-size:0.65rem;font-weight:800;letter-spacing:.08em;color:{accent};margin-top:5px;">{status}</div>
-            </div>
-            """,
+            '<div class="index-topper-card" style="'
+            + shared_card_style
+            + 'margin:0 0 8px;padding:9px 10px;border-radius:11px;'
+            + 'box-shadow:0 5px 14px rgba(54,91,59,.10);">'
+            + '<div style="display:flex;justify-content:space-between;align-items:center;gap:7px;">'
+            + '<span style="font-size:0.94rem;font-weight:900;color:var(--trstar-ink);">'
+            + html.escape(symbol) + '</span>'
+            + '<span style="font-size:0.66rem;font-weight:950;letter-spacing:.05em;'
+            + 'padding:3px 7px;border-radius:999px;color:' + side_colour
+            + ';background:' + side_bg + ';">' + side + '</span></div>'
+            + '<div style="font-size:0.70rem;color:var(--trstar-muted);margin-top:6px;line-height:1.5;">'
+            + 'Entry: <b style="color:var(--trstar-ink);">' + entry_text + '</b><br>'
+            + 'Target: <b style="color:var(--trstar-ink);">' + target_text + '</b></div>'
+            + '<div style="font-size:0.63rem;font-weight:900;letter-spacing:.08em;'
+            + 'color:var(--trstar-ink);margin-top:5px;">' + status + '</div>'
+            + '</div>',
             unsafe_allow_html=True,
         )
 
