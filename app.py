@@ -8444,12 +8444,12 @@ session_timeout_monitor()
 
 st.markdown("""
 <style>
-/* Cool silver canvas and restrained blue accents for the general UI. */
+/* Soft pistachio page canvas; keep cards and dashboard panels unchanged. */
 .stApp {
-    background: linear-gradient(135deg, #f7f9fc 0%, #edf2f8 52%, #f8fafc 100%);
+    background: linear-gradient(135deg, #F7FAF1 0%, #EDF5E3 52%, #F8FBF4 100%);
 }
 [data-testid="stHeader"] {
-    background: rgba(247, 249, 252, 0.88);
+    background: rgba(247, 250, 241, 0.90);
 }
 [data-testid="stSidebar"] {
     background: linear-gradient(180deg, #eaf0f7 0%, #f5f7fa 100%);
