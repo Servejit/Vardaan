@@ -228,8 +228,10 @@ def render_signal_history_sidebar():
                 parts.append(
                     '<div style="display:flex;justify-content:space-between;gap:3px;'
                     'font-size:9px;line-height:1.45;color:#34465A;white-space:nowrap;">'
-                    '<span>Signal Time ' + gen_time + '</span><span style="display:inline-block;flex:0 0 2px;width:2px;height:13px;background:#53657D;margin:0 6px;"></span><span style="color:' + right_color
-                    + ';font-weight:800;">' + right + '</span></div>'
+                    '<span>Signal Time ' + gen_time + '</span></div>'
+                    '<div style="width:100%;height:1px;background:#53657D;opacity:0.85;margin:3px 0;"></div>'
+                    '<div style="font-size:9px;line-height:1.45;text-align:right;white-space:nowrap;'
+                    'color:' + right_color + ';font-weight:800;">' + right + '</div>'
                 )
         parts.append('<div style="border-top:1px solid ' + base
                      + ';margin-top:4px;padding-top:3px;font-size:10px;font-weight:950;color:'
