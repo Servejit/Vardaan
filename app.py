@@ -6687,12 +6687,13 @@ def render_manual_stock_signals_sidebar():
         except Exception:
             pass
 
-    # Keep every manual BUY/SELL entry visible in the sidebar.
-    # Completed entries remain in the same stacked list and show TARGET HIT.
+    # Show only active manual BUY/SELL signals.
+    # A card disappears from the sidebar after its target is hit.
     valid_entries = [
         item for item in entries
         if normalize_stock_symbol(item.get("symbol"))
         and str(item.get("side", "BUY")).upper() in ("BUY", "SELL")
+        and not bool(item.get("achieved"))
     ]
     if not valid_entries:
         return
