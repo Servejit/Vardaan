@@ -3636,22 +3636,35 @@ def _refresh_all_dashboard_data():
 
 
 def render_header_flower_refresh():
-    """Render the existing-size circular 6THSENSE-VARDAAN refresh button."""
-    # Ten dual-colour stages; every colour is unique across all twenty entries.
+    """Render the 5.5rem circular 6THSENSE-VARDAAN logo refresh button."""
+    import base64
+
+    # Ten light pastel stages; all 30 accent colours are unique.
     refresh_colours = [
-        ["#259DE5", "#31C7A9"],
-        ["#A477E8", "#E58BB5"],
-        ["#D49B36", "#43B9D1"],
-        ["#EF6B63", "#F2B84B"],
-        ["#2879C7", "#A4D95B"],
-        ["#E35D9B", "#8B73DC"],
-        ["#20A78A", "#8ACBDF"],
-        ["#E07835", "#D8C45A"],
-        ["#5369D8", "#55C9E8"],
-        ["#C05DCE", "#55CDA8"],
+        ["#8ECAE6", "#FFB4A2", "#E9A23B"],
+        ["#CDB4DB", "#F4A6C1", "#8E9AAF"],
+        ["#A8DDB5", "#D8E99B", "#77A6A0"],
+        ["#9EDDE0", "#B8B5E8", "#E2A6A0"],
+        ["#A7C7E7", "#B9D8A5", "#D5A6BD"],
+        ["#F2B8A2", "#B5D8CF", "#D3B36C"],
+        ["#9ADBD0", "#F3C6A5", "#C4A4D4"],
+        ["#E8D28A", "#B7D7E8", "#D6A6B5"],
+        ["#F2B5D4", "#A9D3E9", "#C6B1E2"],
+        ["#B7D99C", "#E7B8C8", "#A9C6E5"],
     ]
     colour_index = int(st.session_state.get("header_flower_colour_index", 0)) % len(refresh_colours)
-    first_colour, second_colour = refresh_colours[colour_index]
+    border_colour, v_colour, sense_colour = refresh_colours[colour_index]
+
+    # The SVG reproduces approved Sample 100: pale circle, V motif, large 6,
+    # then the two-line 6THSENSE / VARDAAN wordmark.
+    logo_svg = f\'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
+      <path d="M43 43 L80 99 L117 43" fill="none" stroke="{v_colour}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="80" y="82" text-anchor="middle" font-family="Arial,sans-serif" font-size="34" font-weight="900" fill="#53657D">6</text>
+      <text x="80" y="111" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" font-weight="900" fill="{sense_colour}">6THSENSE</text>
+      <text x="80" y="127" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" font-weight="900" fill="#53657D">VARDAAN</text>
+    </svg>\'''
+    logo_data = base64.b64encode(logo_svg.encode("utf-8")).decode("ascii")
+
     css = """
         <style>
         [data-testid="stAppViewContainer"] .st-key-header_flower_refresh {
@@ -3671,35 +3684,29 @@ def render_header_flower_refresh():
             position:relative !important; display:flex !important; align-items:center !important;
             justify-content:center !important; width:5.5rem !important; min-width:5.5rem !important;
             max-width:5.5rem !important; height:5.5rem !important; min-height:5.5rem !important;
-            padding:0 !important; margin:0 !important; border:2px solid __FIRST__ !important;
+            padding:0 !important; margin:0 !important; border:3px solid __BORDER__ !important;
             border-radius:50% !important; color:transparent !important;
-            -webkit-text-fill-color:transparent !important; background:#E8F5E9 !important;
-            box-shadow:0 0 0 2px __FIRST__, 0 1px 4px rgba(39,135,71,.12) !important;
+            -webkit-text-fill-color:transparent !important; background:#FFFFFF !important;
+            box-shadow:0 1px 5px rgba(90,110,130,.12) !important;
             cursor:pointer !important; animation:none !important; transition:none !important;
+        }
+        [data-testid="stAppViewContainer"] .st-key-header_flower_refresh button::before {
+            content:"" !important; position:absolute !important; inset:0 !important;
+            display:block !important; background-image:url("data:image/svg+xml;base64,__LOGO__") !important;
+            background-position:center !important; background-repeat:no-repeat !important;
+            background-size:100% 100% !important; pointer-events:none !important; z-index:3 !important;
         }
         [data-testid="stAppViewContainer"] .st-key-header_flower_refresh button::after {
             content:"" !important; position:absolute !important; inset:5px !important;
-            display:block !important; border:2px solid __SECOND__ !important;
+            display:block !important; border:1px solid rgba(150,170,185,.22) !important;
             border-radius:50% !important; pointer-events:none !important; z-index:2 !important;
-            box-shadow:0 0 5px __SECOND__ !important; background:none !important;
-        }
-        [data-testid="stAppViewContainer"] .st-key-header_flower_refresh button::before {
-            content:"6THSENSE-VARDAAN" !important; position:absolute !important;
-            left:50% !important; top:50% !important; transform:translate(-50%,-50%) !important;
-            display:block !important; width:calc(100% - 13px) !important;
-            text-align:center !important; white-space:nowrap !important;
-            font-size:7.5px !important; line-height:1 !important; font-weight:800 !important;
-            letter-spacing:-0.35px !important;
-            background:linear-gradient(90deg, __FIRST__ 0%, __SECOND__ 100%) !important;
-            background-clip:text !important; -webkit-background-clip:text !important;
-            color:transparent !important; -webkit-text-fill-color:transparent !important;
-            pointer-events:none !important; z-index:3 !important;
+            background:none !important;
         }
         [data-testid="stAppViewContainer"] .st-key-header_flower_refresh button:hover {
-            transform:none !important; border-color:__FIRST__ !important; background:#DCEEDD !important;
+            transform:none !important; border-color:__BORDER__ !important; background:#FFFFFF !important;
         }
         [data-testid="stAppViewContainer"] .st-key-header_flower_refresh button:focus-visible {
-            outline:2px solid __SECOND__ !important; outline-offset:3px !important;
+            outline:2px solid __VCOLOUR__ !important; outline-offset:3px !important;
         }
         [data-testid="stAppViewContainer"] .st-key-header_flower_refresh button p { display:none !important; }
         [data-testid="stMainBlockContainer"] h1 { text-align:center !important; }
@@ -3708,12 +3715,16 @@ def render_header_flower_refresh():
         }
         </style>
     """
-    css = css.replace("__FIRST__", first_colour).replace("__SECOND__", second_colour)
+    css = (
+        css.replace("__BORDER__", border_colour)
+        .replace("__VCOLOUR__", v_colour)
+        .replace("__LOGO__", logo_data)
+    )
     st.markdown(css, unsafe_allow_html=True)
     if st.button(
         " ",
         key="header_flower_refresh",
-        help="Click to cycle the 6THSENSE-VARDAAN colours and refresh the app",
+        help="Click to cycle the 6THSENSE-VARDAAN pastel colours and refresh the app",
     ):
         st.session_state["header_flower_colour_index"] = (colour_index + 1) % len(refresh_colours)
         with st.spinner("Refreshing all dashboard data..."):
