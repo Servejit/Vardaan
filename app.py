@@ -6717,7 +6717,7 @@ def render_manual_stock_signals_sidebar():
             + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + html.escape(symbol) + '</span></div>'
             + '<span style="display:inline-block;flex:none;padding:3px 7px;border-radius:999px;'
             + 'font-size:9px;font-weight:950;letter-spacing:.45px;color:' + side_colour
-            + ';background:' + side_bg + ';border:1px solid ' + (side === "BUY" ? "#A9D8B0" : "#E8AEB6") + ';">'
+            + ';background:' + side_bg + ';border:1px solid ' + (side == "BUY" else "#E8AEB6") + ';">'
             + side + '</span></div>'
             + '<div style="font-size:10px;color:var(--trstar-muted);margin-top:5px;line-height:1.5;">'
             + 'Entry: <b style="color:var(--trstar-ink);">' + entry_text + '</b><br>'
