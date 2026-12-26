@@ -6726,9 +6726,35 @@ def render_manual_stock_signals_sidebar():
         entry_text = _stock_day_format_manual_price(item.get("entry"))
         target_text = _stock_day_format_manual_price(item.get("target"))
         flower_id = "manualSignalFlower_" + re.sub(r"[^A-Za-z0-9_]", "_", symbol)
+        # Compact, non-interactive copy of the approved refresh-button logo.
+        logo_colours = [
+            ["#8ECAE6", "#FFB4A2", "#E9A23B"], ["#CDB4DB", "#F4A6C1", "#8E9AAF"],
+            ["#A8DDB5", "#D8E99B", "#77A6A0"], ["#9EDDE0", "#B8B5E8", "#E2A6A0"],
+            ["#A7C7E7", "#B9D8A5", "#D5A6BD"], ["#F2B8A2", "#B5D8CF", "#D3B36C"],
+            ["#9ADBD0", "#F3C6A5", "#C4A4D4"], ["#E8D28A", "#B7D7E8", "#D6A6B5"],
+            ["#F2B5D4", "#A9D3E9", "#C6B1E2"], ["#B7D99C", "#E7B8C8", "#A9C6E5"],
+        ]
+        _logo_border, _logo_v, _logo_sense = logo_colours[
+            int(st.session_state.get("header_flower_colour_index", 0)) % len(logo_colours)
+        ]
+        manual_logo = (
+            '<div style="position:absolute;right:8px;top:50%;transform:translateY(-50%);'
+            'width:48px;height:48px;border:2px solid ' + _logo_border + ';border-radius:50%;'
+            'background:#FFFFFF;box-shadow:0 1px 5px rgba(90,110,130,.12);'
+            'display:flex;align-items:center;justify-content:center;">'
+            '<svg viewBox="0 0 160 160" width="44" height="44" aria-hidden="true">'
+            '<path d="M43 43 L80 99 L117 43" fill="none" stroke="' + _logo_v
+            + '" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>'
+            '<text x="80" y="82" text-anchor="middle" font-family="Arial,sans-serif" '
+            'font-size="34" font-weight="900" fill="#53657D">6</text>'
+            '<text x="80" y="111" text-anchor="middle" font-family="Arial,sans-serif" '
+            'font-size="12" font-weight="900" fill="' + _logo_sense + '">6THSENSE</text>'
+            '<text x="80" y="127" text-anchor="middle" font-family="Arial,sans-serif" '
+            'font-size="12" font-weight="900" fill="#53657D">VARDAAN</text></svg></div>'
+        )
         st.markdown(
             '<div class="index-topper-card" style="' + shared_card_style
-            + 'margin:0 0 7px;padding:7px 8px;border-radius:9px;min-height:0;'
+            + 'position:relative;margin:0 0 7px;padding:7px 62px 7px 8px;border-radius:9px;min-height:0;'
             + 'border:1px solid transparent !important;'
             + 'background:linear-gradient(135deg,var(--trstar-card-light) 0%,var(--trstar-card-lighter) 52%,var(--trstar-card-soft) 100%) padding-box,'
             + 'linear-gradient(110deg,var(--trstar-base) 0%,#FFFFFF 38%,var(--trstar-base) 58%,var(--trstar-base) 100%) border-box !important;'
@@ -6761,7 +6787,7 @@ def render_manual_stock_signals_sidebar():
             + 'Target: <b style="color:var(--trstar-ink);">' + target_text + '</b></div>'
             + '<div style="border-top:1px solid ' + base + ';margin-top:4px;padding-top:3px;'
             + 'font-size:9px;font-weight:900;letter-spacing:.08em;color:var(--trstar-ink);">'
-            + status + '</div></div>',
+            + status + '</div>' + manual_logo + '</div>',
             unsafe_allow_html=True,
         )
 
