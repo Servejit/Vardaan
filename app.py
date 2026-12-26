@@ -251,6 +251,7 @@ SERVICE_KEY = st.secrets["SUPABASE_SERVICE_KEY"]
 
 BUCKET = "excel-files"
 MASTER_FILE = "master.xlsx"
+STOCK_DAY_MANUAL_PATH = "manual-stock-day-signals.json"
 EXCEL_MIME = (
     "application/vnd.openxmlformats-officedocument."
     "spreadsheetml.sheet"
@@ -6645,6 +6646,46 @@ hr {
 
 
 # ============================================================
+
+def render_manual_stock_signals_sidebar():
+    """Show manually entered BUY/SELL signals in the sidebar without restoring a dashboard."""
+    try:
+        entries = load_stock_day_manual_entries()
+    except Exception:
+        entries = []
+    if not entries:
+        return
+    st.markdown("**MANUAL BUY / SELL SIGNALS**")
+    for item in entries:
+        symbol = normalize_stock_symbol(item.get("symbol"))
+        side = str(item.get("side", "BUY")).upper()
+        if not symbol or side not in ("BUY", "SELL"):
+            continue
+        achieved = bool(item.get("achieved"))
+        accent = "#16845B" if side == "BUY" else "#C34D58"
+        tint = "#EAF7EF" if side == "BUY" else "#FCEDEF"
+        status = "TARGET HIT" if achieved else "ACTIVE"
+        entry_text = _stock_day_format_manual_price(item.get("entry"))
+        target_text = _stock_day_format_manual_price(item.get("target"))
+        st.markdown(
+            f"""
+            <div style="margin:0 0 9px;padding:11px 12px;border:1px solid {accent}55;
+                        border-left:4px solid {accent};border-radius:12px;
+                        background:linear-gradient(135deg,{tint},#FFFFFF 88%);">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <span style="font-size:0.95rem;font-weight:850;color:#29445B;">{html.escape(symbol)}</span>
+                <span style="font-size:0.69rem;font-weight:850;letter-spacing:.06em;color:{accent};">{side}</span>
+              </div>
+              <div style="font-size:0.72rem;color:#62758A;margin-top:5px;">
+                Entry: <b>{entry_text}</b> &nbsp; Target: <b>{target_text}</b>
+              </div>
+              <div style="font-size:0.65rem;font-weight:800;letter-spacing:.08em;color:{accent};margin-top:5px;">{status}</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+
 # SIDEBAR
 # ============================================================
 
@@ -6663,6 +6704,7 @@ with st.sidebar:
             unsafe_allow_html=True
         )
     render_signal_history_sidebar()
+    render_manual_stock_signals_sidebar()
     st.markdown(
         f"""
         <div style="
