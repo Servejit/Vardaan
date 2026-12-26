@@ -3657,12 +3657,12 @@ def render_header_flower_refresh():
 
     # The SVG reproduces approved Sample 100: pale circle, V motif, large 6,
     # then the two-line 6THSENSE / VARDAAN wordmark.
-    logo_svg = f\'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
+    logo_svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
       <path d="M43 43 L80 99 L117 43" fill="none" stroke="{v_colour}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
       <text x="80" y="82" text-anchor="middle" font-family="Arial,sans-serif" font-size="34" font-weight="900" fill="#53657D">6</text>
       <text x="80" y="111" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" font-weight="900" fill="{sense_colour}">6THSENSE</text>
       <text x="80" y="127" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" font-weight="900" fill="#53657D">VARDAAN</text>
-    </svg>\'''
+    </svg>'''
     logo_data = base64.b64encode(logo_svg.encode("utf-8")).decode("ascii")
 
     css = """
