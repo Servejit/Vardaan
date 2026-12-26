@@ -7141,9 +7141,15 @@ elif page == "Master Excel":
                     st.error(f"Could not save manual signal: {manual_error}")
     
             saved_manual_entries = load_stock_day_manual_entries()
-            if saved_manual_entries:
+            # Hide completed manual signals from the Master Excel management list.
+            # Keep the saved records in storage so the signal history/data is preserved.
+            active_manual_entries = [
+                item for item in saved_manual_entries
+                if not bool(item.get("achieved"))
+            ]
+            if active_manual_entries:
                 st.markdown("**Saved Manual Signals**")
-                for manual_item in saved_manual_entries:
+                for manual_item in active_manual_entries:
                     m_symbol = normalize_stock_symbol(manual_item.get("symbol"))
                     m_side = str(manual_item.get("side", "BUY")).upper()
                     m_status = "TARGET ACHIEVED" if manual_item.get("achieved") else "ACTIVE"
