@@ -6746,8 +6746,8 @@ with st.sidebar:
             """.replace("VARDAAN", "VARDAAN"),
             unsafe_allow_html=True
         )
-    render_signal_history_sidebar()
     render_manual_stock_signals_sidebar()
+    render_signal_history_sidebar()
     st.markdown(
         f"""
         <div style="
