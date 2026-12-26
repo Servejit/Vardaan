@@ -6722,8 +6722,8 @@ def render_manual_stock_signals_sidebar():
             + '<div style="font-size:10px;color:var(--trstar-muted);margin-top:5px;line-height:1.5;">'
             + 'Entry: <b style="color:var(--trstar-ink);">' + entry_text + '</b><br>'
             + 'Target: <b style="color:var(--trstar-ink);">' + target_text + '</b></div>'
-            + '<div style="width:100%;height:1px;background:#53657D;opacity:0.9;margin:5px 0 4px;"></div>'
-            + '<div style="font-size:9px;font-weight:900;letter-spacing:.08em;color:var(--trstar-ink);margin-top:0;">'
+            + '<div style="border-top:1px solid ' + base + ';margin-top:4px;padding-top:3px;'
+            + 'font-size:9px;font-weight:900;letter-spacing:.08em;color:var(--trstar-ink);">'
             + status + '</div></div>',
             unsafe_allow_html=True,
         )
