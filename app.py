@@ -6653,10 +6653,47 @@ def render_manual_stock_signals_sidebar():
         entries = load_stock_day_manual_entries()
     except Exception:
         entries = []
+    # Check each active manual target against the latest session High/Low.
+    # The quote function is cached, so this does not trigger a fresh download on every rerun.
+    manual_symbols = tuple(dict.fromkeys(
+        normalize_stock_symbol(item.get("symbol"))
+        for item in entries
+        if normalize_stock_symbol(item.get("symbol"))
+        and not bool(item.get("achieved"))
+        and str(item.get("side", "BUY")).upper() in ("BUY", "SELL")
+        and pd.to_numeric(item.get("target"), errors="coerce") > 0
+    ))
+    changed = False
+    if manual_symbols:
+        try:
+            manual_quotes = get_trstar_live_prices(manual_symbols) or {}
+            for item in entries:
+                if bool(item.get("achieved")):
+                    continue
+                symbol = normalize_stock_symbol(item.get("symbol"))
+                side = str(item.get("side", "BUY")).upper()
+                target = pd.to_numeric(item.get("target"), errors="coerce")
+                if symbol not in manual_symbols or pd.isna(target) or target <= 0:
+                    continue
+                if _stock_day_target_was_achieved(manual_quotes.get(symbol), side, float(target)):
+                    item["achieved"] = True
+                    changed = True
+        except Exception:
+            # A temporary quote failure must not hide or delete an active signal.
+            pass
+    if changed:
+        try:
+            save_stock_day_manual_entries(entries)
+        except Exception:
+            pass
+
+    # Completed targets stay saved in Master Excel for reference, but are hidden
+    # from the active sidebar cards.
     valid_entries = [
         item for item in entries
         if normalize_stock_symbol(item.get("symbol"))
         and str(item.get("side", "BUY")).upper() in ("BUY", "SELL")
+        and not bool(item.get("achieved"))
     ]
     if not valid_entries:
         return
