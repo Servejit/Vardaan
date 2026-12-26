@@ -6648,7 +6648,7 @@ hr {
 # ============================================================
 
 def render_manual_stock_signals_sidebar():
-    """Show manual BUY/SELL signals with the same flower and shimmering card style as signal history."""
+    """Render manual BUY/SELL cards in their original stacked sidebar layout."""
     try:
         entries = load_stock_day_manual_entries()
     except Exception:
@@ -6687,13 +6687,12 @@ def render_manual_stock_signals_sidebar():
         except Exception:
             pass
 
-    # Completed targets stay saved in Master Excel for reference, but are hidden
-    # from the active sidebar cards.
+    # Keep every manual BUY/SELL entry visible in the sidebar.
+    # Completed entries remain in the same stacked list and show TARGET HIT.
     valid_entries = [
         item for item in entries
         if normalize_stock_symbol(item.get("symbol"))
         and str(item.get("side", "BUY")).upper() in ("BUY", "SELL")
-        and not bool(item.get("achieved"))
     ]
     if not valid_entries:
         return
@@ -6726,35 +6725,9 @@ def render_manual_stock_signals_sidebar():
         entry_text = _stock_day_format_manual_price(item.get("entry"))
         target_text = _stock_day_format_manual_price(item.get("target"))
         flower_id = "manualSignalFlower_" + re.sub(r"[^A-Za-z0-9_]", "_", symbol)
-        # Compact, non-interactive copy of the approved refresh-button logo.
-        logo_colours = [
-            ["#8ECAE6", "#FFB4A2", "#E9A23B"], ["#CDB4DB", "#F4A6C1", "#8E9AAF"],
-            ["#A8DDB5", "#D8E99B", "#77A6A0"], ["#9EDDE0", "#B8B5E8", "#E2A6A0"],
-            ["#A7C7E7", "#B9D8A5", "#D5A6BD"], ["#F2B8A2", "#B5D8CF", "#D3B36C"],
-            ["#9ADBD0", "#F3C6A5", "#C4A4D4"], ["#E8D28A", "#B7D7E8", "#D6A6B5"],
-            ["#F2B5D4", "#A9D3E9", "#C6B1E2"], ["#B7D99C", "#E7B8C8", "#A9C6E5"],
-        ]
-        _logo_border, _logo_v, _logo_sense = logo_colours[
-            int(st.session_state.get("header_flower_colour_index", 0)) % len(logo_colours)
-        ]
-        manual_logo = (
-            '<div style="position:absolute;right:8px;top:50%;transform:translateY(-50%);'
-            'width:48px;height:48px;border:2px solid ' + _logo_border + ';border-radius:50%;'
-            'background:#FFFFFF;box-shadow:0 1px 5px rgba(90,110,130,.12);'
-            'display:flex;align-items:center;justify-content:center;">'
-            '<svg viewBox="0 0 160 160" width="44" height="44" aria-hidden="true">'
-            '<path d="M43 43 L80 99 L117 43" fill="none" stroke="' + _logo_v
-            + '" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>'
-            '<text x="80" y="82" text-anchor="middle" font-family="Arial,sans-serif" '
-            'font-size="34" font-weight="900" fill="#53657D">6</text>'
-            '<text x="80" y="111" text-anchor="middle" font-family="Arial,sans-serif" '
-            'font-size="12" font-weight="900" fill="' + _logo_sense + '">6THSENSE</text>'
-            '<text x="80" y="127" text-anchor="middle" font-family="Arial,sans-serif" '
-            'font-size="12" font-weight="900" fill="#53657D">VARDAAN</text></svg></div>'
-        )
-        st.markdown(
+        manual_card_html = (
             '<div class="index-topper-card" style="' + shared_card_style
-            + 'position:relative;margin:0 0 7px;padding:7px 62px 7px 8px;border-radius:9px;min-height:0;'
+            + 'margin:0 0 7px;padding:7px 8px;border-radius:9px;min-height:0;'
             + 'border:1px solid transparent !important;'
             + 'background:linear-gradient(135deg,var(--trstar-card-light) 0%,var(--trstar-card-lighter) 52%,var(--trstar-card-soft) 100%) padding-box,'
             + 'linear-gradient(110deg,var(--trstar-base) 0%,#FFFFFF 38%,var(--trstar-base) 58%,var(--trstar-base) 100%) border-box !important;'
@@ -6778,18 +6751,20 @@ def render_manual_stock_signals_sidebar():
             + '<path d="M71 59 C90 60 104 52 110 40 C92 38 77 45 71 59Z"/>'
             + '</g></svg><span style="font-size:12px;font-weight:900;color:' + base
             + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + html.escape(symbol) + '</span></div>'
-            + '<span style="display:inline-block;flex:none;padding:3px 7px;border-radius:999px;'
-            + 'font-size:9px;font-weight:950;letter-spacing:.45px;color:' + side_colour
-            + ';background:' + side_bg + ';border:1px solid ' + ("#A9D8B0" if side == "BUY" else "#E8AEB6") + ';">'
-            + side + '</span></div>'
+            + '<span style="font-size:9px;font-weight:900;letter-spacing:.06em;padding:3px 7px;'
+            + 'border-radius:10px;color:' + side_colour + ';background:' + side_bg + ';'
+            + 'border:1px solid ' + side_colour + ';white-space:nowrap;flex:none;">' + side + '</span>'
+            + '</div>'
             + '<div style="font-size:10px;color:var(--trstar-muted);margin-top:5px;line-height:1.5;">'
             + 'Entry: <b style="color:var(--trstar-ink);">' + entry_text + '</b><br>'
-            + 'Target: <b style="color:var(--trstar-ink);">' + target_text + '</b></div>'
+            + '<div style="display:flex;justify-content:space-between;align-items:center;gap:4px;white-space:nowrap;">'
+            + '<span>Target: <b style="color:var(--trstar-ink);">' + target_text + '</b></span>'
+            + '<span style="color:' + ("#176B2C" if achieved else "#365B8C") + ';font-size:9px;font-weight:800;">' + ("Target Hit" if achieved else "Target Running") + '</span></div></div>'
             + '<div style="border-top:1px solid ' + base + ';margin-top:4px;padding-top:3px;'
             + 'font-size:9px;font-weight:900;letter-spacing:.08em;color:var(--trstar-ink);">'
-            + status + '</div>' + manual_logo + '</div>',
-            unsafe_allow_html=True,
+            + status + '</div></div>'
         )
+        st.markdown(manual_card_html, unsafe_allow_html=True)
 
 
 # SIDEBAR
