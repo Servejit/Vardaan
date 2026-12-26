@@ -6761,7 +6761,7 @@ def render_manual_stock_signals_sidebar():
             + '<div style="display:flex;justify-content:space-between;align-items:center;gap:4px;white-space:nowrap;">'
             + '<span>Target: <b style="color:var(--trstar-ink);">' + target_text + '</b></span>'
             + '<span style="color:' + ("#176B2C" if achieved else "#365B8C") + ';font-size:9px;font-weight:800;">' + ("Target Hit" if achieved else "Target Running") + '</span></div></div>'
-            + '<div style="border-top:1px solid ' + base + ';margin-top:4px;padding-top:3px;'
+            + '<div style="border-top:1px solid var(--trstar-base);margin-top:4px;padding-top:3px;'
             + 'font-size:9px;font-weight:900;letter-spacing:.08em;color:var(--trstar-ink);">'
             + status + '</div></div>'
         )
