@@ -4223,6 +4223,45 @@ def render_index_toppers_dashboard():
                                     "O2H%": _index_row.get("O2H%"),
                                 },
                             })
+            # Market-wide Index Toppers confirmation:
+            # BUY needs all three indices to have O2L.All < -50 and more than
+            # four constituents with O2L < -2% in the TOP dropdown details.
+            # SELL needs all three indices to have O2H.All > +50 and more than
+            # four constituents with O2H > +2% in the TOP dropdown details.
+            # Filter before rendering so sidebar history is written only for
+            # signal cards that pass the same market-wide confirmation.
+            _buy_market_gate = len(index_specs) == 3
+            _sell_market_gate = len(index_specs) == 3
+            for _gate_index_label, _gate_group_key in index_specs:
+                _gate_totals = index_totals.get(_gate_index_label, {})
+                _gate_o2l_all = pd.to_numeric(_gate_totals.get("o2l"), errors="coerce")
+                _gate_o2h_all = pd.to_numeric(_gate_totals.get("o2h"), errors="coerce")
+                _gate_o2l_count = pd.to_numeric(
+                    _gate_totals.get("o2l_below_minus_2"), errors="coerce"
+                )
+                _gate_o2h_count = pd.to_numeric(
+                    _gate_totals.get("o2h_above_plus_2"), errors="coerce"
+                )
+                if (
+                    pd.isna(_gate_o2l_all) or float(_gate_o2l_all) >= -50.0
+                    or pd.isna(_gate_o2l_count) or float(_gate_o2l_count) <= 4
+                ):
+                    _buy_market_gate = False
+                if (
+                    pd.isna(_gate_o2h_all) or float(_gate_o2h_all) <= 50.0
+                    or pd.isna(_gate_o2h_count) or float(_gate_o2h_count) <= 4
+                ):
+                    _sell_market_gate = False
+
+            hl_signal_rows = [
+                item for item in hl_signal_rows
+                if (
+                    item.get("signal") == "BUY" and _buy_market_gate
+                ) or (
+                    item.get("signal") == "SELL" and _sell_market_gate
+                )
+            ]
+
             if hl_signal_rows:
                 # Pin the first BUY/SELL stock for the trading session.
                 # A smaller-distance stock must not replace it during refresh.
