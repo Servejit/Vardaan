@@ -125,6 +125,8 @@ def render_signal_history_sidebar():
     except Exception:
         st.caption("Signal history will appear after the shared Supabase table is installed.")
         return
+    visible_keys = st.session_state.get("_index_topper_visible_signal_keys", set())
+    rows = [item for item in rows if (str(item.get("symbol", "")).strip().upper(), str(item.get("side", "")).strip().upper()) in visible_keys]
     if not rows:
         return
     st.markdown("""
@@ -4262,6 +4264,8 @@ def render_index_toppers_dashboard():
                 )
             ]
 
+            # Sidebar history is restricted to cards actually rendered in this dashboard run.
+            st.session_state["_index_topper_visible_signal_keys"] = set()
             if hl_signal_rows:
                 # Pin the first BUY/SELL stock for the trading session.
                 # A smaller-distance stock must not replace it during refresh.
@@ -4553,6 +4557,9 @@ def render_index_toppers_dashboard():
                             </div>
                             """,
                             unsafe_allow_html=True,
+                        )
+                        st.session_state["_index_topper_visible_signal_keys"].add(
+                            (str(_card_symbol).strip().upper(), "BUY" if _is_buy else "SELL")
                         )
 
             else:
