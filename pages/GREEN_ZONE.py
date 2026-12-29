@@ -33,7 +33,7 @@ st.markdown(
         font-size: 2.1rem;
         font-weight: 850;
         letter-spacing: .02em;
-        color: #17365d;
+        color: #16803c;
         margin-bottom: .1rem;
     }
     .sub-title {
