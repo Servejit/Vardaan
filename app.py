@@ -7792,8 +7792,7 @@ with st.container(key="vardaan-bottom-nav"):
         dashboard_options,
         format_func=lambda item: {
             "Index Toppers": "🏆  Index Toppers",
-
-            "TR.Star": "📊  TR.Star",            "TR.Star": "📊  TR.Star",
+            "TR.Star": "📊  TR.Star",
             "20D HL Signal": "📈  20D HL Signal",
             "Master Excel": "📊  Master Excel",
         }[item],
