@@ -399,7 +399,8 @@ for index_name in INDEX_ORDER:
         import html as html_lib
         import json
 
-        headers = list(index_table.columns)
+        # Keep the internal colour flag for rendering, but never display it as a table column.
+        headers = [column for column in index_table.columns if column != "__symbol_colour"]
         header_html = "".join(
             '<th class="selected-green" data-col="' + str(i) + '">' + html_lib.escape(str(column)) + ' <span class="sort-mark"></span></th>'
             if column == distance_source
