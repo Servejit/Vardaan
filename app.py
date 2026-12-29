@@ -1,7 +1,11 @@
 import csv
+from datetime import datetime, time
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
+import pandas as pd
 import streamlit as st
+import yfinance as yf
 
 st.set_page_config(
     page_title="Index Toppers",
@@ -12,6 +16,7 @@ st.set_page_config(
 ROOT = Path(__file__).resolve().parent
 STOCKLIST_FILE = ROOT / "stocklist.csv"
 INDEX_ORDER = ["NIFTY 50", "NIFTY NEXT 50", "NIFTY MIDCAP 50"]
+IST = ZoneInfo("Asia/Kolkata")
 
 st.markdown(
     """
@@ -20,30 +25,20 @@ st.markdown(
         background: linear-gradient(145deg, #f7fafc 0%, #ffffff 55%, #f2f6fb 100%);
     }
     [data-testid="stMainBlockContainer"] {
-        max-width: 1180px;
-        padding-top: 2rem;
+        max-width: 1500px;
+        padding-top: 1.5rem;
     }
     .main-title {
-        font-size: 2.15rem;
+        font-size: 2.1rem;
         font-weight: 850;
         letter-spacing: .02em;
         color: #17365d;
-        margin-bottom: .15rem;
+        margin-bottom: .1rem;
     }
     .sub-title {
         color: #66788a;
-        font-size: .96rem;
-        margin-bottom: 1.4rem;
-    }
-    .symbol {
-        background: #ffffff;
-        border: 1px solid #dce5ef;
-        border-radius: 9px;
-        padding: 9px 11px;
-        margin: 4px 0;
-        text-align: center;
-        font-weight: 650;
-        color: #243b53;
+        font-size: .94rem;
+        margin-bottom: 1.2rem;
     }
     </style>
     """,
@@ -52,7 +47,7 @@ st.markdown(
 
 st.markdown('<div class="main-title">INDEX TOPPERS</div>', unsafe_allow_html=True)
 st.markdown(
-    '<div class="sub-title">Index-wise stock lists</div>',
+    '<div class="sub-title">Daily low prices for the latest 20 completed trading sessions</div>',
     unsafe_allow_html=True,
 )
 
@@ -64,8 +59,7 @@ stocks = {name: [] for name in INDEX_ORDER}
 try:
     with STOCKLIST_FILE.open("r", newline="", encoding="utf-8-sig") as file:
         reader = csv.DictReader(file)
-        required = {"Index", "Symbol"}
-        if not required.issubset(set(reader.fieldnames or [])):
+        if not {"Index", "Symbol"}.issubset(set(reader.fieldnames or [])):
             st.error("stocklist.csv must contain the columns: Index, Symbol.")
             st.stop()
 
@@ -78,17 +72,123 @@ except Exception as exc:
     st.error(f"Could not read stocklist.csv: {exc}")
     st.stop()
 
+all_symbols = list(dict.fromkeys(
+    symbol for index_name in INDEX_ORDER for symbol in stocks[index_name]
+))
+
+@st.cache_data(ttl=900, show_spinner=False)
+def fetch_last_20_lows(symbols, refresh_key):
+    tickers = [f"{symbol}.NS" for symbol in symbols]
+    downloaded = yf.download(
+        tickers=tickers,
+        period="3mo",
+        interval="1d",
+        group_by="ticker",
+        auto_adjust=False,
+        actions=False,
+        threads=True,
+        progress=False,
+    )
+
+    if downloaded is None or downloaded.empty:
+        return pd.DataFrame(), [], {}
+
+    # yfinance may include today's still-forming daily candle during market hours.
+    now_ist = datetime.now(IST)
+    if now_ist.time() < time(15, 35) and now_ist.date() in [
+        pd.Timestamp(value).date() for value in downloaded.index
+    ]:
+        downloaded = downloaded[
+            [pd.Timestamp(value).date() < now_ist.date() for value in downloaded.index]
+        ]
+
+    if downloaded.empty:
+        return pd.DataFrame(), [], {symbol: "No completed daily data" for symbol in symbols}
+
+    session_dates = list(downloaded.index[-20:])
+    date_labels = [pd.Timestamp(value).strftime("%d %b") for value in session_dates]
+    table = pd.DataFrame(index=symbols, columns=date_labels, dtype="float64")
+    errors = {}
+
+    for symbol in symbols:
+        ticker = f"{symbol}.NS"
+        try:
+            if isinstance(downloaded.columns, pd.MultiIndex):
+                if ticker in downloaded.columns.get_level_values(0):
+                    low_series = downloaded[ticker]["Low"]
+                elif ticker in downloaded.columns.get_level_values(-1):
+                    low_series = downloaded.xs(ticker, axis=1, level=-1)["Low"]
+                else:
+                    errors[symbol] = "No data returned"
+                    continue
+            else:
+                if "Low" not in downloaded.columns:
+                    errors[symbol] = "Low column unavailable"
+                    continue
+                low_series = downloaded["Low"]
+
+            low_series = pd.to_numeric(low_series, errors="coerce").dropna()
+            low_series.index = pd.to_datetime(low_series.index)
+            aligned = low_series.reindex(pd.to_datetime(session_dates))
+            table.loc[symbol] = aligned.to_numpy()
+            if low_series.empty:
+                errors[symbol] = "No low-price data"
+        except Exception as exc:
+            errors[symbol] = str(exc)[:120]
+
+    table = table.rename_axis("Symbol").reset_index()
+    return table, date_labels, errors
+
+refresh_key = st.button("Refresh 20-day Low Data", type="primary")
+if refresh_key:
+    fetch_last_20_lows.clear()
+
+with st.spinner("Fetching daily low prices for all 150 stocks..."):
+    low_table, date_columns, fetch_errors = fetch_last_20_lows(
+        tuple(all_symbols), datetime.now(IST).strftime("%Y%m%d%H%M") if refresh_key else "cached"
+    )
+
+if not date_columns:
+    st.error("No completed daily market data was returned. Please try refreshing shortly.")
+    st.stop()
+
+st.caption(
+    f"Showing {len(date_columns)} latest completed trading sessions · "
+    f"Data source: Yahoo Finance · Refresh cache: 15 minutes"
+)
+
 for index_name in INDEX_ORDER:
     symbols = stocks[index_name]
-    with st.expander(f"{index_name}  ·  {len(symbols)} stocks", expanded=False):
-        if not symbols:
-            st.info("No stocks are listed for this index.")
+    with st.expander(f"{index_name} · {len(symbols)} stocks", expanded=True):
+        index_table = low_table[low_table["Symbol"].isin(symbols)].copy()
+        if index_table.empty:
+            st.warning("No prices were returned for this index.")
             continue
 
-        columns = st.columns(5)
-        for position, symbol in enumerate(symbols):
-            with columns[position % 5]:
-                st.markdown(
-                    f'<div class="symbol">{symbol}</div>',
-                    unsafe_allow_html=True,
-                )
+        numeric_columns = [column for column in index_table.columns if column != "Symbol"]
+        for column in numeric_columns:
+            index_table[column] = pd.to_numeric(index_table[column], errors="coerce")
+
+        st.dataframe(
+            index_table,
+            use_container_width=True,
+            hide_index=True,
+            height=min(720, 42 + 35 * (len(index_table) + 1)),
+            column_config={
+                "Symbol": st.column_config.TextColumn("Symbol", pinned=True, width="medium"),
+                **{
+                    column: st.column_config.NumberColumn(
+                        column,
+                        format="%.2f",
+                        width="small",
+                    )
+                    for column in numeric_columns
+                },
+            },
+        )
+
+failed_symbols = [symbol for symbol in all_symbols if symbol in fetch_errors]
+if failed_symbols:
+    with st.expander(f"Data unavailable for {len(failed_symbols)} stock(s)"):
+        st.write(", ".join(failed_symbols))
+        st.caption("These symbols did not return usable daily low-price data from Yahoo Finance.")
