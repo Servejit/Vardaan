@@ -2765,6 +2765,112 @@ def render_header_flower_refresh():
         st.warning("Some dashboard data sources could not refresh: " + " | ".join(refresh_errors[:5]))
 
 
+@st.cache_data(ttl=300, max_entries=2, show_spinner=False)
+def get_trstar_streak_candidates(symbols):
+    """Calculate consecutive bullish/bearish candle streaks from completed Yahoo daily candles."""
+    import yfinance as yf
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+    from datetime import datetime, time
+    from zoneinfo import ZoneInfo
+
+    market_now = datetime.now(ZoneInfo("Asia/Kolkata"))
+    market_date = market_now.date()
+    include_today = market_now.time() >= time(15, 40)
+
+    def fetch_one(symbol):
+        try:
+            history = yf.Ticker(f"{symbol}.NS").history(
+                period="3mo", interval="1d", auto_adjust=False,
+                actions=False, prepost=False, timeout=20
+            )
+            if history is None or history.empty or not {"Open", "Close"}.issubset(history.columns):
+                return symbol, None
+            history = history.dropna(subset=["Open", "Close"]).copy()
+            if history.empty:
+                return symbol, None
+
+            # Yahoo's current daily candle is still forming before the NSE close.
+            last_date = history.index[-1].date()
+            if last_date == market_date and not include_today:
+                history = history.iloc[:-1]
+            if history.empty:
+                return symbol, None
+
+            bullish = 0
+            for open_value, close_value in zip(history["Open"].iloc[::-1], history["Close"].iloc[::-1]):
+                if float(close_value) > float(open_value):
+                    bullish += 1
+                else:
+                    break
+
+            bearish = 0
+            for open_value, close_value in zip(history["Open"].iloc[::-1], history["Close"].iloc[::-1]):
+                if float(close_value) < float(open_value):
+                    bearish += 1
+                else:
+                    break
+
+            # Preserve the Count% columns as consecutive close-to-close changes,
+            # calculated from the latest four completed sessions.
+            daily_change = history["Close"].pct_change() * 100
+            recent_changes = daily_change.dropna().iloc[::-1].head(4)
+            count_negative = 0
+            for value in recent_changes:
+                if float(value) < 0:
+                    count_negative += 1
+                else:
+                    break
+            count_positive = 0
+            for value in recent_changes:
+                if float(value) > 0:
+                    count_positive += 1
+                else:
+                    break
+
+            return symbol, {
+                "bullish": bullish,
+                "bearish": bearish,
+                "count_negative": count_negative,
+                "count_positive": count_positive,
+            }
+        except Exception:
+            return symbol, None
+
+    results = {}
+    unique_symbols = list(dict.fromkeys(
+        normalize_stock_symbol(symbol) for symbol in symbols
+        if normalize_stock_symbol(symbol)
+    ))
+    with ThreadPoolExecutor(max_workers=min(12, max(1, len(unique_symbols)))) as executor:
+        futures = [executor.submit(fetch_one, symbol) for symbol in unique_symbols]
+        for future in as_completed(futures):
+            symbol, values = future.result()
+            if values:
+                results[symbol] = values
+
+    bullish_rows = []
+    bearish_rows = []
+    for symbol, values in results.items():
+        if values["bullish"] > 0:
+            bullish_rows.append({
+                "Stock": symbol,
+                "AO Pattern": f'{values["bullish"]}+',
+                "Count% (<0)": values["count_negative"],
+                "AO Rank": values["bullish"],
+            })
+        if values["bearish"] > 0:
+            bearish_rows.append({
+                "Stock": symbol,
+                "AP Pattern": f'{values["bearish"]}+',
+                "Count% (>0)": values["count_positive"],
+                "AP Rank": values["bearish"],
+            })
+
+    bullish_rows.sort(key=lambda item: (-item["AO Rank"], item["Stock"]))
+    bearish_rows.sort(key=lambda item: (-item["AP Rank"], item["Stock"]))
+    return bullish_rows, bearish_rows
+
+
 def render_tr_star_dashboard():
     """Show AO-ranked stocks, TR contraction matches, and their live index Top-5 ranks."""
     import re
@@ -2772,80 +2878,40 @@ def render_tr_star_dashboard():
 
     render_header_flower_refresh()
     st.title("TR.Star")
-    st.caption("Top 15 stocks ranked by the number immediately before + in Master Excel column AO.")
+    st.caption("Top 15 stocks with the longest consecutive completed-session bullish candle streaks (Close > Open), calculated from Yahoo Finance.")
     if st.button("↻ Refresh TR.Star", key="refresh_tr_star_dashboard"):
         get_trstar_live_prices.clear()
+        get_trstar_streak_candidates.clear()
         st.rerun()
 
     try:
-        master_bytes = get_autogreen_master_bytes()
-        workbook = load_workbook(io.BytesIO(master_bytes), data_only=True, read_only=True)
-        preferred = ("autogreen", "autogreen (2)", "auto green", "autoblue")
-        sheets = {sheet.title.casefold(): sheet for sheet in workbook.worksheets}
-        ws = next((sheets[name] for name in preferred if name in sheets), None)
-        if ws is None:
-            ws = workbook.worksheets[0] if workbook.worksheets else None
-        if ws is None:
-            raise ValueError("No worksheet found in Master Excel.")
+        # TR.Star stock universe comes from the three selected index constituent groups,
+        # not from Master Excel or any manually maintained workbook.
+        index_groups = load_github_index_groups()
+        index_members = {
+            "Nifty 50": [item.get("NSE Symbol") for item in index_groups.get("50", [])],
+            "Nifty Next 50": [item.get("NSE Symbol") for item in index_groups.get("NEXT 50", [])],
+            "Nifty Midcap 50": [item.get("NSE Symbol") for item in index_groups.get("MID 50", [])],
+        }
+        all_index_members = list(dict.fromkeys(
+            normalize_stock_symbol(symbol)
+            for members in index_members.values()
+            for symbol in members
+            if normalize_stock_symbol(symbol)
+        ))
+        if not all_index_members:
+            raise ValueError("No constituents were found for Nifty 50, Nifty Next 50 and Nifty Midcap 50.")
 
-        ranked = []
-        ap_ranked = []
-        for excel_row in ws.iter_rows(min_row=2, values_only=True):
-            symbol = normalize_stock_symbol(excel_row[0] if len(excel_row) > 0 else None)
-            if not symbol:
-                continue
+        with st.spinner("Fetching completed Yahoo Finance daily candles and calculating consecutive AO/AP streaks..."):
+            ranked, ap_ranked = get_trstar_streak_candidates(tuple(all_index_members))
 
-            # AO and AP are independent selection sources. A blank AO cell
-            # must never prevent a valid AP stock from entering the pink table.
-            ao_pattern = excel_row[40] if len(excel_row) > 40 else None
-            if ao_pattern is not None:
-                pattern = str(ao_pattern).strip()
-                match = re.match(r"^\s*(\d+)\s*\+", pattern)
-                if match:
-                    # Count consecutive negative values from AQ through AT.
-                    # The run stops at the first blank, non-numeric, zero, or positive value.
-                    count_below_zero = 0
-                    for cell_value in excel_row[42:46]:
-                        numeric_value = pd.to_numeric(cell_value, errors="coerce")
-                        if pd.isna(numeric_value) or numeric_value >= 0:
-                            break
-                        count_below_zero += 1
-                    ranked.append({
-                        "Stock": symbol,
-                        "AO Pattern": pattern,
-                        "Count% (<0)": count_below_zero,
-                        "AO Rank": int(match.group(1)),
-                    })
-
-            # Build AP candidates independently, including rows with blank AO.
-            ap_pattern = excel_row[41] if len(excel_row) > 41 else None
-            if ap_pattern is not None:
-                ap_text = str(ap_pattern).strip()
-                ap_match = re.match(r"^\s*(\d+)\s*\+", ap_text)
-                if ap_match:
-                    count_above_zero = 0
-                    for cell_value in excel_row[42:46]:
-                        numeric_value = pd.to_numeric(cell_value, errors="coerce")
-                        if pd.isna(numeric_value) or numeric_value <= 0:
-                            break
-                        count_above_zero += 1
-                    ap_ranked.append({
-                        "Stock": symbol,
-                        "AP Pattern": ap_text,
-                        "Count% (>0)": count_above_zero,
-                        "AP Rank": int(ap_match.group(1)),
-                    })
-        workbook.close()
-        if not ranked:
-            st.info("No valid number+ patterns were found in column AO; the AP table will still be checked independently.")
-
-        ranked.sort(key=lambda item: (-item["AO Rank"], item["Stock"]))
-        # Keep one entry per stock so duplicate Master rows cannot consume
-        # multiple places in the selected Top 15.
-        ranked = list({item["Stock"]: item for item in reversed(ranked)}.values())
-        ranked.sort(key=lambda item: (-item["AO Rank"], item["Stock"]))
         top_rows = ranked[:15]
+        ap_top_rows = ap_ranked[:15]
         symbols = [item["Stock"] for item in top_rows]
+        ap_symbols = [item["Stock"] for item in ap_top_rows]
+        with st.spinner("Calculating TR values and today's live index ranks..."):
+            quotes = get_trstar_live_prices(tuple(dict.fromkeys(symbols + ap_symbols))) if (symbols or ap_symbols) else {}
+
         with st.spinner("Calculating TR values and today's live index ranks..."):
             quotes = get_trstar_live_prices(tuple(symbols)) if symbols else {}
 
@@ -3005,15 +3071,8 @@ def render_tr_star_dashboard():
         # AP table: same TR comparisons, but show the five lowest live % changes
         # in each index as B1-B5 for stocks satisfying all six TR conditions.
         st.subheader("TR.Star — AP Pattern (Bottom 5)")
-        st.caption("15 stocks ranked by the number immediately before + in Master Excel column AP.")
-        if ap_ranked:
-            ap_ranked.sort(key=lambda item: (-item["AP Rank"], item["Stock"]))
-            # Keep one entry per stock so duplicate Master rows cannot consume
-            # multiple places in the selected AP Top 15.
-            ap_ranked = list({item["Stock"]: item for item in reversed(ap_ranked)}.values())
-            ap_ranked.sort(key=lambda item: (-item["AP Rank"], item["Stock"]))
-            ap_top_rows = ap_ranked[:15]
-            ap_symbols = [item["Stock"] for item in ap_top_rows]
+        st.caption("Top 15 stocks with the longest consecutive completed-session bearish candle streaks (Close < Open), calculated from Yahoo Finance.")
+        if ap_top_rows:
             with st.spinner("Calculating AP table TR values and bottom-five index ranks..."):
                 ap_quotes = get_trstar_live_prices(tuple(ap_symbols)) if ap_symbols else {}
             try:
@@ -3120,7 +3179,7 @@ def render_tr_star_dashboard():
                 key="download_tr_star_ap_bottom15",
             )
         else:
-            st.info("No valid number+ patterns were found in Master Excel column AP.")
+            st.info("No bearish candle streaks are currently available from Yahoo Finance for this stock universe.")
     except Exception as error:
         st.error(f"TR.Star could not be loaded: {error}")
 
