@@ -386,9 +386,25 @@ for index_name in INDEX_ORDER:
         index_table["__symbol_colour"] = ""
         index_table.loc[qualifies_index, "__symbol_colour"] = "index-green"
         index_table.loc[qualifies_combined, "__symbol_colour"] = "combined-blue"
-        index_table = index_table[["Symbol", "L2H%", "H2L%", "% Chg", "Top Positions", "Near Distance"] + [column for column in index_table.columns if column not in ("Symbol", "L2H%", "H2L%", "% Chg", "Top Positions", "Near Distance", "__symbol_colour")]]
+        index_table = index_table[
+            ["Symbol", "L2H%", "H2L%", "% Chg", "Top Positions", "Near Distance"]
+            + [
+                column for column in index_table.columns
+                if column not in (
+                    "Symbol", "L2H%", "H2L%", "% Chg",
+                    "Top Positions", "Near Distance"
+                )
+            ]
+        ]
 
-        numeric_columns = [column for column in index_table.columns if column not in ("Symbol", "Top Positions", "Near Distance")]
+        # Keep the internal colour flag through rendering, but never display or
+        # numerically convert it.
+        numeric_columns = [
+            column for column in index_table.columns
+            if column not in (
+                "Symbol", "Top Positions", "Near Distance", "__symbol_colour"
+            )
+        ]
         green_columns = [f"Green.{number}" for number in range(1, 6)]
         for column in numeric_columns:
             index_table[column] = pd.to_numeric(index_table[column], errors="coerce")
