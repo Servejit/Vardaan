@@ -348,8 +348,45 @@ for index_name in INDEX_ORDER:
         index_table["L2H%"] = (
             (live_prices - day_lows) / day_lows.where(day_lows != 0)
         ) * 100
+        day_highs = pd.to_numeric(index_table["High"], errors="coerce")
+        index_table["H2L%"] = (
+            (live_prices - day_highs) / day_highs.where(day_highs != 0)
+        ) * 100
         index_table["% Chg"] = pct_changes
-        index_table = index_table[["Symbol", "L2H%", "% Chg", "Top Positions", "Near Distance"] + [column for column in index_table.columns if column not in ("Symbol", "L2H%", "% Chg", "Top Positions", "Near Distance")]]
+
+        # Qualify against the current index averages and the averages across
+        # all three indexes. Per-index matches are green; combined matches blue.
+        for metric in ["% Chg", "L2H%", "H2L%"]:
+            index_table[metric] = pd.to_numeric(index_table[metric], errors="coerce")
+        index_means = {
+            metric: index_table[metric].mean()
+            for metric in ["% Chg", "L2H%", "H2L%"]
+        }
+        combined_data = low_table[low_table["Symbol"].isin(all_symbols)].copy()
+        combined_live = pd.to_numeric(combined_data["Live Price"], errors="coerce")
+        combined_prev = pd.to_numeric(combined_data["Previous Close"], errors="coerce")
+        combined_low = pd.to_numeric(combined_data["Low"], errors="coerce")
+        combined_high = pd.to_numeric(combined_data["High"], errors="coerce")
+        combined_metrics = pd.DataFrame({
+            "% Chg": (combined_live - combined_prev) / combined_prev.where(combined_prev != 0) * 100,
+            "L2H%": (combined_live - combined_low) / combined_low.where(combined_low != 0) * 100,
+            "H2L%": (combined_live - combined_high) / combined_high.where(combined_high != 0) * 100,
+        })
+        combined_means = combined_metrics.mean()
+        qualifies_index = (
+            (index_table["% Chg"] < index_means["% Chg"]) &
+            (index_table["L2H%"] > index_means["L2H%"]) &
+            (index_table["H2L%"] > index_means["H2L%"])
+        )
+        qualifies_combined = (
+            (index_table["% Chg"] < combined_means["% Chg"]) &
+            (index_table["L2H%"] > combined_means["L2H%"]) &
+            (index_table["H2L%"] > combined_means["H2L%"])
+        )
+        index_table["__symbol_colour"] = ""
+        index_table.loc[qualifies_index, "__symbol_colour"] = "index-green"
+        index_table.loc[qualifies_combined, "__symbol_colour"] = "combined-blue"
+        index_table = index_table[["Symbol", "L2H%", "H2L%", "% Chg", "Top Positions", "Near Distance"] + [column for column in index_table.columns if column not in ("Symbol", "L2H%", "H2L%", "% Chg", "Top Positions", "Near Distance", "__symbol_colour")]]
 
         numeric_columns = [column for column in index_table.columns if column not in ("Symbol", "Top Positions", "Near Distance")]
         green_columns = [f"Green.{number}" for number in range(1, 6)]
@@ -401,6 +438,9 @@ for index_name in INDEX_ORDER:
                     display_value = f"{number:.2f}"
                     sort_value = str(number)
                 cell_class = "green-value" if column in green_columns else ""
+                if column == "Symbol":
+                    symbol_colour = data_row.get("__symbol_colour", "")
+                    cell_class = (cell_class + " " + symbol_colour).strip()
                 cells.append(
                     '<td class="' + cell_class + '" data-sort="' +
                     html_lib.escape(sort_value, quote=True) + '">' +
@@ -421,6 +461,8 @@ for index_name in INDEX_ORDER:
           tbody tr:hover td { background: #f8fafc; }
           thead th.selected-green { color: #16803c !important; font-weight: 800 !important; background: #e8f5ec; }
           tbody td.green-value { color: #16803c !important; font-weight: 700 !important; }
+          tbody td.index-green { color: #16803c !important; font-weight: 800 !important; }
+          tbody td.combined-blue { color: #2563eb !important; font-weight: 800 !important; }
           .sort-mark { color: #64748b; font-size: 10px; }
         </style>
         <div class="table-wrap">
