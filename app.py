@@ -2787,161 +2787,119 @@ def render_header_flower_refresh():
         st.warning("Some dashboard data sources could not refresh: " + " | ".join(refresh_errors[:5]))
 
 
-@st.cache_data(ttl=300, max_entries=2, show_spinner=False)
-def get_trstar_streak_candidates(symbols):
-    """Build Green bearish and Pink bullish candidates from the latest 20 completed NSE sessions."""
-    import yfinance as yf
-    from concurrent.futures import ThreadPoolExecutor, as_completed
-    from datetime import datetime
-    from zoneinfo import ZoneInfo
+@st.cache_data(ttl=60, max_entries=2, show_spinner=False)
+def get_trstar_master_candidates(workbook_bytes, symbols):
+    """Build TR.Star Green/Pink candidates only from AO:AT in the latest Master Excel."""
+    import re
 
-    market_date = datetime.now(ZoneInfo("Asia/Kolkata")).date()
-
-    def fetch_one(symbol):
-        try:
-            history = yf.Ticker(f"{symbol}.NS").history(
-                period="3mo", interval="1d", auto_adjust=False,
-                actions=False, prepost=False, timeout=20
-            )
-            if history is None or history.empty or not {"Open", "Close"}.issubset(history.columns):
-                return symbol, None
-
-            history = history.dropna(subset=["Open", "Close"]).copy()
-            if history.empty:
-                return symbol, None
-
-            # Yahoo responses must be processed in chronological order.
-            # Remove duplicate session rows before calculating any streaks.
-            history = history[~history.index.duplicated(keep="last")].sort_index()
-            if history.empty:
-                return symbol, None
-
-            # Day 1 is the latest completed NSE session. Exclude today's
-            # calendar-date candle so an unfinished/current-day candle never
-            # changes either table's streak.
-            # Normalize Yahoo timestamps to the NSE timezone before deciding
-            # which row is Day 1. The latest prior NSE session must be the
-            # first row checked; never search farther back for a matching candle.
-            session_dates = _autogreen_market_dates(history.index)
-            # Yahoo can occasionally return more than one timestamp for the
-            # same NSE daily session. Index-level duplicate removal above does
-            # not catch these when their timestamps differ. Collapse by the
-            # actual Asia/Kolkata session date before selecting Day 1 or
-            # calculating any candle/% streak, keeping the final row for each
-            # session. This prevents an older duplicate candle from being
-            # mistaken for the latest completed session.
-            history["_nse_session_date"] = list(session_dates)
-            history = history.drop_duplicates(
-                subset=["_nse_session_date"], keep="last"
-            ).sort_index()
-            session_dates = history.pop("_nse_session_date").to_numpy()
-            completed_mask = session_dates < market_date
-            history = history.loc[completed_mask].copy()
-            if history.empty:
-                return symbol, None
-
-            # Calculate close-to-close % change on the complete ordered series
-            # BEFORE taking the latest 20 sessions. This preserves the prior
-            # close needed to calculate the oldest session in the 20-day window.
-            daily_change = history["Close"].pct_change(fill_method=None) * 100
-            history = history.tail(20).copy()
-            recent_changes = daily_change.reindex(history.index).iloc[::-1]
-
-            # Build each candle streak strictly from Day 1 backwards.
-            # Day 1 is the newest completed NSE session (history.iloc[-1]).
-            # Stop at the FIRST candle that does not match; never skip a day
-            # and never resume counting an older matching candle.
-            open_values = pd.to_numeric(history["Open"], errors="coerce").to_numpy(dtype=float)[::-1]
-            close_values = pd.to_numeric(history["Close"], errors="coerce").to_numpy(dtype=float)[::-1]
-
-            green_candle_count = 0
-            for open_value, close_value in zip(open_values, close_values):
-                if pd.notna(open_value) and pd.notna(close_value) and close_value < open_value:
-                    green_candle_count += 1
-                else:
-                    break
-
-            pink_candle_count = 0
-            for open_value, close_value in zip(open_values, close_values):
-                if pd.notna(open_value) and pd.notna(close_value) and close_value > open_value:
-                    pink_candle_count += 1
-                else:
-                    break
-
-            # Day 1 is included in each streak, so a zero count means Day 1
-            # itself failed that table's strict candle-direction condition.
-            green_day1_matches = green_candle_count > 0
-            pink_day1_matches = pink_candle_count > 0
-
-            # Count close-to-close percentage changes as a separate,
-            # continuous streak starting with Day 1. The first zero, opposite
-            # sign, missing, or invalid value ends that streak immediately.
-            # Do not skip a session or resume counting older matching values.
-            newest_first_changes = pd.to_numeric(
-                pd.Series(recent_changes), errors="coerce"
-            ).to_numpy(dtype=float)
-
-            count_negative = 0
-            for change_value in newest_first_changes:
-                if pd.notna(change_value) and change_value < 0:
-                    count_negative += 1
-                else:
-                    break
-
-            count_positive = 0
-            for change_value in newest_first_changes:
-                if pd.notna(change_value) and change_value > 0:
-                    count_positive += 1
-                else:
-                    break
-
-            return symbol, {
-                "green_candle_count": green_candle_count,
-                "pink_candle_count": pink_candle_count,
-                "green_day1_matches": bool(green_day1_matches),
-                "pink_day1_matches": bool(pink_day1_matches),
-                "count_negative": count_negative,
-                "count_positive": count_positive,
-            }
-        except Exception:
-            return symbol, None
-
-    results = {}
-    unique_symbols = list(dict.fromkeys(
-        normalize_stock_symbol(symbol) for symbol in symbols
+    wanted = {
+        normalize_stock_symbol(symbol)
+        for symbol in symbols
         if normalize_stock_symbol(symbol)
-    ))
-    with ThreadPoolExecutor(max_workers=min(12, max(1, len(unique_symbols)))) as executor:
-        futures = [executor.submit(fetch_one, symbol) for symbol in unique_symbols]
-        for future in as_completed(futures):
-            symbol, values = future.result()
-            if values:
-                results[symbol] = values
+    }
+    if not workbook_bytes or not wanted:
+        return [], []
+
+    def number_value(value):
+        if value is None:
+            return None
+        raw = str(value).strip().replace(",", "").replace("%", "").replace("−", "-")
+        if not raw or raw.casefold() in {"nan", "none", "—", "-"}:
+            return None
+        try:
+            return float(raw)
+        except (TypeError, ValueError):
+            return None
+
+    def pattern_rank(value):
+        if value is None:
+            return 0
+        match = re.match(r"^\s*(\d+)\s*\+", str(value).strip())
+        return int(match.group(1)) if match else 0
+
+    workbook = None
+    rows_by_symbol = {}
+    try:
+        workbook = load_workbook(
+            io.BytesIO(workbook_bytes), data_only=True, read_only=True
+        )
+        preferred_names = ("autogreen", "autogreen (2)", "auto green", "autoblue")
+        sheets_by_name = {sheet.title.casefold(): sheet for sheet in workbook.worksheets}
+        ws = next(
+            (sheets_by_name[name] for name in preferred_names if name in sheets_by_name),
+            None,
+        )
+        if ws is None:
+            raise ValueError("AutoGreen sheet was not found in Master Excel.")
+
+        # Excel positions: AO=41, AP=42, AQ:AT=43:46 (1-based).
+        # AQ is the newest % change; scan left-to-right and stop at the first
+        # zero, opposite sign, blank, or invalid value.
+        for row in ws.iter_rows(min_row=2, values_only=True):
+            if not row:
+                continue
+            symbol = normalize_stock_symbol(row[0] if len(row) > 0 else None)
+            if symbol not in wanted:
+                continue
+
+            ao_value = row[40] if len(row) > 40 else None
+            ap_value = row[41] if len(row) > 41 else None
+            percent_values = [
+                number_value(row[index] if len(row) > index else None)
+                for index in range(42, 46)
+            ]
+
+            negative_count = 0
+            for value in percent_values:
+                if value is not None and value < 0:
+                    negative_count += 1
+                else:
+                    break
+
+            positive_count = 0
+            for value in percent_values:
+                if value is not None and value > 0:
+                    positive_count += 1
+                else:
+                    break
+
+            rows_by_symbol[symbol] = {
+                "AO Pattern": str(ao_value).strip() if ao_value is not None else "",
+                "AP Pattern": str(ap_value).strip() if ap_value is not None else "",
+                "AO Rank": pattern_rank(ao_value),
+                "AP Rank": pattern_rank(ap_value),
+                "Count% (<0)": negative_count,
+                "Count% (>0)": positive_count,
+            }
+    except Exception as error:
+        raise RuntimeError(f"Could not read AO:AT from Master Excel: {error}") from error
+    finally:
+        if workbook is not None:
+            workbook.close()
 
     green_rows = []
     pink_rows = []
-    for symbol, values in results.items():
-        # Green: 4+ consecutive Close < Open candles plus continuous negative % change.
-        if values.get("green_day1_matches", False) and values["green_candle_count"] >= 4 and values["count_negative"] >= 2:
+    for symbol, values in rows_by_symbol.items():
+        if values["AO Rank"] >= 4 and values["Count% (<0)"] >= 2:
             green_rows.append({
                 "Stock": symbol,
-                "AO Pattern": f'{values["green_candle_count"]}+',
-                "Count% (<0)": values["count_negative"],
-                "AO Rank": values["green_candle_count"],
+                "AO Pattern": values["AO Pattern"],
+                "Count% (<0)": values["Count% (<0)"],
+                "AO Rank": values["AO Rank"],
             })
-
-        # Pink: 4+ consecutive Close > Open candles plus continuous positive % change.
-        if values.get("pink_day1_matches", False) and values["pink_candle_count"] >= 4 and values["count_positive"] >= 2:
+        if values["AP Rank"] >= 4 and values["Count% (>0)"] >= 2:
             pink_rows.append({
                 "Stock": symbol,
-                "AP Pattern": f'{values["pink_candle_count"]}+',
-                "Count% (>0)": values["count_positive"],
-                "AP Rank": values["pink_candle_count"],
+                "AP Pattern": values["AP Pattern"],
+                "Count% (>0)": values["Count% (>0)"],
+                "AP Rank": values["AP Rank"],
             })
 
     green_rows.sort(key=lambda item: (-item["AO Rank"], -item["Count% (<0)"], item["Stock"]))
     pink_rows.sort(key=lambda item: (-item["AP Rank"], -item["Count% (>0)"], item["Stock"]))
     return green_rows, pink_rows
+
+
 def render_tr_star_dashboard():
     """Show AO-ranked stocks, TR contraction matches, and their live index Top-5 ranks."""
     import re
@@ -2949,15 +2907,15 @@ def render_tr_star_dashboard():
 
     render_header_flower_refresh()
     st.title("TR.Star")
-    st.caption("Green table: stocks with at least 4 consecutive completed-session Close < Open candles and a continuous negative % change streak, checked within the latest 20 completed sessions.")
+    st.caption("Green and Pink patterns and their continuous % change counts are read from AO:AT in the latest uploaded Master Excel.")
     if st.button("↻ Refresh TR.Star", key="refresh_tr_star_dashboard"):
+        get_master.clear()
         get_trstar_live_prices.clear()
-        get_trstar_streak_candidates.clear()
+        get_trstar_master_candidates.clear()
         st.rerun()
 
     try:
-        # TR.Star stock universe comes from the three selected index constituent groups,
-        # not from Master Excel or any manually maintained workbook.
+        # Stock universe comes from the selected index groups; AO:AT values come from the latest Master Excel.
         index_groups = load_github_index_groups()
         index_members = {
             "Nifty 50": [item.get("NSE Symbol") for item in index_groups.get("50", [])],
@@ -2973,8 +2931,11 @@ def render_tr_star_dashboard():
         if not all_index_members:
             raise ValueError("No constituents were found for Nifty 50, Nifty Next 50 and Nifty Midcap 50.")
 
-        with st.spinner("Fetching the latest 20 completed Yahoo Finance sessions and checking continuous candle and % change streaks..."):
-            ranked, ap_ranked = get_trstar_streak_candidates(tuple(all_index_members))
+        master_bytes = get_master()
+        if not master_bytes:
+            raise ValueError("Master Excel is not available. Upload the latest Master Excel first.")
+        with st.spinner("Reading AO, AP and AQ:AT from the latest Master Excel..."):
+            ranked, ap_ranked = get_trstar_master_candidates(master_bytes, tuple(all_index_members))
 
         top_rows = ranked[:15]
         ap_top_rows = ap_ranked[:15]
