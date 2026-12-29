@@ -2873,16 +2873,24 @@ def get_trstar_streak_candidates(symbols):
             green_day1_matches = green_candle_count > 0
             pink_day1_matches = pink_candle_count > 0
 
+            # Count close-to-close percentage changes as a separate,
+            # continuous streak starting with Day 1. The first zero, opposite
+            # sign, missing, or invalid value ends that streak immediately.
+            # Do not skip a session or resume counting older matching values.
+            newest_first_changes = pd.to_numeric(
+                pd.Series(recent_changes), errors="coerce"
+            ).to_numpy(dtype=float)
+
             count_negative = 0
-            for value in recent_changes:
-                if pd.notna(value) and float(value) < 0:
+            for change_value in newest_first_changes:
+                if pd.notna(change_value) and change_value < 0:
                     count_negative += 1
                 else:
                     break
 
             count_positive = 0
-            for value in recent_changes:
-                if pd.notna(value) and float(value) > 0:
+            for change_value in newest_first_changes:
+                if pd.notna(change_value) and change_value > 0:
                     count_positive += 1
                 else:
                     break
