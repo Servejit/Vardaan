@@ -216,8 +216,8 @@ for index_name in INDEX_ORDER:
                     ],
                 },
                 {
-                    "selector": "th.row_heading, th.col_heading:first-child",
-                    "props": [("text-align", "left")],
+                    "selector": "th.row_heading, th.col_heading:first-child, td.col0",
+                    "props": [("text-align", "left !important")],
                 },
             ])
             .format({column: "{:.2f}" for column in numeric_columns}, na_rep="")
