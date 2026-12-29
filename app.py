@@ -8,7 +8,7 @@ import streamlit as st
 import yfinance as yf
 
 st.set_page_config(
-    page_title="Index Toppers",
+    page_title="Green Zone",
     page_icon="📊",
     layout="wide",
 )
@@ -45,7 +45,7 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-st.markdown('<div class="main-title">INDEX TOPPERS</div>', unsafe_allow_html=True)
+st.markdown('<div class="main-title">GREEN ZONE</div>', unsafe_allow_html=True)
 st.markdown(
     '<div class="sub-title">Daily low prices for the latest 20 completed trading sessions</div>',
     unsafe_allow_html=True,
