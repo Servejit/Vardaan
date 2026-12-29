@@ -37,6 +37,20 @@ st.markdown(
         margin-bottom: .1rem;
     }
 
+
+    /* GREEN ZONE selector: use green for the selected Green.1–Green.5 option */
+    [data-testid="stRadio"] input[type="radio"] {
+        accent-color: #16803c !important;
+    }
+    [data-testid="stRadio"] [role="radio"][aria-checked="true"] svg {
+        color: #16803c !important;
+        fill: #16803c !important;
+    }
+    [data-testid="stRadio"] [role="radio"][aria-checked="true"] svg circle {
+        stroke: #16803c !important;
+        fill: #16803c !important;
+    }
+
     /* GREEN ZONE primary action buttons */
     div.stButton > button[kind="primary"],
     div.stButton > button[data-testid="stBaseButton-primary"] {
