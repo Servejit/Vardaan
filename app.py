@@ -229,11 +229,12 @@ if not date_columns:
 
 # One selector controls which Green low is used for every symbol.
 green_columns = [f"Green.{number}" for number in range(1, 6)]
-distance_source = st.selectbox(
+distance_source = st.radio(
     "Near Distance from",
     options=green_columns,
     index=0,
     key="near_distance_source",
+    horizontal=True,
 )
 
 st.caption(
