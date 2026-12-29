@@ -192,6 +192,15 @@ for index_name in INDEX_ORDER:
                 lambda value: "color: #16803c; font-weight: 700;",
                 subset=green_columns,
             )
+            .set_table_styles([
+                {
+                    "selector": "th.col_heading.col1, th.col_heading.col2, th.col_heading.col3, th.col_heading.col4, th.col_heading.col5",
+                    "props": [
+                        ("color", "#16803c"),
+                        ("font-weight", "700"),
+                    ],
+                }
+            ])
             .format({column: "{:.2f}" for column in numeric_columns}, na_rep="")
         )
 
