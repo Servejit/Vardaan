@@ -2079,28 +2079,27 @@ def get_trstar_live_prices(symbols):
                 l = _autogreen_number(session_low)
                 return ((h - l) / l) * 100 if h is not None and l is not None and l > 0 else None
 
-            # Historical TR metrics must use completed NSE sessions only.
-            # Day 1 is the latest session before today's calendar date, even
-            # when Yahoo has already published a partial/current-day candle.
+            # TR.t is today's daily candle. TR.y is the latest prior session (Day 1).
+            # TR.py is the session before that (Day 2). Do not relabel yesterday as today.
             from datetime import datetime
             from zoneinfo import ZoneInfo
             market_date = datetime.now(ZoneInfo("Asia/Kolkata")).date()
             daily_dates = _autogreen_market_dates(daily.index)
+            today_rows = daily.loc[daily_dates == market_date]
             completed_daily = daily.loc[daily_dates < market_date].copy()
-            if completed_daily.empty:
-                return symbol, empty
 
-            tr_t = tr_percent(
-                completed_daily["High"].iloc[-1],
-                completed_daily["Low"].iloc[-1]
-            )
+            tr_t = None
+            if not today_rows.empty:
+                today = today_rows.iloc[-1]
+                tr_t = tr_percent(today.get("High"), today.get("Low"))
+
             tr_y = tr_py = None
+            if len(completed_daily) >= 1:
+                yesterday = completed_daily.iloc[-1]
+                tr_y = tr_percent(yesterday.get("High"), yesterday.get("Low"))
             if len(completed_daily) >= 2:
-                previous = completed_daily.iloc[-2]
-                tr_y = tr_percent(previous.get("High"), previous.get("Low"))
-            if len(completed_daily) >= 3:
-                previous_previous = completed_daily.iloc[-3]
-                tr_py = tr_percent(previous_previous.get("High"), previous_previous.get("Low"))
+                day_before_yesterday = completed_daily.iloc[-2]
+                tr_py = tr_percent(day_before_yesterday.get("High"), day_before_yesterday.get("Low"))
 
             daily_tr = [
                 tr_percent(row.get("High"), row.get("Low"))
