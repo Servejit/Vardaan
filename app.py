@@ -2066,22 +2066,32 @@ def get_trstar_live_prices(symbols):
                 l = _autogreen_number(session_low)
                 return ((h - l) / l) * 100 if h is not None and l is not None and l > 0 else None
 
-            # Replace latest daily candle with the freshest available session range.
-            daily.loc[latest_index, "High"] = high
-            daily.loc[latest_index, "Low"] = low
+            # Historical TR metrics must use completed NSE sessions only.
+            # Day 1 is the latest session before today's calendar date, even
+            # when Yahoo has already published a partial/current-day candle.
+            from datetime import datetime
+            from zoneinfo import ZoneInfo
+            market_date = datetime.now(ZoneInfo("Asia/Kolkata")).date()
+            daily_dates = _autogreen_market_dates(daily.index)
+            completed_daily = daily.loc[daily_dates < market_date].copy()
+            if completed_daily.empty:
+                return symbol, empty
 
-            tr_t = tr_percent(high, low)
+            tr_t = tr_percent(
+                completed_daily["High"].iloc[-1],
+                completed_daily["Low"].iloc[-1]
+            )
             tr_y = tr_py = None
-            if len(daily) >= 2:
-                previous = daily.iloc[-2]
+            if len(completed_daily) >= 2:
+                previous = completed_daily.iloc[-2]
                 tr_y = tr_percent(previous.get("High"), previous.get("Low"))
-            if len(daily) >= 3:
-                previous_previous = daily.iloc[-3]
+            if len(completed_daily) >= 3:
+                previous_previous = completed_daily.iloc[-3]
                 tr_py = tr_percent(previous_previous.get("High"), previous_previous.get("Low"))
 
             daily_tr = [
                 tr_percent(row.get("High"), row.get("Low"))
-                for _, row in daily.tail(20).iterrows()
+                for _, row in completed_daily.tail(20).iterrows()
             ]
             valid = [value for value in daily_tr if value is not None]
             tr7 = sum(valid[-7:]) / 7 if len(valid) >= 7 else None
