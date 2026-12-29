@@ -262,6 +262,7 @@ for index_name in INDEX_ORDER:
                 return f"{abs(distance_pct):.2f}% below"
             return "0.00%"
         index_table["Near Distance"] = index_table.apply(selected_distance, axis=1)
+        index_table = index_table[["Symbol", "Near Distance"] + [column for column in index_table.columns if column not in ("Symbol", "Near Distance")]]
 
         numeric_columns = [column for column in index_table.columns if column not in ("Symbol", "Near Distance")]
         green_columns = [f"Green.{number}" for number in range(1, 6)]
