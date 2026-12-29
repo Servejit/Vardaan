@@ -269,56 +269,108 @@ for index_name in INDEX_ORDER:
         for column in numeric_columns:
             index_table[column] = pd.to_numeric(index_table[column], errors="coerce")
 
-        styled_table = (
-            index_table.style
-            .map(
-                lambda value: "color: #16803c; font-weight: 700;",
-                subset=green_columns,
-            )
-            .map_index(
-                lambda value: "color: #16803c; font-weight: 700;" if value == distance_source else "",
-                axis="columns",
-            )
-            .set_table_styles([
-                {
-                    "selector": "table",
-                    "props": [
-                        ("border-collapse", "collapse"),
-                        ("width", "100%"),
-                        ("white-space", "nowrap"),
-                    ],
-                },
-                {
-                    "selector": "th, td",
-                    "props": [
-                        ("padding", "8px 10px"),
-                        ("text-align", "right"),
-                        ("white-space", "nowrap !important"),
-                    ],
-                },
-                {
-                    "selector": "th.col_heading.col2",
-                    "props": [
-                        ("white-space", "nowrap !important"),
-                        ("min-width", "105px"),
-                    ],
-                },
-                {
-                    "selector": "th.row_heading, th.col_heading:first-child, td.col0",
-                    "props": [("text-align", "left !important")],
-                },
-            ])
-            .format({column: "{:.2f}" for column in numeric_columns}, na_rep="")
-            .hide(axis="index")
+        # Render a sortable HTML table because Streamlit's dataframe grid does not
+        # expose reliable per-column header font styling. The selected Green heading
+        # is highlighted directly, and sorting remains available on every heading.
+        import html as html_lib
+        import json
+
+        headers = list(index_table.columns)
+        header_html = "".join(
+            '<th class="selected-green" data-col="' + str(i) + '">' + html_lib.escape(str(column)) + ' <span class="sort-mark"></span></th>'
+            if column == distance_source
+            else '<th data-col="' + str(i) + '">' + html_lib.escape(str(column)) + ' <span class="sort-mark"></span></th>'
+            for i, column in enumerate(headers)
         )
 
-        # Use Streamlit's interactive dataframe so every column heading can sort.
-        # Keep the pandas Styler to preserve green Green.1–Green.5 headings and values.
-        st.dataframe(
-            styled_table,
-            use_container_width=True,
-            hide_index=True,
-        )
+        body_rows = []
+        for _, data_row in index_table.iterrows():
+            cells = []
+            for column in headers:
+                value = data_row[column]
+                if pd.isna(value):
+                    display_value = ""
+                    sort_value = ""
+                elif column == "Symbol":
+                    display_value = str(value)
+                    sort_value = str(value).lower()
+                elif column == "Near Distance":
+                    display_value = str(value)
+                    try:
+                        distance_number = float(str(value).split("%", 1)[0])
+                        if "below" in str(value).lower():
+                            distance_number = -distance_number
+                        sort_value = str(distance_number)
+                    except (TypeError, ValueError):
+                        sort_value = ""
+                else:
+                    number = float(value)
+                    display_value = f"{number:.2f}"
+                    sort_value = str(number)
+                cell_class = "green-value" if column in green_columns else ""
+                cells.append(
+                    '<td class="' + cell_class + '" data-sort="' +
+                    html_lib.escape(sort_value, quote=True) + '">' +
+                    html_lib.escape(display_value) + '</td>'
+                )
+            body_rows.append("<tr>" + "".join(cells) + "</tr>")
+
+        table_html = """
+        <style>
+          * { box-sizing: border-box; }
+          .table-wrap { width: 100%; overflow: auto; max-height: 560px; border: 1px solid #e2e8f0; border-radius: 8px; background: white; }
+          table { border-collapse: separate; border-spacing: 0; width: max-content; min-width: 100%; font-family: Arial, sans-serif; font-size: 13px; white-space: nowrap; }
+          thead th { position: sticky; top: 0; z-index: 2; background: #f1f5f9; color: #263445; font-weight: 700; padding: 9px 10px; border-bottom: 1px solid #cbd5e1; text-align: right; cursor: pointer; user-select: none; }
+          thead th:first-child, tbody td:first-child { text-align: left; position: sticky; left: 0; }
+          thead th:first-child { z-index: 4; }
+          tbody td { padding: 8px 10px; border-bottom: 1px solid #edf1f5; text-align: right; color: #273444; background: white; }
+          tbody td:first-child { z-index: 1; font-weight: 600; }
+          tbody tr:hover td { background: #f8fafc; }
+          thead th.selected-green { color: #16803c !important; font-weight: 800 !important; background: #e8f5ec; }
+          tbody td.green-value { color: #16803c !important; font-weight: 700 !important; }
+          .sort-mark { color: #64748b; font-size: 10px; }
+        </style>
+        <div class="table-wrap">
+          <table id="index-table">
+            <thead><tr>__HEADERS__</tr></thead>
+            <tbody>__ROWS__</tbody>
+          </table>
+        </div>
+        <script>
+          (function () {
+            const table = document.getElementById("index-table");
+            const headers = table.querySelectorAll("thead th");
+            const tbody = table.querySelector("tbody");
+            let activeColumn = -1;
+            let ascending = true;
+            headers.forEach((header) => {
+              header.addEventListener("click", () => {
+                const column = Number(header.dataset.col);
+                ascending = column === activeColumn ? !ascending : true;
+                activeColumn = column;
+                const rows = Array.from(tbody.querySelectorAll("tr"));
+                rows.sort((a, b) => {
+                  const av = a.children[column].dataset.sort || "";
+                  const bv = b.children[column].dataset.sort || "";
+                  const an = Number(av);
+                  const bn = Number(bv);
+                  let comparison;
+                  if (av !== "" && bv !== "" && Number.isFinite(an) && Number.isFinite(bn)) {
+                    comparison = an - bn;
+                  } else {
+                    comparison = av.localeCompare(bv, undefined, {numeric: true});
+                  }
+                  return (ascending ? 1 : -1) * comparison;
+                });
+                rows.forEach((row) => tbody.appendChild(row));
+                headers.forEach((item) => item.querySelector(".sort-mark").textContent = "");
+                header.querySelector(".sort-mark").textContent = ascending ? "▲" : "▼";
+              });
+            });
+          })();
+        </script>
+        """.replace("__HEADERS__", header_html).replace("__ROWS__", "".join(body_rows))
+        st.components.v1.html(table_html, height=580, scrolling=True)
 
 failed_symbols = [symbol for symbol in all_symbols if symbol in fetch_errors]
 if failed_symbols:
