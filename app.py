@@ -211,7 +211,23 @@ def fetch_last_20_lows(symbols, refresh_key):
         [table[["Symbol"] + today_columns], green_table, table[date_labels]],
         axis=1,
     )
-    return table, today_columns + green_columns + date_labels, errors
+
+    # Near Distance compares the latest live price with Green.1 (the
+    # lowest of the 20 completed-session lows).
+    def calculate_near_distance(row):
+        live_price = pd.to_numeric(pd.Series([row.get("Live Price")]), errors="coerce").iloc[0]
+        green_one = pd.to_numeric(pd.Series([row.get("Green.1")]), errors="coerce").iloc[0]
+        if pd.isna(live_price) or pd.isna(green_one) or green_one == 0:
+            return ""
+        distance_pct = ((live_price - green_one) / green_one) * 100
+        if distance_pct > 0:
+            return f"{distance_pct:.2f}% above"
+        if distance_pct < 0:
+            return f"{abs(distance_pct):.2f}% below"
+        return "0.00%"
+
+    table.insert(1, "Near Distance", table.apply(calculate_near_distance, axis=1))
+    return table, ["Near Distance"] + today_columns + green_columns + date_labels, errors
 
 refresh_key = st.button("Refresh 20-day Low Data", type="primary")
 if refresh_key:
@@ -239,7 +255,7 @@ for index_name in INDEX_ORDER:
             st.warning("No prices were returned for this index.")
             continue
 
-        numeric_columns = [column for column in index_table.columns if column != "Symbol"]
+        numeric_columns = [column for column in index_table.columns if column not in ("Symbol", "Near Distance")]
         green_columns = [f"Green.{number}" for number in range(1, 6)]
         for column in numeric_columns:
             index_table[column] = pd.to_numeric(index_table[column], errors="coerce")
@@ -252,7 +268,7 @@ for index_name in INDEX_ORDER:
             )
             .set_table_styles([
                 {
-                    "selector": "th.col_heading.col5, th.col_heading.col6, th.col_heading.col7, th.col_heading.col8, th.col_heading.col9",
+                    "selector": "th.col_heading.col6, th.col_heading.col7, th.col_heading.col8, th.col_heading.col9, th.col_heading.col10",
                     "props": [
                         ("color", "#16803c !important"),
                         ("font-weight", "700 !important"),
@@ -275,7 +291,7 @@ for index_name in INDEX_ORDER:
                     ],
                 },
                 {
-                    "selector": "th.col_heading.col1",
+                    "selector": "th.col_heading.col2",
                     "props": [
                         ("white-space", "nowrap !important"),
                         ("min-width", "105px"),
