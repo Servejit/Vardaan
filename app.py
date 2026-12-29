@@ -2950,7 +2950,7 @@ def render_tr_star_dashboard():
             hide_index=True,
             height=590,
             column_config={
-                "Index Rank": st.column_config.TextColumn("Index Rank", width="large"),
+                "Index Rank": st.column_config.TextColumn("Index Rank", width=180),
             },
         )
         st.caption("Stocks matching all six TR comparisons show their live T1-T5 index rank. Other stocks show today's live % Chg with their index name, where applicable. TR values are ((High − Low) / Low) × 100; TR.7 and TR.20 are 7- and 20-session averages.")
