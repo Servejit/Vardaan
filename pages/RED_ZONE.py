@@ -307,14 +307,18 @@ for index_name in INDEX_ORDER:
             return "0.00%"
 
         index_table["Near Distance"] = distance_values.apply(format_distance)
+        day_highs = pd.to_numeric(index_table["High"], errors="coerce")
+        index_table["H2L%"] = (
+            (live_prices - day_highs) / day_highs.where(day_highs != 0)
+        ) * 100
         index_table = index_table.drop(
             columns=["Previous Close"], errors="ignore"
         )
         index_table = index_table[
-            ["Symbol", "Bottom Positions", "Near Distance"]
+            ["Symbol", "H2L%", "Bottom Positions", "Near Distance"]
             + [
                 column for column in index_table.columns
-                if column not in ("Symbol", "Bottom Positions", "Near Distance")
+                if column not in ("Symbol", "H2L%", "Bottom Positions", "Near Distance")
             ]
         ]
 
