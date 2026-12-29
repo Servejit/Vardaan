@@ -254,7 +254,7 @@ for index_name in INDEX_ORDER:
         # within this index. Only the five strongest ranks are displayed.
         live_prices = pd.to_numeric(index_table["Live Price"], errors="coerce")
         open_prices = pd.to_numeric(index_table["Open"], errors="coerce")
-        pct_changes = ((live_prices - open_prices) / open_prices.replace(0, pd.NA)) * 100
+        pct_changes = ((live_prices - open_prices) / open_prices.where(open_prices != 0)) * 100
         pct_ranks = pct_changes.rank(method="min", ascending=False)
         top_position_labels = []
         for symbol, pct_change in pct_changes.items():
