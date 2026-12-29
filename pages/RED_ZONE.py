@@ -25,6 +25,20 @@ st.markdown(
         max-width: 1500px;
         padding-top: 3rem;
     }
+    [data-testid="stPageLink"] a {
+        font-size: 2.1rem !important;
+        font-weight: 850 !important;
+        letter-spacing: .02em !important;
+        color: #a51d2d !important;
+        text-decoration: none !important;
+        padding: 0 !important;
+        border: 0 !important;
+        background: transparent !important;
+    }
+    [data-testid="stPageLink"] a:hover {
+        color: #801625 !important;
+        text-decoration: underline !important;
+    }
     .main-title {
         font-size: 2.1rem;
         font-weight: 850;
@@ -42,7 +56,7 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-st.markdown('<div class="main-title">RED ZONE</div>', unsafe_allow_html=True)
+st.page_link("pages/GREEN_ZONE.py", label="RED ZONE", icon="🔴")
 st.markdown(
     '<div class="sub-title">Five highest daily prices from the latest 20 completed trading sessions</div>',
     unsafe_allow_html=True,
