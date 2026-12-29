@@ -3035,7 +3035,7 @@ def render_tr_star_dashboard():
                     "TR.20": tr_values["TR.20"],
                 })
 
-        display = pd.DataFrame(display_rows)
+        display = pd.DataFrame(display_rows, columns=["Stock", "Index Rank", "AO Pattern", "Count% (<0)", "TR.t", "TR.y", "TR.py", "TR.7", "TR.20"])
         numeric_cols = ["TR.t", "TR.y", "TR.py", "TR.7", "TR.20"]
         styled = (
             display.style
@@ -3146,7 +3146,7 @@ def render_tr_star_dashboard():
                         "TR.20": tr_values["TR.20"],
                     })
 
-            ap_display = pd.DataFrame(ap_display_rows)
+            ap_display = pd.DataFrame(ap_display_rows, columns=["Stock", "Index Rank", "AP Pattern", "Count% (>0)", "TR.t", "TR.y", "TR.py", "TR.7", "TR.20"])
             ap_numeric_cols = ["TR.t", "TR.y", "TR.py", "TR.7", "TR.20"]
             ap_styled = (
                 ap_display.style
