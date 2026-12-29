@@ -398,8 +398,6 @@ for index_name in INDEX_ORDER:
                 elif column == "Symbol":
                     display_value = str(value)
                     sort_value = str(value).lower()
-                    symbol_colour = data_row.get("__symbol_colour", "")
-                    cell_class = (cell_class + " " + symbol_colour).strip()
                 elif column == "Near Distance":
                     display_value = str(value)
                     try:
@@ -420,6 +418,8 @@ for index_name in INDEX_ORDER:
                     sort_value = str(number)
 
                 cell_class = "red-value" if column in red_columns else ""
+                if column == "Symbol":
+                    cell_class = (cell_class + " " + data_row.get("__symbol_colour", "")).strip()
                 cells.append(
                     '<td class="' + cell_class + '" data-sort="'
                     + html_lib.escape(sort_value, quote=True) + '">'
