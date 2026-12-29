@@ -2046,7 +2046,20 @@ def get_trstar_live_prices(symbols):
             if daily is None or daily.empty or not {"High", "Low", "Close"}.issubset(daily.columns):
                 return symbol, empty
 
-            daily = daily.dropna(subset=["High", "Low", "Close"]).sort_index().copy()
+            # Normalize Yahoo's daily history before selecting the latest
+            # completed candle. Duplicate timestamps can otherwise make the
+            # selected TR.t row inconsistent with the latest trading session.
+            daily = daily.dropna(subset=["High", "Low", "Close"]).copy()
+            daily = daily[~daily.index.duplicated(keep="last")].sort_index()
+            if daily.empty:
+                return symbol, empty
+
+            # Ignore malformed OHLC rows rather than allowing an invalid
+            # High/Low pair to distort TR.t or the 7/20-session averages.
+            daily_high = pd.to_numeric(daily["High"], errors="coerce")
+            daily_low = pd.to_numeric(daily["Low"], errors="coerce")
+            valid_ohlc = daily_high.notna() & daily_low.notna() & (daily_low > 0) & (daily_high >= daily_low)
+            daily = daily.loc[valid_ohlc].copy()
             if daily.empty:
                 return symbol, empty
 
