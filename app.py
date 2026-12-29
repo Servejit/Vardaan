@@ -2767,15 +2767,13 @@ def render_header_flower_refresh():
 
 @st.cache_data(ttl=300, max_entries=2, show_spinner=False)
 def get_trstar_streak_candidates(symbols):
-    """Calculate consecutive bullish/bearish candle streaks from completed Yahoo daily candles."""
+    """Build Green bearish and Pink bullish candidates from the latest 20 completed NSE sessions."""
     import yfinance as yf
     from concurrent.futures import ThreadPoolExecutor, as_completed
-    from datetime import datetime, time
+    from datetime import datetime
     from zoneinfo import ZoneInfo
 
-    market_now = datetime.now(ZoneInfo("Asia/Kolkata"))
-    market_date = market_now.date()
-    include_today = market_now.time() >= time(15, 40)
+    market_date = datetime.now(ZoneInfo("Asia/Kolkata")).date()
 
     def fetch_one(symbol):
         try:
@@ -2785,51 +2783,54 @@ def get_trstar_streak_candidates(symbols):
             )
             if history is None or history.empty or not {"Open", "Close"}.issubset(history.columns):
                 return symbol, None
+
             history = history.dropna(subset=["Open", "Close"]).copy()
             if history.empty:
                 return symbol, None
 
-            # Yahoo's current daily candle is still forming before the NSE close.
-            last_date = history.index[-1].date()
-            if last_date == market_date and not include_today:
-                history = history.iloc[:-1]
+            # Day 1 is always the latest completed session (yesterday).
+            # Exclude today's candle, even when the market has already closed.
+            history = history.loc[[session_date < market_date for session_date in history.index.date]]
             if history.empty:
                 return symbol, None
 
-            bullish = 0
-            for open_value, close_value in zip(history["Open"].iloc[::-1], history["Close"].iloc[::-1]):
-                if float(close_value) > float(open_value):
-                    bullish += 1
-                else:
-                    break
+            # Compute close-to-close changes before taking the last 20 sessions,
+            # retaining the previous-close comparison for the oldest selected day.
+            daily_change = history["Close"].pct_change() * 100
+            history = history.tail(20)
+            recent_changes = daily_change.loc[history.index].iloc[::-1]
 
-            bearish = 0
+            green_candle_count = 0
             for open_value, close_value in zip(history["Open"].iloc[::-1], history["Close"].iloc[::-1]):
                 if float(close_value) < float(open_value):
-                    bearish += 1
+                    green_candle_count += 1
                 else:
                     break
 
-            # Preserve the Count% columns as consecutive close-to-close changes,
-            # calculated from the latest four completed sessions.
-            daily_change = history["Close"].pct_change() * 100
-            recent_changes = daily_change.dropna().iloc[::-1].head(4)
+            pink_candle_count = 0
+            for open_value, close_value in zip(history["Open"].iloc[::-1], history["Close"].iloc[::-1]):
+                if float(close_value) > float(open_value):
+                    pink_candle_count += 1
+                else:
+                    break
+
             count_negative = 0
             for value in recent_changes:
-                if float(value) < 0:
+                if pd.notna(value) and float(value) < 0:
                     count_negative += 1
                 else:
                     break
+
             count_positive = 0
             for value in recent_changes:
-                if float(value) > 0:
+                if pd.notna(value) and float(value) > 0:
                     count_positive += 1
                 else:
                     break
 
             return symbol, {
-                "bullish": bullish,
-                "bearish": bearish,
+                "green_candle_count": green_candle_count,
+                "pink_candle_count": pink_candle_count,
                 "count_negative": count_negative,
                 "count_positive": count_positive,
             }
@@ -2848,29 +2849,30 @@ def get_trstar_streak_candidates(symbols):
             if values:
                 results[symbol] = values
 
-    bullish_rows = []
-    bearish_rows = []
+    green_rows = []
+    pink_rows = []
     for symbol, values in results.items():
-        if values["bullish"] > 0:
-            bullish_rows.append({
+        # Green: 8+ consecutive Close < Open candles plus continuous negative % change.
+        if values["green_candle_count"] >= 8 and values["count_negative"] > 0:
+            green_rows.append({
                 "Stock": symbol,
-                "AO Pattern": f'{values["bullish"]}+',
+                "AO Pattern": f'{values["green_candle_count"]}+',
                 "Count% (<0)": values["count_negative"],
-                "AO Rank": values["bullish"],
+                "AO Rank": values["green_candle_count"],
             })
-        if values["bearish"] > 0:
-            bearish_rows.append({
+
+        # Pink: 8+ consecutive Close > Open candles plus continuous positive % change.
+        if values["pink_candle_count"] >= 8 and values["count_positive"] > 0:
+            pink_rows.append({
                 "Stock": symbol,
-                "AP Pattern": f'{values["bearish"]}+',
+                "AP Pattern": f'{values["pink_candle_count"]}+',
                 "Count% (>0)": values["count_positive"],
-                "AP Rank": values["bearish"],
+                "AP Rank": values["pink_candle_count"],
             })
 
-    bullish_rows.sort(key=lambda item: (-item["AO Rank"], item["Stock"]))
-    bearish_rows.sort(key=lambda item: (-item["AP Rank"], item["Stock"]))
-    return bullish_rows, bearish_rows
-
-
+    green_rows.sort(key=lambda item: (-item["AO Rank"], -item["Count% (<0)"], item["Stock"]))
+    pink_rows.sort(key=lambda item: (-item["AP Rank"], -item["Count% (>0)"], item["Stock"]))
+    return green_rows, pink_rows
 def render_tr_star_dashboard():
     """Show AO-ranked stocks, TR contraction matches, and their live index Top-5 ranks."""
     import re
@@ -2878,7 +2880,7 @@ def render_tr_star_dashboard():
 
     render_header_flower_refresh()
     st.title("TR.Star")
-    st.caption("Top 15 stocks with the longest consecutive completed-session bullish candle streaks (Close > Open), calculated from Yahoo Finance.")
+    st.caption("Green table: stocks with at least 8 consecutive completed-session Close < Open candles and a continuous negative % change streak, checked within the latest 20 completed sessions.")
     if st.button("↻ Refresh TR.Star", key="refresh_tr_star_dashboard"):
         get_trstar_live_prices.clear()
         get_trstar_streak_candidates.clear()
@@ -2902,7 +2904,7 @@ def render_tr_star_dashboard():
         if not all_index_members:
             raise ValueError("No constituents were found for Nifty 50, Nifty Next 50 and Nifty Midcap 50.")
 
-        with st.spinner("Fetching completed Yahoo Finance daily candles and calculating consecutive AO/AP streaks..."):
+        with st.spinner("Fetching the latest 20 completed Yahoo Finance sessions and checking continuous candle and % change streaks..."):
             ranked, ap_ranked = get_trstar_streak_candidates(tuple(all_index_members))
 
         top_rows = ranked[:15]
@@ -3068,7 +3070,7 @@ def render_tr_star_dashboard():
         # AP table: same TR comparisons, but show the five lowest live % changes
         # in each index as B1-B5 for stocks satisfying all six TR conditions.
         st.subheader("TR.Star — AP Pattern (Bottom 5)")
-        st.caption("Top 15 stocks with the longest consecutive completed-session bearish candle streaks (Close < Open), calculated from Yahoo Finance.")
+        st.caption("Pink table: stocks with at least 8 consecutive completed-session Close > Open candles and a continuous positive % change streak, checked within the latest 20 completed sessions.")
         if ap_top_rows:
             with st.spinner("Calculating AP table TR values and bottom-five index ranks..."):
                 ap_quotes = get_trstar_live_prices(tuple(ap_symbols)) if ap_symbols else {}
