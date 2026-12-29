@@ -221,6 +221,7 @@ for index_name in INDEX_ORDER:
                 },
             ])
             .format({column: "{:.2f}" for column in numeric_columns}, na_rep="")
+            .hide(axis="index")
         )
 
         # Render the Styler HTML directly so header-cell CSS is retained.
