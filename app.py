@@ -3054,10 +3054,14 @@ def render_tr_star_dashboard():
                     "TR.py": tr_values["TR.py"],
                     "TR.7": tr_values["TR.7"],
                     "TR.20": tr_values["TR.20"],
+                    "Open": pd.to_numeric(stock_live_quotes.get(item["Stock"], {}).get("open"), errors="coerce"),
+                    "High": pd.to_numeric(stock_live_quotes.get(item["Stock"], {}).get("high"), errors="coerce"),
+                    "Low": pd.to_numeric(stock_live_quotes.get(item["Stock"], {}).get("low"), errors="coerce"),
+                    "Live Price": pd.to_numeric(stock_live_quotes.get(item["Stock"], {}).get("price"), errors="coerce"),
                 })
 
-        display = pd.DataFrame(display_rows, columns=["Stock", "Index Rank", "AO Pattern", "Count% (<0)", "TR.t", "TR.y", "TR.py", "TR.7", "TR.20"])
-        numeric_cols = ["TR.t", "TR.y", "TR.py", "TR.7", "TR.20"]
+        display = pd.DataFrame(display_rows, columns=["Stock", "Index Rank", "AO Pattern", "Count% (<0)", "TR.t", "TR.y", "TR.py", "TR.7", "TR.20", "Open", "High", "Low", "Live Price"])
+        numeric_cols = ["TR.t", "TR.y", "TR.py", "TR.7", "TR.20", "Open", "High", "Low", "Live Price"]
         styled = (
             display.style
             .format({column: (lambda value: "—" if pd.isna(value) else f"{value:.2f}") for column in numeric_cols})
@@ -3165,10 +3169,14 @@ def render_tr_star_dashboard():
                         "TR.py": tr_values["TR.py"],
                         "TR.7": tr_values["TR.7"],
                         "TR.20": tr_values["TR.20"],
+                        "Open": pd.to_numeric(ap_stock_quotes.get(item["Stock"], {}).get("open"), errors="coerce"),
+                        "High": pd.to_numeric(ap_stock_quotes.get(item["Stock"], {}).get("high"), errors="coerce"),
+                        "Low": pd.to_numeric(ap_stock_quotes.get(item["Stock"], {}).get("low"), errors="coerce"),
+                        "Live Price": pd.to_numeric(ap_stock_quotes.get(item["Stock"], {}).get("price"), errors="coerce"),
                     })
 
-            ap_display = pd.DataFrame(ap_display_rows, columns=["Stock", "Index Rank", "AP Pattern", "Count% (>0)", "TR.t", "TR.y", "TR.py", "TR.7", "TR.20"])
-            ap_numeric_cols = ["TR.t", "TR.y", "TR.py", "TR.7", "TR.20"]
+            ap_display = pd.DataFrame(ap_display_rows, columns=["Stock", "Index Rank", "AP Pattern", "Count% (>0)", "TR.t", "TR.y", "TR.py", "TR.7", "TR.20", "Open", "High", "Low", "Live Price"])
+            ap_numeric_cols = ["TR.t", "TR.y", "TR.py", "TR.7", "TR.20", "Open", "High", "Low", "Live Price"]
             ap_styled = (
                 ap_display.style
                 .format({column: (lambda value: "—" if pd.isna(value) else f"{value:.2f}") for column in ap_numeric_cols})
