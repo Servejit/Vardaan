@@ -253,6 +253,16 @@ for index_name in INDEX_ORDER:
     symbols = stocks[index_name]
     with st.expander(f"{index_name} · {len(symbols)} stocks", expanded=True):
         index_table = high_table[high_table["Symbol"].isin(symbols)].copy()
+
+        red_columns = [f"Red.{number}" for number in range(1, 6)]
+        distance_source = st.radio(
+            "Distance from",
+            options=red_columns,
+            index=0,
+            key=f"red_distance_source_{index_name}",
+            horizontal=True,
+            label_visibility="collapsed",
+        )
         if index_table.empty:
             st.warning("No prices were returned for this index.")
             continue
@@ -275,11 +285,17 @@ for index_name in INDEX_ORDER:
             else:
                 bottom_labels.append("-")
         index_table["Bottom Positions"] = bottom_labels
+
+        selected_high = pd.to_numeric(index_table[distance_source], errors="coerce")
+        index_table["Near Distance"] = (
+            (live_prices - selected_high)
+            / selected_high.where(selected_high != 0)
+        ) * 100
         index_table = index_table.drop(
             columns=["Previous Close"], errors="ignore"
         )
         index_table = index_table[
-            ["Symbol", "Bottom Positions"]
+            ["Symbol", "Bottom Positions", "Near Distance"]
             + [
                 column for column in index_table.columns
                 if column not in ("Symbol", "Bottom Positions")
