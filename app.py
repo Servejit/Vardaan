@@ -26,7 +26,7 @@ st.markdown(
     }
     [data-testid="stMainBlockContainer"] {
         max-width: 1500px;
-        padding-top: 1.5rem;
+        padding-top: 3rem;
     }
     .main-title {
         font-size: 2.1rem;
