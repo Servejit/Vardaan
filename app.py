@@ -2788,17 +2788,26 @@ def get_trstar_streak_candidates(symbols):
             if history.empty:
                 return symbol, None
 
-            # Day 1 is always the latest completed session (yesterday).
-            # Exclude today's candle, even when the market has already closed.
-            history = history.loc[[session_date < market_date for session_date in history.index.date]]
+            # Yahoo responses must be processed in chronological order.
+            # Remove duplicate session rows before calculating any streaks.
+            history = history[~history.index.duplicated(keep="last")].sort_index()
             if history.empty:
                 return symbol, None
 
-            # Compute close-to-close changes before taking the last 20 sessions,
-            # retaining the previous-close comparison for the oldest selected day.
-            daily_change = history["Close"].pct_change() * 100
-            history = history.tail(20)
-            recent_changes = daily_change.loc[history.index].iloc[::-1]
+            # Day 1 is the latest completed NSE session. Exclude today's
+            # calendar-date candle so an unfinished/current-day candle never
+            # changes either table's streak.
+            completed_mask = [session_date < market_date for session_date in history.index.date]
+            history = history.loc[completed_mask].copy()
+            if history.empty:
+                return symbol, None
+
+            # Calculate close-to-close % change on the complete ordered series
+            # BEFORE taking the latest 20 sessions. This preserves the prior
+            # close needed to calculate the oldest session in the 20-day window.
+            daily_change = history["Close"].pct_change(fill_method=None) * 100
+            history = history.tail(20).copy()
+            recent_changes = daily_change.reindex(history.index).iloc[::-1]
 
             green_candle_count = 0
             for open_value, close_value in zip(history["Open"].iloc[::-1], history["Close"].iloc[::-1]):
