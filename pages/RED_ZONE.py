@@ -363,7 +363,7 @@ for index_name in INDEX_ORDER:
 
         numeric_columns = [
             column for column in index_table.columns
-            if column not in ("Symbol", "Bottom Positions", "Near Distance")
+            if column not in ("Symbol", "Bottom Positions", "Near Distance", "__symbol_colour")
         ]
         red_columns = [f"Red.{number}" for number in range(1, 6)]
         for column in numeric_columns:
