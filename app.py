@@ -164,7 +164,7 @@ def fetch_last_20_lows(symbols, refresh_key):
 
     session_dates = list(downloaded.index[-20:])
     date_labels = [pd.Timestamp(value).strftime("%d %b") for value in session_dates]
-    table = pd.DataFrame(index=symbols, columns=date_labels, dtype="float64")
+    table = pd.DataFrame(index=symbols, columns=date_labels + ["Previous Close"], dtype="float64")
     errors = {}
 
     for symbol in symbols:
@@ -190,6 +190,16 @@ def fetch_last_20_lows(symbols, refresh_key):
             table.loc[symbol] = aligned.to_numpy()
             if low_series.empty:
                 errors[symbol] = "No low-price data"
+            # The last completed daily Close is the previous session's close.
+            # Keep it internally for the Yahoo Finance fallback percentage.
+            close_series = downloaded[ticker]["Close"] if isinstance(downloaded.columns, pd.MultiIndex) and ticker in downloaded.columns.get_level_values(0) else (
+                downloaded.xs(ticker, axis=1, level=-1)["Close"]
+                if isinstance(downloaded.columns, pd.MultiIndex) and ticker in downloaded.columns.get_level_values(-1)
+                else downloaded["Close"]
+            )
+            close_series = pd.to_numeric(close_series, errors="coerce").dropna()
+            if not close_series.empty:
+                table.loc[symbol, "Previous Close"] = float(close_series.iloc[-1])
         except Exception as exc:
             errors[symbol] = str(exc)[:120]
 
@@ -266,7 +276,7 @@ def fetch_last_20_lows(symbols, refresh_key):
     green_table = pd.DataFrame(green_rows, columns=green_columns)
     today_columns = ["Live Price", "Open", "High", "Low"]
     table = pd.concat(
-        [table[["Symbol"] + today_columns], green_table, table[date_labels]],
+        [table[["Symbol"] + today_columns], green_table, table[date_labels], table[["Previous Close"]]],
         axis=1,
     )
 
@@ -303,7 +313,7 @@ distance_source = st.radio(
 
 st.caption(
     f"Showing {len(date_columns)} latest completed trading sessions · "
-    f"Daily low/OHLC source: Yahoo Finance · Top Positions source: NSE India official constituent data · NSE cache: 3 minutes"
+    f"Top Positions: NSE India official pChange first; Yahoo Finance 5-minute price vs previous close as fallback · fallback may be delayed"
 )
 
 for index_name in INDEX_ORDER:
@@ -314,15 +324,25 @@ for index_name in INDEX_ORDER:
             st.warning("No prices were returned for this index.")
             continue
 
-        # Rank by NSE's official constituent pChange (percentage change
-        # versus previous close). Never use today's Open for this ranking.
+        # Primary: NSE official pChange (versus previous close).
+        # Fallback: Yahoo Finance's latest intraday price versus the last
+        # completed daily close. This is a 5-minute-bar fallback and may be
+        # delayed; do not substitute today's Open for previous close.
         official_changes = nse_index_changes.get(index_name, {})
-        pct_changes = pd.Series(
-            [official_changes.get(str(symbol).upper(), float("nan"))
-             for symbol in index_table["Symbol"]],
-            index=index_table.index,
-            dtype="float64",
-        )
+        fallback_used = []
+        pct_values = []
+        for _, stock_row in index_table.iterrows():
+            symbol = str(stock_row["Symbol"]).upper()
+            pct_change = pd.to_numeric(official_changes.get(symbol), errors="coerce")
+            if pd.isna(pct_change):
+                live_price = pd.to_numeric(stock_row.get("Live Price"), errors="coerce")
+                previous_close = pd.to_numeric(stock_row.get("Previous Close"), errors="coerce")
+                if pd.notna(live_price) and pd.notna(previous_close) and previous_close != 0:
+                    pct_change = ((live_price - previous_close) / previous_close) * 100
+                    fallback_used.append(symbol)
+            pct_values.append(float(pct_change) if pd.notna(pct_change) else float("nan"))
+        pct_changes = pd.Series(pct_values, index=index_table.index, dtype="float64")
+        pct_ranks = pct_changes.rank(method="min", ascending=False)
         pct_ranks = pct_changes.rank(method="min", ascending=False)
         top_position_labels = []
         for row_index, pct_change in pct_changes.items():
@@ -332,11 +352,18 @@ for index_name in INDEX_ORDER:
             else:
                 top_position_labels.append("")
         index_table["Top Positions"] = top_position_labels
-        if index_name not in nse_index_changes:
-            st.warning(
-                f"NSE official percentage-change data is unavailable for {index_name}. "
-                "Top Positions are left blank rather than calculated from a less reliable substitute."
+        if fallback_used:
+            st.caption(
+                "Yahoo Finance fallback used for: " + ", ".join(fallback_used) +
+                " · fallback may be delayed (latest available 5-minute bar)."
             )
+        if index_name not in nse_index_changes and not fallback_used:
+            st.warning(
+                f"Neither NSE nor Yahoo Finance supplied usable previous-close percentage data for {index_name}. "
+                "Top Positions are left blank rather than guessed."
+            )
+        # Previous Close is an internal calculation field, not a displayed column.
+        index_table = index_table.drop(columns=["Previous Close"], errors="ignore")
 
         # Recalculate Near Distance from the currently selected Green column.
         def selected_distance(row):
