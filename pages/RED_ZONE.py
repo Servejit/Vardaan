@@ -1,4 +1,5 @@
 import csv
+import io
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -283,6 +284,65 @@ distance_source = st.radio(
 )
 
 
+
+def build_zone_excel(dataframe, zone):
+    """Create one downloadable Excel workbook while retaining table font colours."""
+    from openpyxl import Workbook
+    from openpyxl.styles import Alignment, Font, PatternFill
+
+    export_df = dataframe.drop(columns=["__symbol_colour"], errors="ignore").copy()
+    workbook = Workbook()
+    worksheet = workbook.active
+    worksheet.title = zone[:31]
+
+    header_fill = "E8F5EC" if zone == "GREEN" else "FFE5E8"
+    header_font = "166534" if zone == "GREEN" else "991B1B"
+    for column_number, column_name in enumerate(export_df.columns, start=1):
+        cell = worksheet.cell(row=1, column=column_number, value=str(column_name))
+        cell.font = Font(name="Arial", bold=True, color=header_font)
+        cell.fill = PatternFill("solid", fgColor=header_fill)
+        cell.alignment = Alignment(horizontal="center")
+
+    symbol_colours = {
+        "index-green": "16803C",
+        "combined-blue": "2563EB",
+        "index-red": "DC2626",
+        "combined-orange": "F97316",
+    }
+    for row_number, (_, row) in enumerate(export_df.iterrows(), start=2):
+        original_row = dataframe.loc[row.name]
+        symbol_colour = symbol_colours.get(str(original_row.get("__symbol_colour", "")), "263445")
+        for column_number, column_name in enumerate(export_df.columns, start=1):
+            value = row[column_name]
+            if pd.isna(value):
+                value = None
+            elif hasattr(value, "item"):
+                value = value.item()
+
+            cell = worksheet.cell(row=row_number, column=column_number, value=value)
+            cell.font = Font(name="Arial", size=10, color="263445")
+            if column_name == "Symbol":
+                cell.font = Font(name="Arial", size=10, bold=True, color=symbol_colour)
+            elif str(column_name).startswith("Green."):
+                cell.font = Font(name="Arial", size=10, bold=True, color="16803C")
+            elif str(column_name).startswith("Red."):
+                cell.font = Font(name="Arial", size=10, bold=True, color="C0182B")
+            if isinstance(value, (int, float)):
+                cell.number_format = "0.00"
+
+    worksheet.freeze_panes = "A2"
+    worksheet.auto_filter.ref = worksheet.dimensions
+    for column_cells in worksheet.columns:
+        column_letter = column_cells[0].column_letter
+        max_length = max(len(str(cell.value or "")) for cell in column_cells)
+        worksheet.column_dimensions[column_letter].width = min(max(max_length + 3, 12), 24)
+
+    output = io.BytesIO()
+    workbook.save(output)
+    output.seek(0)
+    return output.getvalue()
+
+
 for index_name in INDEX_ORDER:
     symbols = stocks[index_name]
     with st.expander(f"{index_name} · {len(symbols)} stocks", expanded=True):
@@ -488,6 +548,15 @@ for index_name in INDEX_ORDER:
             "__ROWS__", "".join(body_rows)
         )
         st.components.v1.html(table_html, height=580, scrolling=True)
+
+        st.download_button(
+            label="Download Excel",
+            data=build_zone_excel(index_table, "RED"),
+            file_name="red_" + index_name.lower().replace(" ", "_") + ".xlsx",
+            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            key="download_red_" + index_name.lower().replace(" ", "_"),
+            use_container_width=True,
+        )
 
 failed_symbols = [symbol for symbol in all_symbols if symbol in fetch_errors]
 if failed_symbols:
