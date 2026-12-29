@@ -2797,7 +2797,20 @@ def render_tr_star_dashboard():
             pattern = str(ao_pattern).strip()
             match = re.match(r"^\s*(\d+)\s*\+", pattern)
             if match:
-                ranked.append({"Stock": symbol, "AO Pattern": pattern, "AO Rank": int(match.group(1))})
+                # Count consecutive negative values from AQ through AT.
+                # The run stops at the first blank, non-numeric, zero, or positive value.
+                count_below_zero = 0
+                for cell_value in excel_row[42:46]:
+                    numeric_value = pd.to_numeric(cell_value, errors="coerce")
+                    if pd.isna(numeric_value) or numeric_value >= 0:
+                        break
+                    count_below_zero += 1
+                ranked.append({
+                    "Stock": symbol,
+                    "AO Pattern": pattern,
+                    "Count% (<0)": count_below_zero,
+                    "AO Rank": int(match.group(1)),
+                })
         workbook.close()
         if not ranked:
             st.warning("No valid number+ patterns were found in column AO.")
@@ -2924,6 +2937,7 @@ def render_tr_star_dashboard():
                     "Stock": item["Stock"],
                     "Index Rank": index_rank,
                     "AO Pattern": item["AO Pattern"],
+                    "Count% (<0)": item["Count% (<0)"],
                     "TR.t": tr_values["TR.t"],
                     "TR.y": tr_values["TR.y"],
                     "TR.py": tr_values["TR.py"],
