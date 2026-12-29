@@ -192,25 +192,43 @@ for index_name in INDEX_ORDER:
                 lambda value: "color: #16803c; font-weight: 700;",
                 subset=green_columns,
             )
+            .set_table_styles([
+                {
+                    "selector": "th.col_heading.col1, th.col_heading.col2, th.col_heading.col3, th.col_heading.col4, th.col_heading.col5",
+                    "props": [
+                        ("color", "#16803c !important"),
+                        ("font-weight", "700 !important"),
+                    ],
+                },
+                {
+                    "selector": "table",
+                    "props": [
+                        ("border-collapse", "collapse"),
+                        ("width", "100%"),
+                        ("white-space", "nowrap"),
+                    ],
+                },
+                {
+                    "selector": "th, td",
+                    "props": [
+                        ("padding", "8px 10px"),
+                        ("text-align", "right"),
+                    ],
+                },
+                {
+                    "selector": "th.row_heading, th.col_heading:first-child",
+                    "props": [("text-align", "left")],
+                },
+            ])
             .format({column: "{:.2f}" for column in numeric_columns}, na_rep="")
         )
 
-        st.dataframe(
-            styled_table,
-            use_container_width=True,
-            hide_index=True,
-            height=min(720, 42 + 35 * (len(index_table) + 1)),
-            column_config={
-                "Symbol": st.column_config.TextColumn("Symbol", pinned=True, width="medium"),
-                **{
-                    column: st.column_config.NumberColumn(
-                        label=f":green[**{column}**]" if column in green_columns else column,
-                        format="%.2f",
-                        width="small",
-                    )
-                    for column in numeric_columns
-                },
-            },
+        # Render the Styler HTML directly so header-cell CSS is retained.
+        st.markdown(
+            '<div style="width:100%; overflow-x:auto;">'
+            + styled_table.to_html()
+            + '</div>',
+            unsafe_allow_html=True,
         )
 
 failed_symbols = [symbol for symbol in all_symbols if symbol in fetch_errors]
