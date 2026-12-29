@@ -212,22 +212,7 @@ def fetch_last_20_lows(symbols, refresh_key):
         axis=1,
     )
 
-    # Near Distance compares the latest live price with Green.1 (the
-    # lowest of the 20 completed-session lows).
-    def calculate_near_distance(row):
-        live_price = pd.to_numeric(pd.Series([row.get("Live Price")]), errors="coerce").iloc[0]
-        green_one = pd.to_numeric(pd.Series([row.get("Green.1")]), errors="coerce").iloc[0]
-        if pd.isna(live_price) or pd.isna(green_one) or green_one == 0:
-            return ""
-        distance_pct = ((live_price - green_one) / green_one) * 100
-        if distance_pct > 0:
-            return f"{distance_pct:.2f}% above"
-        if distance_pct < 0:
-            return f"{abs(distance_pct):.2f}% below"
-        return "0.00%"
-
-    table.insert(1, "Near Distance", table.apply(calculate_near_distance, axis=1))
-    return table, ["Near Distance"] + today_columns + green_columns + date_labels, errors
+return table, ["Near Distance"] + today_columns + green_columns + date_labels, errors
 
 refresh_key = st.button("Refresh 20-day Low Data", type="primary")
 if refresh_key:
@@ -242,6 +227,15 @@ if not date_columns:
     st.error("No completed daily market data was returned. Please try refreshing shortly.")
     st.stop()
 
+# One selector controls which Green low is used for every symbol.
+green_columns = [f"Green.{number}" for number in range(1, 6)]
+distance_source = st.selectbox(
+    "Near Distance from",
+    options=green_columns,
+    index=0,
+    key="near_distance_source",
+)
+
 st.caption(
     f"Showing {len(date_columns)} latest completed trading sessions · "
     f"Data source: Yahoo Finance · Refresh cache: 15 minutes"
@@ -254,6 +248,20 @@ for index_name in INDEX_ORDER:
         if index_table.empty:
             st.warning("No prices were returned for this index.")
             continue
+
+        # Recalculate Near Distance from the currently selected Green column.
+        def selected_distance(row):
+            live_price = pd.to_numeric(pd.Series([row.get("Live Price")]), errors="coerce").iloc[0]
+            reference_low = pd.to_numeric(pd.Series([row.get(distance_source)]), errors="coerce").iloc[0]
+            if pd.isna(live_price) or pd.isna(reference_low) or reference_low == 0:
+                return ""
+            distance_pct = ((live_price - reference_low) / reference_low) * 100
+            if distance_pct > 0:
+                return f"{distance_pct:.2f}% above"
+            if distance_pct < 0:
+                return f"{abs(distance_pct):.2f}% below"
+            return "0.00%"
+        index_table["Near Distance"] = index_table.apply(selected_distance, axis=1)
 
         numeric_columns = [column for column in index_table.columns if column not in ("Symbol", "Near Distance")]
         green_columns = [f"Green.{number}" for number in range(1, 6)]
