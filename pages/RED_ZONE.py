@@ -8,7 +8,6 @@ import pandas as pd
 import streamlit as st
 import yfinance as yf
 
-from zone_export import fetch_export_extreme_table, create_zone_workbook, install_zone_long_press
 
 st.set_page_config(page_title="Red Zone", page_icon="🔴", layout="wide")
 
@@ -254,17 +253,6 @@ with st.spinner("Fetching daily high prices for all 150 stocks..."):
 if not date_columns:
     st.error("No completed daily market data was returned. Please try refreshing shortly.")
     st.stop()
-
-with st.spinner("Preparing all six Excel sheets..."):
-    low_export_table, low_export_dates = fetch_export_extreme_table(tuple(all_symbols), "low")
-if not low_export_table.empty and low_export_dates:
-    zone_workbook = create_zone_workbook(
-        low_export_table, low_export_dates, high_table, date_columns,
-        stocks, INDEX_ORDER, "Green.1", "Red.1"
-    )
-    install_zone_long_press(zone_workbook, "RED ZONE")
-else:
-    st.warning("The six-sheet download is temporarily unavailable because Green Zone data could not be fetched.")
 
 # Calculate the three signal metrics once across the full stock universe.
 all_live_prices = pd.to_numeric(high_table["Live Price"], errors="coerce")
