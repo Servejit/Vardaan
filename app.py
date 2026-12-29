@@ -547,7 +547,7 @@ def save_index_manifest(index_names):
 
 @st.cache_data(ttl=60, max_entries=2, show_spinner=False)
 def get_master():
-    """Cache Master Excel bytes for 15 minutes to reduce Supabase Storage reads."""
+    """Cache Master Excel bytes for at most 60 seconds; refresh/upload clears this immediately."""
     try:
         return admin.storage.from_(BUCKET).download(MASTER_FILE)
     except Exception:
