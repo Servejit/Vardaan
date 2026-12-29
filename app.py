@@ -212,7 +212,7 @@ def fetch_last_20_lows(symbols, refresh_key):
         axis=1,
     )
 
-return table, ["Near Distance"] + today_columns + green_columns + date_labels, errors
+    return table, ["Near Distance"] + today_columns + green_columns + date_labels, errors
 
 refresh_key = st.button("Refresh 20-day Low Data", type="primary")
 if refresh_key:
@@ -250,6 +250,21 @@ for index_name in INDEX_ORDER:
             st.warning("No prices were returned for this index.")
             continue
 
+        # Rank live percentage change (Live Price versus today's Open)
+        # within this index. Only the five strongest ranks are displayed.
+        live_prices = pd.to_numeric(index_table["Live Price"], errors="coerce")
+        open_prices = pd.to_numeric(index_table["Open"], errors="coerce")
+        pct_changes = ((live_prices - open_prices) / open_prices.replace(0, pd.NA)) * 100
+        pct_ranks = pct_changes.rank(method="min", ascending=False)
+        top_position_labels = []
+        for symbol, pct_change in pct_changes.items():
+            rank = pct_ranks.loc[symbol]
+            if pd.notna(pct_change) and pd.notna(rank) and rank <= 5:
+                top_position_labels.append(f"T{int(rank)} ({pct_change:.2f}%)")
+            else:
+                top_position_labels.append("")
+        index_table["Top Positions"] = top_position_labels
+
         # Recalculate Near Distance from the currently selected Green column.
         def selected_distance(row):
             live_price = pd.to_numeric(pd.Series([row.get("Live Price")]), errors="coerce").iloc[0]
@@ -263,7 +278,7 @@ for index_name in INDEX_ORDER:
                 return f"{abs(distance_pct):.2f}% below"
             return "0.00%"
         index_table["Near Distance"] = index_table.apply(selected_distance, axis=1)
-        index_table = index_table[["Symbol", "Near Distance"] + [column for column in index_table.columns if column not in ("Symbol", "Near Distance")]]
+        index_table = index_table[["Symbol", "Top Positions", "Near Distance"] + [column for column in index_table.columns if column not in ("Symbol", "Top Positions", "Near Distance")]]
 
         numeric_columns = [column for column in index_table.columns if column not in ("Symbol", "Near Distance")]
         green_columns = [f"Green.{number}" for number in range(1, 6)]
@@ -303,6 +318,12 @@ for index_name in INDEX_ORDER:
                             distance_number = -distance_number
                         sort_value = str(distance_number)
                     except (TypeError, ValueError):
+                        sort_value = ""
+                elif column == "Top Positions":
+                    display_value = str(value)
+                    try:
+                        sort_value = str(float(display_value.split("(", 1)[1].split("%", 1)[0]))
+                    except (IndexError, TypeError, ValueError):
                         sort_value = ""
                 else:
                     number = float(value)
