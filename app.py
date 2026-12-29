@@ -275,14 +275,11 @@ for index_name in INDEX_ORDER:
                 lambda value: "color: #16803c; font-weight: 700;",
                 subset=green_columns,
             )
+            .map_index(
+                lambda value: "color: #16803c; font-weight: 700;" if value == distance_source else "",
+                axis="columns",
+            )
             .set_table_styles([
-                {
-                    "selector": "th.col_heading.col6",
-                    "props": [
-                        ("color", "#16803c !important"),
-                        ("font-weight", "700 !important"),
-                    ],
-                },
                 {
                     "selector": "table",
                     "props": [
