@@ -160,7 +160,7 @@ def create_zone_workbook(low, low_dates, high, high_dates, stocks, order,
                     continue
                 flags = frame["__colour"].tolist()
                 visible = frame.drop(columns=["__colour"])
-                sheet = f"{zone} {name.replace('NIFTY ','')}"[:31]
+                sheet = f"{zone} {name}"[:31]
                 visible.to_excel(writer, sheet_name=sheet, index=False)
                 ws = writer.sheets[sheet]
                 ws.freeze_panes = "B2"
