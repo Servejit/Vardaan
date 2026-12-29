@@ -243,6 +243,15 @@ if not date_columns:
     st.error("No completed daily market data was returned. Please try refreshing shortly.")
     st.stop()
 
+red_columns = [f"Red.{number}" for number in range(1, 6)]
+distance_source = st.radio(
+    "Near Distance from",
+    options=red_columns,
+    index=0,
+    key="near_distance_source_red",
+    horizontal=True,
+)
+
 st.caption(
     f"Showing {len(date_columns)} latest completed trading sessions · "
     "Bottom Positions use Yahoo Finance intraday Live Price versus previous completed close · "
@@ -254,15 +263,6 @@ for index_name in INDEX_ORDER:
     with st.expander(f"{index_name} · {len(symbols)} stocks", expanded=True):
         index_table = high_table[high_table["Symbol"].isin(symbols)].copy()
 
-        red_columns = [f"Red.{number}" for number in range(1, 6)]
-        distance_source = st.radio(
-            "Distance from",
-            options=red_columns,
-            index=0,
-            key=f"red_distance_source_{index_name}",
-            horizontal=True,
-            label_visibility="collapsed",
-        )
         if index_table.empty:
             st.warning("No prices were returned for this index.")
             continue
@@ -287,10 +287,21 @@ for index_name in INDEX_ORDER:
         index_table["Bottom Positions"] = bottom_labels
 
         selected_high = pd.to_numeric(index_table[distance_source], errors="coerce")
-        index_table["Near Distance"] = (
+        distance_values = (
             (live_prices - selected_high)
             / selected_high.where(selected_high != 0)
         ) * 100
+
+        def format_distance(value):
+            if pd.isna(value):
+                return ""
+            if value > 0:
+                return f"{value:.2f}% above"
+            if value < 0:
+                return f"{abs(value):.2f}% below"
+            return "0.00%"
+
+        index_table["Near Distance"] = distance_values.apply(format_distance)
         index_table = index_table.drop(
             columns=["Previous Close"], errors="ignore"
         )
@@ -314,7 +325,11 @@ for index_name in INDEX_ORDER:
 
         headers = list(index_table.columns)
         header_html = "".join(
-            '<th data-col="' + str(i) + '">'
+            '<th class="selected-red" data-col="' + str(i) + '">'
+            + html_lib.escape(str(column))
+            + ' <span class="sort-mark"></span></th>'
+            if column == distance_source
+            else '<th data-col="' + str(i) + '">'
             + html_lib.escape(str(column))
             + ' <span class="sort-mark"></span></th>'
             for i, column in enumerate(headers)
@@ -331,6 +346,12 @@ for index_name in INDEX_ORDER:
                 elif column == "Symbol":
                     display_value = str(value)
                     sort_value = str(value).lower()
+                elif column == "Near Distance":
+                    display_value = str(value)
+                    try:
+                        sort_value = str(abs(float(display_value.split("%", 1)[0])))
+                    except (TypeError, ValueError):
+                        sort_value = ""
                 elif column == "Bottom Positions":
                     display_value = str(value)
                     try:
@@ -363,6 +384,7 @@ for index_name in INDEX_ORDER:
           tbody td { padding: 8px 10px; border-bottom: 1px solid #f6e9eb; text-align: right; color: #3e3032; background: white; }
           tbody td:first-child { z-index: 1; font-weight: 600; }
           tbody tr:hover td { background: #fff8f8; }
+          thead th.selected-red { color: #c0182b !important; font-weight: 800 !important; background: #ffe5e8; }
           tbody td.red-value { color: #c0182b !important; font-weight: 800 !important; }
           .sort-mark { color: #8b6268; font-size: 10px; }
         </style>
