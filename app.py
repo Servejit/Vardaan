@@ -2912,9 +2912,6 @@ def render_tr_star_dashboard():
         with st.spinner("Calculating TR values and today's live index ranks..."):
             quotes = get_trstar_live_prices(tuple(dict.fromkeys(symbols + ap_symbols))) if (symbols or ap_symbols) else {}
 
-        with st.spinner("Calculating TR values and today's live index ranks..."):
-            quotes = get_trstar_live_prices(tuple(symbols)) if symbols else {}
-
         # Fetch the current % change for the 15 displayed stocks. This is used
         # as the fallback display when a stock has no qualifying Top-5 index rank.
         try:
