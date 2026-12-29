@@ -309,7 +309,7 @@ for index_name in INDEX_ORDER:
             ["Symbol", "Bottom Positions", "Near Distance"]
             + [
                 column for column in index_table.columns
-                if column not in ("Symbol", "Bottom Positions")
+                if column not in ("Symbol", "Bottom Positions", "Near Distance")
             ]
         ]
 
