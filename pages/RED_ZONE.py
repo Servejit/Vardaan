@@ -253,6 +253,25 @@ if not date_columns:
     st.error("No completed daily market data was returned. Please try refreshing shortly.")
     st.stop()
 
+# Calculate the three signal metrics once across the full stock universe.
+all_live_prices = pd.to_numeric(high_table["Live Price"], errors="coerce")
+all_previous_closes = pd.to_numeric(high_table["Previous Close"], errors="coerce")
+all_day_highs = pd.to_numeric(high_table["High"], errors="coerce")
+all_day_lows = pd.to_numeric(high_table["Low"], errors="coerce")
+high_table["% Chg"] = (
+    (all_live_prices - all_previous_closes)
+    / all_previous_closes.where(all_previous_closes != 0)
+) * 100
+high_table["H2L%"] = (
+    (all_live_prices - all_day_highs)
+    / all_day_highs.where(all_day_highs != 0)
+) * 100
+high_table["L2H%"] = (
+    (all_live_prices - all_day_lows)
+    / all_day_lows.where(all_day_lows != 0)
+) * 100
+combined_averages = high_table[["% Chg", "H2L%", "L2H%"]].mean()
+
 red_columns = [f"Red.{number}" for number in range(1, 6)]
 distance_source = st.radio(
     "Near Distance from",
@@ -307,19 +326,38 @@ for index_name in INDEX_ORDER:
             return "0.00%"
 
         index_table["Near Distance"] = distance_values.apply(format_distance)
-        day_highs = pd.to_numeric(index_table["High"], errors="coerce")
-        index_table["H2L%"] = (
-            (live_prices - day_highs) / day_highs.where(day_highs != 0)
-        ) * 100
+        index_table["H2L%"] = pd.to_numeric(index_table["H2L%"], errors="coerce")
+        index_table["L2H%"] = pd.to_numeric(index_table["L2H%"], errors="coerce")
         index_table["% Chg"] = pct_changes
+
+        # Index-specific qualification uses that index's own averages.
+        index_averages = index_table[["% Chg", "H2L%", "L2H%"]].mean()
+        index_qualifies = (
+            (index_table["% Chg"] > index_averages["% Chg"])
+            & (index_table["H2L%"] < index_averages["H2L%"])
+            & (index_table["L2H%"] < index_averages["L2H%"])
+        )
+        combined_qualifies = (
+            (index_table["% Chg"] > combined_averages["% Chg"])
+            & (index_table["H2L%"] < combined_averages["H2L%"])
+            & (index_table["L2H%"] < combined_averages["L2H%"])
+        )
+        index_table["__symbol_colour"] = ""
+        index_table.loc[index_qualifies, "__symbol_colour"] = "index-red"
+        # Combined qualification takes priority when both conditions match.
+        index_table.loc[combined_qualifies, "__symbol_colour"] = "combined-orange"
+
         index_table = index_table.drop(
             columns=["Previous Close"], errors="ignore"
         )
         index_table = index_table[
-            ["Symbol", "H2L%", "% Chg", "Bottom Positions", "Near Distance"]
+            ["Symbol", "H2L%", "L2H%", "% Chg", "Bottom Positions", "Near Distance"]
             + [
                 column for column in index_table.columns
-                if column not in ("Symbol", "H2L%", "% Chg", "Bottom Positions", "Near Distance")
+                if column not in (
+                    "Symbol", "H2L%", "L2H%", "% Chg",
+                    "Bottom Positions", "Near Distance"
+                )
             ]
         ]
 
@@ -333,7 +371,11 @@ for index_name in INDEX_ORDER:
                 index_table[column], errors="coerce"
             )
 
-        headers = list(index_table.columns)
+        # Keep the colour flag for rendering, but hide it from the table.
+        headers = [
+            column for column in index_table.columns
+            if column != "__symbol_colour"
+        ]
         header_html = "".join(
             '<th class="selected-red" data-col="' + str(i) + '">'
             + html_lib.escape(str(column))
@@ -356,6 +398,8 @@ for index_name in INDEX_ORDER:
                 elif column == "Symbol":
                     display_value = str(value)
                     sort_value = str(value).lower()
+                    symbol_colour = data_row.get("__symbol_colour", "")
+                    cell_class = (cell_class + " " + symbol_colour).strip()
                 elif column == "Near Distance":
                     display_value = str(value)
                     try:
@@ -396,6 +440,8 @@ for index_name in INDEX_ORDER:
           tbody tr:hover td { background: #fff8f8; }
           thead th.selected-red { color: #c0182b !important; font-weight: 800 !important; background: #ffe5e8; }
           tbody td.red-value { color: #c0182b !important; font-weight: 800 !important; }
+          tbody td.index-red { color: #dc2626 !important; font-weight: 800 !important; }
+          tbody td.combined-orange { color: #f97316 !important; font-weight: 800 !important; }
           .sort-mark { color: #8b6268; font-size: 10px; }
         </style>
         <div class="table-wrap">
