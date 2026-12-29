@@ -2840,6 +2840,10 @@ def render_tr_star_dashboard():
             st.info("No valid number+ patterns were found in column AO; the AP table will still be checked independently.")
 
         ranked.sort(key=lambda item: (-item["AO Rank"], item["Stock"]))
+        # Keep one entry per stock so duplicate Master rows cannot consume
+        # multiple places in the selected Top 15.
+        ranked = list({item["Stock"]: item for item in reversed(ranked)}.values())
+        ranked.sort(key=lambda item: (-item["AO Rank"], item["Stock"]))
         top_rows = ranked[:15]
         symbols = [item["Stock"] for item in top_rows]
         with st.spinner("Calculating TR values and today's live index ranks..."):
@@ -3003,6 +3007,10 @@ def render_tr_star_dashboard():
         st.subheader("TR.Star — AP Pattern (Bottom 5)")
         st.caption("15 stocks ranked by the number immediately before + in Master Excel column AP.")
         if ap_ranked:
+            ap_ranked.sort(key=lambda item: (-item["AP Rank"], item["Stock"]))
+            # Keep one entry per stock so duplicate Master rows cannot consume
+            # multiple places in the selected AP Top 15.
+            ap_ranked = list({item["Stock"]: item for item in reversed(ap_ranked)}.values())
             ap_ranked.sort(key=lambda item: (-item["AP Rank"], item["Stock"]))
             ap_top_rows = ap_ranked[:15]
             ap_symbols = [item["Stock"] for item in ap_top_rows]
