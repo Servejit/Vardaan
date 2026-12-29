@@ -2819,7 +2819,11 @@ def get_trstar_streak_candidates(symbols):
             # Day 1 is the latest completed NSE session. Exclude today's
             # calendar-date candle so an unfinished/current-day candle never
             # changes either table's streak.
-            completed_mask = [session_date < market_date for session_date in history.index.date]
+            # Normalize Yahoo timestamps to the NSE timezone before deciding
+            # which row is Day 1. The latest prior NSE session must be the
+            # first row checked; never search farther back for a matching candle.
+            session_dates = _autogreen_market_dates(history.index)
+            completed_mask = session_dates < market_date
             history = history.loc[completed_mask].copy()
             if history.empty:
                 return symbol, None
