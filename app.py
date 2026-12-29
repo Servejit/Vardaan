@@ -188,7 +188,7 @@ for index_name in INDEX_ORDER:
 
         styled_table = (
             index_table.style
-            .applymap(
+            .map(
                 lambda value: "color: #16803c; font-weight: 700;",
                 subset=green_columns,
             )
