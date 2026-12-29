@@ -5,5 +5,5 @@ pages = [
     st.Page("pages/RED_ZONE.py", title="RED ZONE", icon="🔴"),
 ]
 
-selected_page = st.navigation(pages, position="sidebar")
+selected_page = st.navigation(pages, position="top")
 selected_page.run()
