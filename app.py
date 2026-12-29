@@ -2835,19 +2835,29 @@ def get_trstar_streak_candidates(symbols):
             history = history.tail(20).copy()
             recent_changes = daily_change.reindex(history.index).iloc[::-1]
 
+            # Hard-validate Day 1 (the newest completed NSE session) before
+            # counting either candle streak. A stock whose Day 1 candle is
+            # opposite/flat must never qualify by matching older sessions.
+            day1_open = pd.to_numeric(history["Open"].iloc[-1], errors="coerce")
+            day1_close = pd.to_numeric(history["Close"].iloc[-1], errors="coerce")
+            green_day1_matches = pd.notna(day1_open) and pd.notna(day1_close) and float(day1_close) < float(day1_open)
+            pink_day1_matches = pd.notna(day1_open) and pd.notna(day1_close) and float(day1_close) > float(day1_open)
+
             green_candle_count = 0
-            for open_value, close_value in zip(history["Open"].iloc[::-1], history["Close"].iloc[::-1]):
-                if float(close_value) < float(open_value):
-                    green_candle_count += 1
-                else:
-                    break
+            if green_day1_matches:
+                for open_value, close_value in zip(history["Open"].iloc[::-1], history["Close"].iloc[::-1]):
+                    if float(close_value) < float(open_value):
+                        green_candle_count += 1
+                    else:
+                        break
 
             pink_candle_count = 0
-            for open_value, close_value in zip(history["Open"].iloc[::-1], history["Close"].iloc[::-1]):
-                if float(close_value) > float(open_value):
-                    pink_candle_count += 1
-                else:
-                    break
+            if pink_day1_matches:
+                for open_value, close_value in zip(history["Open"].iloc[::-1], history["Close"].iloc[::-1]):
+                    if float(close_value) > float(open_value):
+                        pink_candle_count += 1
+                    else:
+                        break
 
             count_negative = 0
             for value in recent_changes:
@@ -2866,6 +2876,8 @@ def get_trstar_streak_candidates(symbols):
             return symbol, {
                 "green_candle_count": green_candle_count,
                 "pink_candle_count": pink_candle_count,
+                "green_day1_matches": bool(green_day1_matches),
+                "pink_day1_matches": bool(pink_day1_matches),
                 "count_negative": count_negative,
                 "count_positive": count_positive,
             }
@@ -2888,7 +2900,7 @@ def get_trstar_streak_candidates(symbols):
     pink_rows = []
     for symbol, values in results.items():
         # Green: 4+ consecutive Close < Open candles plus continuous negative % change.
-        if values["green_candle_count"] >= 4 and values["count_negative"] >= 2:
+        if values.get("green_day1_matches", False) and values["green_candle_count"] >= 4 and values["count_negative"] >= 2:
             green_rows.append({
                 "Stock": symbol,
                 "AO Pattern": f'{values["green_candle_count"]}+',
@@ -2897,7 +2909,7 @@ def get_trstar_streak_candidates(symbols):
             })
 
         # Pink: 4+ consecutive Close > Open candles plus continuous positive % change.
-        if values["pink_candle_count"] >= 4 and values["count_positive"] >= 2:
+        if values.get("pink_day1_matches", False) and values["pink_candle_count"] >= 4 and values["count_positive"] >= 2:
             pink_rows.append({
                 "Stock": symbol,
                 "AP Pattern": f'{values["pink_candle_count"]}+',
