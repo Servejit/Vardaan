@@ -130,7 +130,7 @@ def fetch_last_20_lows(symbols, refresh_key):
             low_series = pd.to_numeric(low_series, errors="coerce").dropna()
             low_series.index = pd.to_datetime(low_series.index)
             aligned = low_series.reindex(pd.to_datetime(session_dates))
-            table.loc[symbol] = aligned.to_numpy()
+            table.loc[symbol, date_labels] = aligned.to_numpy()
             if low_series.empty:
                 errors[symbol] = "No low-price data"
             # The last completed daily Close is the previous session's close.
