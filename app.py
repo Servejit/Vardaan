@@ -135,7 +135,64 @@ def fetch_last_20_lows(symbols, refresh_key):
         except Exception as exc:
             errors[symbol] = str(exc)[:120]
 
+    # Fetch today's intraday candles separately for current price and OHLC.
+    # Five-minute bars provide the latest available traded price and today's
+    # session Open, High and Low. If no bars exist today, these fields stay blank.
+    today_prices = pd.DataFrame(index=symbols, columns=["Live Price", "Open", "High", "Low"], dtype="float64")
+    try:
+        intraday = yf.download(
+            tickers=tickers,
+            period="1d",
+            interval="5m",
+            group_by="ticker",
+            auto_adjust=False,
+            actions=False,
+            threads=True,
+            progress=False,
+        )
+        if intraday is not None and not intraday.empty:
+            intraday_index = pd.to_datetime(intraday.index)
+            if intraday_index.tz is not None:
+                intraday_dates = intraday_index.tz_convert(IST).date
+            else:
+                intraday_dates = intraday_index.date
+            today_mask = [value == today_ist for value in intraday_dates]
+            intraday = intraday.loc[today_mask]
+
+            for symbol in symbols:
+                ticker = f"{symbol}.NS"
+                try:
+                    if isinstance(intraday.columns, pd.MultiIndex):
+                        if ticker in intraday.columns.get_level_values(0):
+                            bars = intraday[ticker]
+                        elif ticker in intraday.columns.get_level_values(-1):
+                            bars = intraday.xs(ticker, axis=1, level=-1)
+                        else:
+                            continue
+                    else:
+                        if len(symbols) != 1:
+                            continue
+                        bars = intraday
+
+                    bars = bars.copy()
+                    for field in ["Open", "High", "Low", "Close"]:
+                        if field in bars.columns:
+                            bars[field] = pd.to_numeric(bars[field], errors="coerce")
+                    bars = bars.dropna(subset=["Close"])
+                    if bars.empty:
+                        continue
+                    today_prices.loc[symbol, "Live Price"] = bars["Close"].iloc[-1]
+                    today_prices.loc[symbol, "Open"] = bars["Open"].dropna().iloc[0] if bars["Open"].notna().any() else None
+                    today_prices.loc[symbol, "High"] = bars["High"].max()
+                    today_prices.loc[symbol, "Low"] = bars["Low"].min()
+                except Exception:
+                    continue
+    except Exception:
+        pass
+
     table = table.rename_axis("Symbol").reset_index()
+    today_prices = today_prices.rename_axis("Symbol").reset_index()
+    table = table.merge(today_prices, on="Symbol", how="left")
 
     # Rank each symbol's available 20 session lows from lowest to highest.
     # Missing values are ignored; if fewer than five prices exist, remaining
@@ -149,11 +206,12 @@ def fetch_last_20_lows(symbols, refresh_key):
 
     green_columns = [f"Green.{number}" for number in range(1, 6)]
     green_table = pd.DataFrame(green_rows, columns=green_columns)
+    today_columns = ["Live Price", "Open", "High", "Low"]
     table = pd.concat(
-        [table[["Symbol"]], green_table, table[date_labels]],
+        [table[["Symbol"] + today_columns], green_table, table[date_labels]],
         axis=1,
     )
-    return table, green_columns + date_labels, errors
+    return table, today_columns + green_columns + date_labels, errors
 
 refresh_key = st.button("Refresh 20-day Low Data", type="primary")
 if refresh_key:
@@ -194,7 +252,7 @@ for index_name in INDEX_ORDER:
             )
             .set_table_styles([
                 {
-                    "selector": "th.col_heading.col1, th.col_heading.col2, th.col_heading.col3, th.col_heading.col4, th.col_heading.col5",
+                    "selector": "th.col_heading.col5, th.col_heading.col6, th.col_heading.col7, th.col_heading.col8, th.col_heading.col9",
                     "props": [
                         ("color", "#16803c !important"),
                         ("font-weight", "700 !important"),
