@@ -2823,6 +2823,18 @@ def get_trstar_streak_candidates(symbols):
             # which row is Day 1. The latest prior NSE session must be the
             # first row checked; never search farther back for a matching candle.
             session_dates = _autogreen_market_dates(history.index)
+            # Yahoo can occasionally return more than one timestamp for the
+            # same NSE daily session. Index-level duplicate removal above does
+            # not catch these when their timestamps differ. Collapse by the
+            # actual Asia/Kolkata session date before selecting Day 1 or
+            # calculating any candle/% streak, keeping the final row for each
+            # session. This prevents an older duplicate candle from being
+            # mistaken for the latest completed session.
+            history["_nse_session_date"] = list(session_dates)
+            history = history.drop_duplicates(
+                subset=["_nse_session_date"], keep="last"
+            ).sort_index()
+            session_dates = history.pop("_nse_session_date").to_numpy()
             completed_mask = session_dates < market_date
             history = history.loc[completed_mask].copy()
             if history.empty:
