@@ -81,7 +81,7 @@ def fetch_last_20_lows(symbols, refresh_key):
     tickers = [f"{symbol}.NS" for symbol in symbols]
     downloaded = yf.download(
         tickers=tickers,
-        period="3mo",
+        period="4mo",
         interval="1d",
         group_by="ticker",
         auto_adjust=False,
@@ -93,14 +93,13 @@ def fetch_last_20_lows(symbols, refresh_key):
     if downloaded is None or downloaded.empty:
         return pd.DataFrame(), [], {}
 
-    # yfinance may include today's still-forming daily candle during market hours.
-    now_ist = datetime.now(IST)
-    if now_ist.time() < time(15, 35) and now_ist.date() in [
-        pd.Timestamp(value).date() for value in downloaded.index
-    ]:
-        downloaded = downloaded[
-            [pd.Timestamp(value).date() < now_ist.date() for value in downloaded.index]
-        ]
+    # Always exclude the current India calendar date. The table therefore
+    # advances to the previous completed session only on the next date.
+    # This also prevents an intraday/current-day candle from entering the table.
+    today_ist = datetime.now(IST).date()
+    downloaded = downloaded[
+        [pd.Timestamp(value).date() < today_ist for value in downloaded.index]
+    ]
 
     if downloaded.empty:
         return pd.DataFrame(), [], {symbol: "No completed daily data" for symbol in symbols}
