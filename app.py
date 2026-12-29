@@ -136,7 +136,24 @@ def fetch_last_20_lows(symbols, refresh_key):
             errors[symbol] = str(exc)[:120]
 
     table = table.rename_axis("Symbol").reset_index()
-    return table, date_labels, errors
+
+    # Rank each symbol's available 20 session lows from lowest to highest.
+    # Missing values are ignored; if fewer than five prices exist, remaining
+    # Green columns stay blank.
+    green_rows = []
+    for _, row in table.iterrows():
+        lowest_five = sorted(
+            pd.to_numeric(row[date_labels], errors="coerce").dropna().tolist()
+        )[:5]
+        green_rows.append(lowest_five + [None] * (5 - len(lowest_five)))
+
+    green_columns = [f"Green.{number}" for number in range(1, 6)]
+    green_table = pd.DataFrame(green_rows, columns=green_columns)
+    table = pd.concat(
+        [table[["Symbol"]], green_table, table[date_labels]],
+        axis=1,
+    )
+    return table, green_columns + date_labels, errors
 
 refresh_key = st.button("Refresh 20-day Low Data", type="primary")
 if refresh_key:
@@ -165,11 +182,21 @@ for index_name in INDEX_ORDER:
             continue
 
         numeric_columns = [column for column in index_table.columns if column != "Symbol"]
+        green_columns = [f"Green.{number}" for number in range(1, 6)]
         for column in numeric_columns:
             index_table[column] = pd.to_numeric(index_table[column], errors="coerce")
 
+        styled_table = (
+            index_table.style
+            .applymap(
+                lambda value: "color: #16803c; font-weight: 700;",
+                subset=green_columns,
+            )
+            .format({column: "{:.2f}" for column in numeric_columns}, na_rep="")
+        )
+
         st.dataframe(
-            index_table,
+            styled_table,
             use_container_width=True,
             hide_index=True,
             height=min(720, 42 + 35 * (len(index_table) + 1)),
