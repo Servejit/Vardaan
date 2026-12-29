@@ -2792,30 +2792,34 @@ def render_tr_star_dashboard():
         ap_ranked = []
         for excel_row in ws.iter_rows(min_row=2, values_only=True):
             symbol = normalize_stock_symbol(excel_row[0] if len(excel_row) > 0 else None)
-            ao_pattern = excel_row[40] if len(excel_row) > 40 else None
-            if not symbol or ao_pattern is None:
+            if not symbol:
                 continue
-            pattern = str(ao_pattern).strip()
-            match = re.match(r"^\s*(\d+)\s*\+", pattern)
-            if match:
-                # Count consecutive negative values from AQ through AT.
-                # The run stops at the first blank, non-numeric, zero, or positive value.
-                count_below_zero = 0
-                for cell_value in excel_row[42:46]:
-                    numeric_value = pd.to_numeric(cell_value, errors="coerce")
-                    if pd.isna(numeric_value) or numeric_value >= 0:
-                        break
-                    count_below_zero += 1
-                ranked.append({
-                    "Stock": symbol,
-                    "AO Pattern": pattern,
-                    "Count% (<0)": count_below_zero,
-                    "AO Rank": int(match.group(1)),
-                })
 
-            # Build the separate AP-ranked list for the pink bottom-rank table.
+            # AO and AP are independent selection sources. A blank AO cell
+            # must never prevent a valid AP stock from entering the pink table.
+            ao_pattern = excel_row[40] if len(excel_row) > 40 else None
+            if ao_pattern is not None:
+                pattern = str(ao_pattern).strip()
+                match = re.match(r"^\s*(\d+)\s*\+", pattern)
+                if match:
+                    # Count consecutive negative values from AQ through AT.
+                    # The run stops at the first blank, non-numeric, zero, or positive value.
+                    count_below_zero = 0
+                    for cell_value in excel_row[42:46]:
+                        numeric_value = pd.to_numeric(cell_value, errors="coerce")
+                        if pd.isna(numeric_value) or numeric_value >= 0:
+                            break
+                        count_below_zero += 1
+                    ranked.append({
+                        "Stock": symbol,
+                        "AO Pattern": pattern,
+                        "Count% (<0)": count_below_zero,
+                        "AO Rank": int(match.group(1)),
+                    })
+
+            # Build AP candidates independently, including rows with blank AO.
             ap_pattern = excel_row[41] if len(excel_row) > 41 else None
-            if symbol and ap_pattern is not None:
+            if ap_pattern is not None:
                 ap_text = str(ap_pattern).strip()
                 ap_match = re.match(r"^\s*(\d+)\s*\+", ap_text)
                 if ap_match:
@@ -2833,19 +2837,18 @@ def render_tr_star_dashboard():
                     })
         workbook.close()
         if not ranked:
-            st.warning("No valid number+ patterns were found in column AO.")
-            return
+            st.info("No valid number+ patterns were found in column AO; the AP table will still be checked independently.")
 
         ranked.sort(key=lambda item: (-item["AO Rank"], item["Stock"]))
         top_rows = ranked[:15]
         symbols = [item["Stock"] for item in top_rows]
         with st.spinner("Calculating TR values and today's live index ranks..."):
-            quotes = get_trstar_live_prices(tuple(symbols))
+            quotes = get_trstar_live_prices(tuple(symbols)) if symbols else {}
 
         # Fetch the current % change for the 15 displayed stocks. This is used
         # as the fallback display when a stock has no qualifying Top-5 index rank.
         try:
-            stock_live_quotes = get_autogreen_live_prices(tuple(symbols))
+            stock_live_quotes = get_autogreen_live_prices(tuple(symbols)) if symbols else {}
         except Exception:
             stock_live_quotes = {}
         stock_live_changes = {}
@@ -3004,9 +3007,9 @@ def render_tr_star_dashboard():
             ap_top_rows = ap_ranked[:15]
             ap_symbols = [item["Stock"] for item in ap_top_rows]
             with st.spinner("Calculating AP table TR values and bottom-five index ranks..."):
-                ap_quotes = get_trstar_live_prices(tuple(ap_symbols))
+                ap_quotes = get_trstar_live_prices(tuple(ap_symbols)) if ap_symbols else {}
             try:
-                ap_stock_quotes = get_autogreen_live_prices(tuple(ap_symbols))
+                ap_stock_quotes = get_autogreen_live_prices(tuple(ap_symbols)) if ap_symbols else {}
             except Exception:
                 ap_stock_quotes = {}
             ap_stock_changes = {}
