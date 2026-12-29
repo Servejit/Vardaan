@@ -2809,6 +2809,19 @@ def render_tr_star_dashboard():
         with st.spinner("Calculating TR values and today's live index ranks..."):
             quotes = get_trstar_live_prices(tuple(symbols))
 
+        # Fetch the current % change for the 15 displayed stocks. This is used
+        # as the fallback display when a stock has no qualifying Top-5 index rank.
+        try:
+            stock_live_quotes = get_autogreen_live_prices(tuple(symbols))
+        except Exception:
+            stock_live_quotes = {}
+        stock_live_changes = {}
+        for quote_symbol, quote in (stock_live_quotes or {}).items():
+            normalized = normalize_stock_symbol(quote_symbol)
+            change = pd.to_numeric((quote or {}).get("change_pct"), errors="coerce")
+            if normalized and pd.notna(change):
+                stock_live_changes[normalized] = float(change)
+
         # Build today's T1-T5 ranks independently for each complete official index.
         # This deliberately uses the same live % Chg source and full constituent
         # universe as the 20D HL Signal dashboard, not just the 15 TR.Star stocks.
@@ -2886,11 +2899,11 @@ def render_tr_star_dashboard():
                 and tr_values["TR.7"] < tr_values["TR.20"]
             )
             ranks = index_top5.get(item["Stock"], []) if tr_match else []
-            # Preserve a separate row for each index Top-5 rank, as in 20D HL.
-            # Stocks without all six TR comparisons or without a Top-5 index rank
-            # remain visible once with a dash.
+            # Keep the index-rank format for matching Top-5 stocks. For every
+            # other stock, show today's live % Chg instead of a dash.
             if not ranks:
-                ranks = ["—"]
+                live_change = stock_live_changes.get(item["Stock"])
+                ranks = [f"{live_change:+.2f}%" if live_change is not None else "N/A"]
             for index_rank in ranks:
                 display_rows.append({
                     "Stock": item["Stock"],
