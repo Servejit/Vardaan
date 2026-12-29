@@ -2852,8 +2852,8 @@ def get_trstar_streak_candidates(symbols):
     green_rows = []
     pink_rows = []
     for symbol, values in results.items():
-        # Green: 8+ consecutive Close < Open candles plus continuous negative % change.
-        if values["green_candle_count"] >= 8 and values["count_negative"] > 0:
+        # Green: 4+ consecutive Close < Open candles plus continuous negative % change.
+        if values["green_candle_count"] >= 4 and values["count_negative"] >= 2:
             green_rows.append({
                 "Stock": symbol,
                 "AO Pattern": f'{values["green_candle_count"]}+',
@@ -2861,8 +2861,8 @@ def get_trstar_streak_candidates(symbols):
                 "AO Rank": values["green_candle_count"],
             })
 
-        # Pink: 8+ consecutive Close > Open candles plus continuous positive % change.
-        if values["pink_candle_count"] >= 8 and values["count_positive"] > 0:
+        # Pink: 4+ consecutive Close > Open candles plus continuous positive % change.
+        if values["pink_candle_count"] >= 4 and values["count_positive"] >= 2:
             pink_rows.append({
                 "Stock": symbol,
                 "AP Pattern": f'{values["pink_candle_count"]}+',
@@ -2880,7 +2880,7 @@ def render_tr_star_dashboard():
 
     render_header_flower_refresh()
     st.title("TR.Star")
-    st.caption("Green table: stocks with at least 8 consecutive completed-session Close < Open candles and a continuous negative % change streak, checked within the latest 20 completed sessions.")
+    st.caption("Green table: stocks with at least 4 consecutive completed-session Close < Open candles and a continuous negative % change streak, checked within the latest 20 completed sessions.")
     if st.button("↻ Refresh TR.Star", key="refresh_tr_star_dashboard"):
         get_trstar_live_prices.clear()
         get_trstar_streak_candidates.clear()
@@ -3070,7 +3070,7 @@ def render_tr_star_dashboard():
         # AP table: same TR comparisons, but show the five lowest live % changes
         # in each index as B1-B5 for stocks satisfying all six TR conditions.
         st.subheader("TR.Star — AP Pattern (Bottom 5)")
-        st.caption("Pink table: stocks with at least 8 consecutive completed-session Close > Open candles and a continuous positive % change streak, checked within the latest 20 completed sessions.")
+        st.caption("Pink table: stocks with at least 4 consecutive completed-session Close > Open candles and a continuous positive % change streak, checked within the latest 20 completed sessions.")
         if ap_top_rows:
             with st.spinner("Calculating AP table TR values and bottom-five index ranks..."):
                 ap_quotes = get_trstar_live_prices(tuple(ap_symbols)) if ap_symbols else {}
