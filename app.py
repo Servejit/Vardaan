@@ -4,6 +4,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import pandas as pd
+import requests
 import streamlit as st
 import yfinance as yf
 
@@ -75,6 +76,63 @@ except Exception as exc:
 all_symbols = list(dict.fromkeys(
     symbol for index_name in INDEX_ORDER for symbol in stocks[index_name]
 ))
+
+@st.cache_data(ttl=180, show_spinner=False)
+def fetch_nse_index_changes(index_names, refresh_key):
+    """
+    Fetch constituent-level live percentage changes directly from NSE India's
+    official equity-stock-indices endpoint. NSE's pChange is change versus
+    the previous close, not change versus today's open.
+    """
+    session = requests.Session()
+    session.headers.update({
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36",
+        "Accept": "application/json, text/plain, */*",
+        "Accept-Language": "en-US,en;q=0.9",
+        "Referer": "https://www.nseindia.com/",
+        "Connection": "keep-alive",
+    })
+    results = {}
+    errors = {}
+    try:
+        home = session.get("https://www.nseindia.com/", timeout=15)
+        home.raise_for_status()
+    except Exception as exc:
+        return {}, {"NSE": f"Could not establish NSE session: {str(exc)[:140]}"}
+
+    for index_name in index_names:
+        try:
+            response = session.get(
+                "https://www.nseindia.com/api/equity-stockIndices",
+                params={"index": index_name},
+                timeout=15,
+            )
+            response.raise_for_status()
+            payload = response.json()
+            rows = payload.get("data", []) if isinstance(payload, dict) else []
+            index_changes = {}
+            for item in rows:
+                if not isinstance(item, dict):
+                    continue
+                symbol = str(item.get("symbol", "")).strip().upper()
+                if not symbol or symbol == index_name.upper():
+                    continue
+                raw_change = item.get("pChange")
+                if raw_change is None:
+                    last_price = pd.to_numeric(item.get("lastPrice"), errors="coerce")
+                    previous_close = pd.to_numeric(item.get("previousClose"), errors="coerce")
+                    if pd.notna(last_price) and pd.notna(previous_close) and previous_close:
+                        raw_change = ((last_price - previous_close) / previous_close) * 100
+                change = pd.to_numeric(raw_change, errors="coerce")
+                if pd.notna(change):
+                    index_changes[symbol] = float(change)
+            if not index_changes:
+                raise ValueError("NSE returned no constituent percentage changes")
+            results[index_name] = index_changes
+        except Exception as exc:
+            errors[index_name] = str(exc)[:160]
+    return results, errors
+
 
 @st.cache_data(ttl=900, show_spinner=False)
 def fetch_last_20_lows(symbols, refresh_key):
@@ -217,6 +275,7 @@ def fetch_last_20_lows(symbols, refresh_key):
 refresh_key = st.button("Refresh 20-day Low Data", type="primary")
 if refresh_key:
     fetch_last_20_lows.clear()
+    fetch_nse_index_changes.clear()
 
 with st.spinner("Fetching daily low prices for all 150 stocks..."):
     low_table, date_columns, fetch_errors = fetch_last_20_lows(
@@ -226,6 +285,11 @@ with st.spinner("Fetching daily low prices for all 150 stocks..."):
 if not date_columns:
     st.error("No completed daily market data was returned. Please try refreshing shortly.")
     st.stop()
+
+with st.spinner("Fetching official NSE constituent percentage changes..."):
+    nse_index_changes, nse_index_errors = fetch_nse_index_changes(
+        tuple(INDEX_ORDER), "refresh" if refresh_key else "cached"
+    )
 
 # One selector controls which Green low is used for every symbol.
 green_columns = [f"Green.{number}" for number in range(1, 6)]
@@ -239,7 +303,7 @@ distance_source = st.radio(
 
 st.caption(
     f"Showing {len(date_columns)} latest completed trading sessions · "
-    f"Data source: Yahoo Finance · Refresh cache: 15 minutes"
+    f"Daily low/OHLC source: Yahoo Finance · Top Positions source: NSE India official constituent data · NSE cache: 3 minutes"
 )
 
 for index_name in INDEX_ORDER:
@@ -250,20 +314,29 @@ for index_name in INDEX_ORDER:
             st.warning("No prices were returned for this index.")
             continue
 
-        # Rank live percentage change (Live Price versus today's Open)
-        # within this index. Only the five strongest ranks are displayed.
-        live_prices = pd.to_numeric(index_table["Live Price"], errors="coerce")
-        open_prices = pd.to_numeric(index_table["Open"], errors="coerce")
-        pct_changes = ((live_prices - open_prices) / open_prices.where(open_prices != 0)) * 100
+        # Rank by NSE's official constituent pChange (percentage change
+        # versus previous close). Never use today's Open for this ranking.
+        official_changes = nse_index_changes.get(index_name, {})
+        pct_changes = pd.Series(
+            [official_changes.get(str(symbol).upper(), float("nan"))
+             for symbol in index_table["Symbol"]],
+            index=index_table.index,
+            dtype="float64",
+        )
         pct_ranks = pct_changes.rank(method="min", ascending=False)
         top_position_labels = []
-        for symbol, pct_change in pct_changes.items():
-            rank = pct_ranks.loc[symbol]
+        for row_index, pct_change in pct_changes.items():
+            rank = pct_ranks.loc[row_index]
             if pd.notna(pct_change) and pd.notna(rank) and rank <= 5:
                 top_position_labels.append(f"T{int(rank)} ({pct_change:.2f}%)")
             else:
                 top_position_labels.append("")
         index_table["Top Positions"] = top_position_labels
+        if index_name not in nse_index_changes:
+            st.warning(
+                f"NSE official percentage-change data is unavailable for {index_name}. "
+                "Top Positions are left blank rather than calculated from a less reliable substitute."
+            )
 
         # Recalculate Near Distance from the currently selected Green column.
         def selected_distance(row):
@@ -397,6 +470,11 @@ for index_name in INDEX_ORDER:
         </script>
         """.replace("__HEADERS__", header_html).replace("__ROWS__", "".join(body_rows))
         st.components.v1.html(table_html, height=580, scrolling=True)
+
+if nse_index_errors:
+    with st.expander("NSE official data status"):
+        for failed_index, error_message in nse_index_errors.items():
+            st.write(f"{failed_index}: {error_message}")
 
 failed_symbols = [symbol for symbol in all_symbols if symbol in fetch_errors]
 if failed_symbols:
