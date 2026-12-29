@@ -2903,7 +2903,22 @@ def render_tr_star_dashboard():
             # other stock, show today's live % Chg instead of a dash.
             if not ranks:
                 live_change = stock_live_changes.get(item["Stock"])
-                ranks = [f"{live_change:+.2f}%" if live_change is not None else "N/A"]
+                # Show the stock's current % change together with every
+                # official index it belongs to, even when it is not a TR-match
+                # Top-5 mover. Stocks outside these indices show % change only.
+                stock_indices = [
+                    index_name for index_name, members in index_members.items()
+                    if item["Stock"] in {
+                        normalize_stock_symbol(member) for member in members
+                        if normalize_stock_symbol(member)
+                    }
+                ]
+                live_change_label = (
+                    f"{live_change:+.2f}%" if live_change is not None else "N/A"
+                )
+                if stock_indices:
+                    live_change_label += ", " + " / ".join(stock_indices)
+                ranks = [live_change_label]
             for index_rank in ranks:
                 display_rows.append({
                     "Stock": item["Stock"],
@@ -2930,7 +2945,7 @@ def render_tr_star_dashboard():
             ])
         )
         st.dataframe(styled, use_container_width=True, hide_index=True, height=590)
-        st.caption("Index Rank is today's live T1-T5 % Chg position within each complete index. It is displayed only when all six TR comparisons are true. TR values are ((High − Low) / Low) × 100; TR.7 and TR.20 are 7- and 20-session averages.")
+        st.caption("Stocks matching all six TR comparisons show their live T1-T5 index rank. Other stocks show today's live % Chg with their index name, where applicable. TR values are ((High − Low) / Low) × 100; TR.7 and TR.20 are 7- and 20-session averages.")
         st.download_button(
             "⬇️ Download TR.Star top 15 (CSV)",
             display.to_csv(index=False).encode("utf-8-sig"),
