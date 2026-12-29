@@ -219,6 +219,7 @@ def install_zone_long_press(workbook_bytes, heading):
         link.addEventListener("pointerup",cancel,true);
         link.addEventListener("pointercancel",cancel,true);
         link.addEventListener("pointerleave",cancel,true);
+        link.addEventListener("contextmenu",e => {{ if (longDone) {{ e.preventDefault(); e.stopPropagation(); }} }},true);
         link.addEventListener("click",e => {{
           if (longDone) {{ e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); longDone=false; }}
         }},true);
@@ -230,4 +231,4 @@ def install_zone_long_press(workbook_bytes, heading):
     }})();
     </script>
     """
-    st.components.v1.html(html, height=0, scrolling=False)
+    st.components.v1.html(html, height=1, scrolling=False)
