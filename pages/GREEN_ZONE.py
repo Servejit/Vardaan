@@ -101,10 +101,7 @@ st.markdown(
 )
 
 st.page_link("pages/RED_ZONE.py", label="GREEN ZONE", icon="🟢")
-st.markdown(
-    '<div class="sub-title">Daily low prices for the latest 20 completed trading sessions</div>',
-    unsafe_allow_html=True,
-)
+
 
 if not STOCKLIST_FILE.exists():
     st.error("stocklist.csv was not found. Keep it in the same folder as app.py.")
@@ -302,10 +299,7 @@ distance_source = st.radio(
     horizontal=True,
 )
 
-st.caption(
-    f"Showing {len(date_columns)} latest completed trading sessions · "
-    f"Live Price and Top Positions source: Yahoo Finance intraday data · percentage change versus previous close · data may be delayed"
-)
+
 
 for index_name in INDEX_ORDER:
     symbols = stocks[index_name]
