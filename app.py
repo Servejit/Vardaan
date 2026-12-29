@@ -280,7 +280,7 @@ for index_name in INDEX_ORDER:
         index_table["Near Distance"] = index_table.apply(selected_distance, axis=1)
         index_table = index_table[["Symbol", "Top Positions", "Near Distance"] + [column for column in index_table.columns if column not in ("Symbol", "Top Positions", "Near Distance")]]
 
-        numeric_columns = [column for column in index_table.columns if column not in ("Symbol", "Near Distance")]
+        numeric_columns = [column for column in index_table.columns if column not in ("Symbol", "Top Positions", "Near Distance")]
         green_columns = [f"Green.{number}" for number in range(1, 6)]
         for column in numeric_columns:
             index_table[column] = pd.to_numeric(index_table[column], errors="coerce")
