@@ -2766,7 +2766,7 @@ def render_header_flower_refresh():
 
 
 def render_tr_star_dashboard():
-    """Show the 15 stocks with the highest AO number+ pattern and their TR ranges."""
+    """Show AO-ranked stocks, TR contraction matches, and their live index Top-5 ranks."""
     import re
     from zoneinfo import ZoneInfo
 
@@ -2787,6 +2787,7 @@ def render_tr_star_dashboard():
             ws = workbook.worksheets[0] if workbook.worksheets else None
         if ws is None:
             raise ValueError("No worksheet found in Master Excel.")
+
         ranked = []
         for excel_row in ws.iter_rows(min_row=2, values_only=True):
             symbol = normalize_stock_symbol(excel_row[0] if len(excel_row) > 0 else None)
@@ -2795,31 +2796,114 @@ def render_tr_star_dashboard():
                 continue
             pattern = str(ao_pattern).strip()
             match = re.match(r"^\s*(\d+)\s*\+", pattern)
-            if not match:
-                continue
-            ranked.append({"Stock": symbol, "AO Pattern": pattern, "AO Rank": int(match.group(1))})
+            if match:
+                ranked.append({"Stock": symbol, "AO Pattern": pattern, "AO Rank": int(match.group(1))})
         workbook.close()
         if not ranked:
             st.warning("No valid number+ patterns were found in column AO.")
             return
+
         ranked.sort(key=lambda item: (-item["AO Rank"], item["Stock"]))
         top_rows = ranked[:15]
         symbols = [item["Stock"] for item in top_rows]
-        with st.spinner("Calculating TR.t, TR.y, TR.py, TR.7 and TR.20 for the top 15 stocks..."):
+        with st.spinner("Calculating TR values and today's live index ranks..."):
             quotes = get_trstar_live_prices(tuple(symbols))
+
+        # Build today's T1-T5 ranks independently for each complete official index.
+        # This deliberately uses the same live % Chg source and full constituent
+        # universe as the 20D HL Signal dashboard, not just the 15 TR.Star stocks.
+        index_groups = load_github_index_groups()
+        index_members = {
+            "Nifty 50": [item.get("NSE Symbol") for item in index_groups.get("50", [])],
+            "Nifty Next 50": [item.get("NSE Symbol") for item in index_groups.get("NEXT 50", [])],
+            "Nifty Midcap 50": [item.get("NSE Symbol") for item in index_groups.get("MID 50", [])],
+        }
+        all_index_members = list(dict.fromkeys(
+            normalize_stock_symbol(symbol)
+            for members in index_members.values()
+            for symbol in members
+            if normalize_stock_symbol(symbol)
+        ))
+        try:
+            rank_quotes = get_autogreen_live_prices(tuple(all_index_members))
+        except Exception:
+            rank_quotes = {}
+
+        live_changes = {}
+        for quote_symbol, quote in (rank_quotes or {}).items():
+            normalized = normalize_stock_symbol(quote_symbol)
+            change = pd.to_numeric((quote or {}).get("change_pct"), errors="coerce")
+            if normalized and pd.notna(change):
+                live_changes[normalized] = float(change)
+
+        # Match 20D HL's fallback when a live quote is unavailable for a member.
+        try:
+            rank_history = get_20d_hl_signal_data(all_index_members)
+        except Exception:
+            rank_history = pd.DataFrame()
+        history_changes = {}
+        if rank_history is not None and not rank_history.empty:
+            for history_row in rank_history.to_dict("records"):
+                history_symbol = normalize_stock_symbol(history_row.get("Symbol"))
+                history_change = pd.to_numeric(history_row.get("% Chg"), errors="coerce")
+                if history_symbol and pd.notna(history_change):
+                    history_changes[history_symbol] = float(history_change)
+        for symbol, change in history_changes.items():
+            live_changes.setdefault(symbol, change)
+
+        index_top5 = {}
+        for index_name, members in index_members.items():
+            member_symbols = {
+                normalize_stock_symbol(item) for item in members
+                if normalize_stock_symbol(item)
+            }
+            index_rows = [
+                (symbol, live_changes.get(symbol))
+                for symbol in member_symbols
+                if live_changes.get(symbol) is not None
+            ]
+            index_rows.sort(key=lambda item: (-item[1], item[0]))
+            for rank, (symbol, _change) in enumerate(index_rows[:5], start=1):
+                index_top5.setdefault(symbol, []).append(f"T{rank}.{index_name}")
+
         display_rows = []
         for item in top_rows:
-            quote = (quotes or {}).get(item["Stock"], {})
-            display_rows.append({
-                "Stock": item["Stock"],
-                "AO Pattern": item["AO Pattern"],
-                "Highest +": item["AO Rank"],
-                "TR.t": quote.get("tr_t"),
-                "TR.y": quote.get("tr_y"),
-                "TR.py": quote.get("tr_py"),
-                "TR.7": quote.get("tr7"),
-                "TR.20": quote.get("tr20"),
-            })
+            quote = (quotes or {}).get(item["Stock"], {}) or {}
+            tr_values = {
+                "TR.t": pd.to_numeric(quote.get("tr_t"), errors="coerce"),
+                "TR.y": pd.to_numeric(quote.get("tr_y"), errors="coerce"),
+                "TR.py": pd.to_numeric(quote.get("tr_py"), errors="coerce"),
+                "TR.7": pd.to_numeric(quote.get("tr7"), errors="coerce"),
+                "TR.20": pd.to_numeric(quote.get("tr20"), errors="coerce"),
+            }
+            values_present = all(pd.notna(tr_values[key]) for key in ("TR.t", "TR.y", "TR.py", "TR.7", "TR.20"))
+            tr_match = values_present and (
+                tr_values["TR.t"] < tr_values["TR.y"]
+                and tr_values["TR.t"] < tr_values["TR.py"]
+                and tr_values["TR.t"] < tr_values["TR.7"]
+                and tr_values["TR.y"] < tr_values["TR.py"]
+                and tr_values["TR.y"] < tr_values["TR.7"]
+                and tr_values["TR.7"] < tr_values["TR.20"]
+            )
+            ranks = index_top5.get(item["Stock"], []) if tr_match else []
+            # Preserve a separate row for each index Top-5 rank, as in 20D HL.
+            # Stocks without all six TR comparisons or without a Top-5 index rank
+            # remain visible once with a dash.
+            if not ranks:
+                ranks = ["—"]
+            for index_rank in ranks:
+                display_rows.append({
+                    "Stock": item["Stock"],
+                    "Index Rank": index_rank,
+                    "AO Pattern": item["AO Pattern"],
+                    "Highest +": item["AO Rank"],
+                    "TR.t": tr_values["TR.t"],
+                    "TR.y": tr_values["TR.y"],
+                    "TR.py": tr_values["TR.py"],
+                    "TR.7": tr_values["TR.7"],
+                    "TR.20": tr_values["TR.20"],
+                })
+
         display = pd.DataFrame(display_rows)
         numeric_cols = ["TR.t", "TR.y", "TR.py", "TR.7", "TR.20"]
         styled = (
@@ -2833,7 +2917,7 @@ def render_tr_star_dashboard():
             ])
         )
         st.dataframe(styled, use_container_width=True, hide_index=True, height=590)
-        st.caption("TR values are ((High − Low) / Low) × 100. TR.7 and TR.20 are averages over the latest 7 and 20 trading sessions.")
+        st.caption("Index Rank is today's live T1-T5 % Chg position within each complete index. It is displayed only when all six TR comparisons are true. TR values are ((High − Low) / Low) × 100; TR.7 and TR.20 are 7- and 20-session averages.")
         st.download_button(
             "⬇️ Download TR.Star top 15 (CSV)",
             display.to_csv(index=False).encode("utf-8-sig"),
