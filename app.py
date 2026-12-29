@@ -2765,6 +2765,86 @@ def render_header_flower_refresh():
         st.warning("Some dashboard data sources could not refresh: " + " | ".join(refresh_errors[:5]))
 
 
+def render_tr_star_dashboard():
+    """Show the 15 stocks with the highest AO number+ pattern and their TR ranges."""
+    import re
+    from zoneinfo import ZoneInfo
+
+    render_header_flower_refresh()
+    st.title("TR.Star")
+    st.caption("Top 15 stocks ranked by the number immediately before + in Master Excel column AO.")
+    if st.button("↻ Refresh TR.Star", key="refresh_tr_star_dashboard"):
+        get_trstar_live_prices.clear()
+        st.rerun()
+
+    try:
+        master_bytes = get_autogreen_master_bytes()
+        workbook = load_workbook(io.BytesIO(master_bytes), data_only=True, read_only=True)
+        preferred = ("autogreen", "autogreen (2)", "auto green", "autoblue")
+        sheets = {sheet.title.casefold(): sheet for sheet in workbook.worksheets}
+        ws = next((sheets[name] for name in preferred if name in sheets), None)
+        if ws is None:
+            ws = workbook.worksheets[0] if workbook.worksheets else None
+        if ws is None:
+            raise ValueError("No worksheet found in Master Excel.")
+        ranked = []
+        for excel_row in ws.iter_rows(min_row=2, values_only=True):
+            symbol = normalize_stock_symbol(excel_row[0] if len(excel_row) > 0 else None)
+            ao_pattern = excel_row[40] if len(excel_row) > 40 else None
+            if not symbol or ao_pattern is None:
+                continue
+            pattern = str(ao_pattern).strip()
+            match = re.match(r"^\\s*(\\d+)\\s*\\+", pattern)
+            if not match:
+                continue
+            ranked.append({"Stock": symbol, "AO Pattern": pattern, "AO Rank": int(match.group(1))})
+        workbook.close()
+        if not ranked:
+            st.warning("No valid number+ patterns were found in column AO.")
+            return
+        ranked.sort(key=lambda item: (-item["AO Rank"], item["Stock"]))
+        top_rows = ranked[:15]
+        symbols = [item["Stock"] for item in top_rows]
+        with st.spinner("Calculating TR.t, TR.y, TR.py, TR.7 and TR.20 for the top 15 stocks..."):
+            quotes = get_trstar_live_prices(tuple(symbols))
+        display_rows = []
+        for item in top_rows:
+            quote = (quotes or {}).get(item["Stock"], {})
+            display_rows.append({
+                "Stock": item["Stock"],
+                "AO Pattern": item["AO Pattern"],
+                "Highest +": item["AO Rank"],
+                "TR.t": quote.get("tr_t"),
+                "TR.y": quote.get("tr_y"),
+                "TR.py": quote.get("tr_py"),
+                "TR.7": quote.get("tr7"),
+                "TR.20": quote.get("tr20"),
+            })
+        display = pd.DataFrame(display_rows)
+        numeric_cols = ["TR.t", "TR.y", "TR.py", "TR.7", "TR.20"]
+        styled = (
+            display.style
+            .format({column: (lambda value: "—" if pd.isna(value) else f"{value:.2f}") for column in numeric_cols})
+            .set_properties(**{"background-color": "#FBFDF7", "color": "#365B3B", "border-color": "#C8DDB5"})
+            .set_table_styles([
+                {"selector": "th", "props": [("background-color", "#DDEBCF"), ("color", "#365B3B"), ("font-weight", "800"), ("border-bottom", "2px solid #8FAF72")]},
+                {"selector": "tbody tr:nth-child(even) td", "props": [("background-color", "#F4F8EF")]},
+                {"selector": "td", "props": [("border-color", "#DDEBCF"), ("padding", "9px 12px")]},
+            ])
+        )
+        st.dataframe(styled, use_container_width=True, hide_index=True, height=590)
+        st.caption("TR values are ((High − Low) / Low) × 100. TR.7 and TR.20 are averages over the latest 7 and 20 trading sessions.")
+        st.download_button(
+            "⬇️ Download TR.Star top 15 (CSV)",
+            display.to_csv(index=False).encode("utf-8-sig"),
+            file_name=f"tr_star_top15_{datetime.now(ZoneInfo('Asia/Kolkata')):%Y%m%d_%H%M}.csv",
+            mime="text/csv",
+            key="download_tr_star_top15",
+        )
+    except Exception as error:
+        st.error(f"TR.Star could not be loaded: {error}")
+
+
 def render_20d_hl_signal_dashboard():
     """Show 20-day High and Low distances together in one stock table."""
     from zoneinfo import ZoneInfo
@@ -6879,7 +6959,7 @@ with st.sidebar:
 
     # Match Signal: Stock of the Day is a navigation option only when
     # at least one green/red-font stock or valid manual signal is available.
-    dashboard_options = ["Index Toppers"]
+    dashboard_options = ["Index Toppers", "TR.Star"]
     if is_admin:
         dashboard_options.append("20D HL Signal")
     dashboard_options.append("Master Excel")
@@ -6903,6 +6983,7 @@ with st.sidebar:
         dashboard_options,
         format_func=lambda item: {
             "Index Toppers": "🏆  Index Toppers",
+            "TR.Star": "📊  TR.Star",
             "20D HL Signal": "📈  20D HL Signal",
             "Master Excel": "📊  Master Excel",
         }[item],
@@ -6924,6 +7005,10 @@ page = st.session_state.get("main_dashboard_default_index_v2", "Index Toppers")
 
 if page == "Index Toppers":
     render_index_toppers_dashboard()
+
+
+elif page == "TR.Star":
+    render_tr_star_dashboard()
 
 
 elif page == "20D HL Signal":
@@ -7707,6 +7792,7 @@ with st.container(key="vardaan-bottom-nav"):
         dashboard_options,
         format_func=lambda item: {
             "Index Toppers": "🏆  Index Toppers",
+            "TR.Star": "📊  TR.Star",
             "20D HL Signal": "📈  20D HL Signal",
             "Master Excel": "📊  Master Excel",
         }[item],
