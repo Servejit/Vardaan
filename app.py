@@ -271,6 +271,14 @@ for index_name in INDEX_ORDER:
                     "props": [
                         ("padding", "8px 10px"),
                         ("text-align", "right"),
+                        ("white-space", "nowrap !important"),
+                    ],
+                },
+                {
+                    "selector": "th.col_heading.col1",
+                    "props": [
+                        ("white-space", "nowrap !important"),
+                        ("min-width", "105px"),
                     ],
                 },
                 {
