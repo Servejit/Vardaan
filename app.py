@@ -545,7 +545,7 @@ def save_index_manifest(index_names):
 
 
 
-@st.cache_data(ttl=900, max_entries=2, show_spinner=False)
+@st.cache_data(ttl=60, max_entries=2, show_spinner=False)
 def get_master():
     """Cache Master Excel bytes for 15 minutes to reduce Supabase Storage reads."""
     try:
