@@ -2847,29 +2847,31 @@ def get_trstar_streak_candidates(symbols):
             history = history.tail(20).copy()
             recent_changes = daily_change.reindex(history.index).iloc[::-1]
 
-            # Hard-validate Day 1 (the newest completed NSE session) before
-            # counting either candle streak. A stock whose Day 1 candle is
-            # opposite/flat must never qualify by matching older sessions.
-            day1_open = pd.to_numeric(history["Open"].iloc[-1], errors="coerce")
-            day1_close = pd.to_numeric(history["Close"].iloc[-1], errors="coerce")
-            green_day1_matches = pd.notna(day1_open) and pd.notna(day1_close) and float(day1_close) < float(day1_open)
-            pink_day1_matches = pd.notna(day1_open) and pd.notna(day1_close) and float(day1_close) > float(day1_open)
+            # Build each candle streak strictly from Day 1 backwards.
+            # Day 1 is the newest completed NSE session (history.iloc[-1]).
+            # Stop at the FIRST candle that does not match; never skip a day
+            # and never resume counting an older matching candle.
+            open_values = pd.to_numeric(history["Open"], errors="coerce").to_numpy(dtype=float)[::-1]
+            close_values = pd.to_numeric(history["Close"], errors="coerce").to_numpy(dtype=float)[::-1]
 
             green_candle_count = 0
-            if green_day1_matches:
-                for open_value, close_value in zip(history["Open"].iloc[::-1], history["Close"].iloc[::-1]):
-                    if float(close_value) < float(open_value):
-                        green_candle_count += 1
-                    else:
-                        break
+            for open_value, close_value in zip(open_values, close_values):
+                if pd.notna(open_value) and pd.notna(close_value) and close_value < open_value:
+                    green_candle_count += 1
+                else:
+                    break
 
             pink_candle_count = 0
-            if pink_day1_matches:
-                for open_value, close_value in zip(history["Open"].iloc[::-1], history["Close"].iloc[::-1]):
-                    if float(close_value) > float(open_value):
-                        pink_candle_count += 1
-                    else:
-                        break
+            for open_value, close_value in zip(open_values, close_values):
+                if pd.notna(open_value) and pd.notna(close_value) and close_value > open_value:
+                    pink_candle_count += 1
+                else:
+                    break
+
+            # Day 1 is included in each streak, so a zero count means Day 1
+            # itself failed that table's strict candle-direction condition.
+            green_day1_matches = green_candle_count > 0
+            pink_day1_matches = pink_candle_count > 0
 
             count_negative = 0
             for value in recent_changes:
