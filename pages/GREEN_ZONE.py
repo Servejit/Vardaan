@@ -38,15 +38,21 @@ st.markdown(
     }
 
 
-    /* GREEN ZONE selector: use green for the selected Green.1–Green.5 option */
+    /* GREEN ZONE selector: BaseWeb radio controls (Green.1–Green.5) */
     [data-testid="stRadio"] input[type="radio"] {
         accent-color: #16803c !important;
     }
-    [data-testid="stRadio"] [role="radio"][aria-checked="true"] svg {
-        color: #16803c !important;
-        fill: #16803c !important;
+    [data-testid="stRadio"] [role="radio"][aria-checked="true"] > div:first-child,
+    [data-testid="stRadio"] label[data-baseweb="radio"] input:checked + div {
+        border-color: #16803c !important;
     }
+    [data-testid="stRadio"] [role="radio"][aria-checked="true"] > div:first-child > div,
+    [data-testid="stRadio"] label[data-baseweb="radio"] input:checked + div > div {
+        background-color: #16803c !important;
+    }
+    [data-testid="stRadio"] [role="radio"][aria-checked="true"] svg,
     [data-testid="stRadio"] [role="radio"][aria-checked="true"] svg circle {
+        color: #16803c !important;
         stroke: #16803c !important;
         fill: #16803c !important;
     }
