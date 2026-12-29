@@ -2944,7 +2944,15 @@ def render_tr_star_dashboard():
                 {"selector": "td", "props": [("border-color", "#DDEBCF"), ("padding", "9px 12px")]},
             ])
         )
-        st.dataframe(styled, use_container_width=True, hide_index=True, height=590)
+        st.dataframe(
+            styled,
+            use_container_width=True,
+            hide_index=True,
+            height=590,
+            column_config={
+                "Index Rank": st.column_config.TextColumn("Index Rank", width="large"),
+            },
+        )
         st.caption("Stocks matching all six TR comparisons show their live T1-T5 index rank. Other stocks show today's live % Chg with their index name, where applicable. TR values are ((High − Low) / Low) × 100; TR.7 and TR.20 are 7- and 20-session averages.")
         st.download_button(
             "⬇️ Download TR.Star top 15 (CSV)",
