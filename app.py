@@ -277,7 +277,7 @@ for index_name in INDEX_ORDER:
             if pd.notna(pct_change) and pd.notna(rank) and rank <= 5:
                 top_position_labels.append(f"T{int(rank)} ({pct_change:.2f}%)")
             else:
-                top_position_labels.append("")
+                top_position_labels.append("-")
         index_table["Top Positions"] = top_position_labels
         # Previous Close is used internally for % change, not displayed.
         index_table = index_table.drop(columns=["Previous Close"], errors="ignore")
