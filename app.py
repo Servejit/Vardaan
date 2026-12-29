@@ -277,7 +277,7 @@ for index_name in INDEX_ORDER:
             )
             .set_table_styles([
                 {
-                    "selector": "th.col_heading.col6, th.col_heading.col7, th.col_heading.col8, th.col_heading.col9, th.col_heading.col10",
+                    "selector": "th.col_heading.col6",
                     "props": [
                         ("color", "#16803c !important"),
                         ("font-weight", "700 !important"),
