@@ -2924,7 +2924,6 @@ def render_tr_star_dashboard():
                     "Stock": item["Stock"],
                     "Index Rank": index_rank,
                     "AO Pattern": item["AO Pattern"],
-                    "Highest +": item["AO Rank"],
                     "TR.t": tr_values["TR.t"],
                     "TR.y": tr_values["TR.y"],
                     "TR.py": tr_values["TR.py"],
