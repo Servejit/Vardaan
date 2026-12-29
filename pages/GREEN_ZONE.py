@@ -343,7 +343,12 @@ for index_name in INDEX_ORDER:
                 return f"{abs(distance_pct):.2f}% below"
             return "0.00%"
         index_table["Near Distance"] = index_table.apply(selected_distance, axis=1)
-        index_table = index_table[["Symbol", "Top Positions", "Near Distance"] + [column for column in index_table.columns if column not in ("Symbol", "Top Positions", "Near Distance")]]
+        live_prices = pd.to_numeric(index_table["Live Price"], errors="coerce")
+        day_lows = pd.to_numeric(index_table["Low"], errors="coerce")
+        index_table["L2H%"] = (
+            (live_prices - day_lows) / day_lows.where(day_lows != 0)
+        ) * 100
+        index_table = index_table[["Symbol", "L2H%", "Top Positions", "Near Distance"] + [column for column in index_table.columns if column not in ("Symbol", "L2H%", "Top Positions", "Near Distance")]]
 
         numeric_columns = [column for column in index_table.columns if column not in ("Symbol", "Top Positions", "Near Distance")]
         green_columns = [f"Green.{number}" for number in range(1, 6)]
