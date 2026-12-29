@@ -2789,6 +2789,7 @@ def render_tr_star_dashboard():
             raise ValueError("No worksheet found in Master Excel.")
 
         ranked = []
+        ap_ranked = []
         for excel_row in ws.iter_rows(min_row=2, values_only=True):
             symbol = normalize_stock_symbol(excel_row[0] if len(excel_row) > 0 else None)
             ao_pattern = excel_row[40] if len(excel_row) > 40 else None
@@ -2811,6 +2812,25 @@ def render_tr_star_dashboard():
                     "Count% (<0)": count_below_zero,
                     "AO Rank": int(match.group(1)),
                 })
+
+            # Build the separate AP-ranked list for the pink bottom-rank table.
+            ap_pattern = excel_row[41] if len(excel_row) > 41 else None
+            if symbol and ap_pattern is not None:
+                ap_text = str(ap_pattern).strip()
+                ap_match = re.match(r"^\s*(\d+)\s*\+", ap_text)
+                if ap_match:
+                    count_above_zero = 0
+                    for cell_value in excel_row[42:46]:
+                        numeric_value = pd.to_numeric(cell_value, errors="coerce")
+                        if pd.isna(numeric_value) or numeric_value <= 0:
+                            break
+                        count_above_zero += 1
+                    ap_ranked.append({
+                        "Stock": symbol,
+                        "AP Pattern": ap_text,
+                        "Count% (>0)": count_above_zero,
+                        "AP Rank": int(ap_match.group(1)),
+                    })
         workbook.close()
         if not ranked:
             st.warning("No valid number+ patterns were found in column AO.")
@@ -2974,6 +2994,122 @@ def render_tr_star_dashboard():
             mime="text/csv",
             key="download_tr_star_top15",
         )
+
+        # AP table: same TR comparisons, but show the five lowest live % changes
+        # in each index as B1-B5 for stocks satisfying all six TR conditions.
+        st.subheader("TR.Star — AP Pattern (Bottom 5)")
+        st.caption("15 stocks ranked by the number immediately before + in Master Excel column AP.")
+        if ap_ranked:
+            ap_ranked.sort(key=lambda item: (-item["AP Rank"], item["Stock"]))
+            ap_top_rows = ap_ranked[:15]
+            ap_symbols = [item["Stock"] for item in ap_top_rows]
+            with st.spinner("Calculating AP table TR values and bottom-five index ranks..."):
+                ap_quotes = get_trstar_live_prices(tuple(ap_symbols))
+            try:
+                ap_stock_quotes = get_autogreen_live_prices(tuple(ap_symbols))
+            except Exception:
+                ap_stock_quotes = {}
+            ap_stock_changes = {}
+            for quote_symbol, quote in (ap_stock_quotes or {}).items():
+                normalized = normalize_stock_symbol(quote_symbol)
+                change = pd.to_numeric((quote or {}).get("change_pct"), errors="coerce")
+                if normalized and pd.notna(change):
+                    ap_stock_changes[normalized] = float(change)
+
+            index_bottom5 = {}
+            for index_name, members in index_members.items():
+                member_symbols = {
+                    normalize_stock_symbol(member) for member in members
+                    if normalize_stock_symbol(member)
+                }
+                bottom_rows = [
+                    (symbol, live_changes.get(symbol))
+                    for symbol in member_symbols
+                    if live_changes.get(symbol) is not None
+                ]
+                bottom_rows.sort(key=lambda item: (item[1], item[0]))
+                for rank, (symbol, _change) in enumerate(bottom_rows[:5], start=1):
+                    index_bottom5.setdefault(symbol, []).append(f"B{rank}.{index_name}")
+
+            ap_display_rows = []
+            for item in ap_top_rows:
+                quote = (ap_quotes or {}).get(item["Stock"], {}) or {}
+                tr_values = {
+                    "TR.t": pd.to_numeric(quote.get("tr_t"), errors="coerce"),
+                    "TR.y": pd.to_numeric(quote.get("tr_y"), errors="coerce"),
+                    "TR.py": pd.to_numeric(quote.get("tr_py"), errors="coerce"),
+                    "TR.7": pd.to_numeric(quote.get("tr7"), errors="coerce"),
+                    "TR.20": pd.to_numeric(quote.get("tr20"), errors="coerce"),
+                }
+                values_present = all(pd.notna(tr_values[key]) for key in ("TR.t", "TR.y", "TR.py", "TR.7", "TR.20"))
+                tr_match = values_present and (
+                    tr_values["TR.t"] < tr_values["TR.y"]
+                    and tr_values["TR.t"] < tr_values["TR.py"]
+                    and tr_values["TR.t"] < tr_values["TR.7"]
+                    and tr_values["TR.y"] < tr_values["TR.py"]
+                    and tr_values["TR.y"] < tr_values["TR.7"]
+                    and tr_values["TR.7"] < tr_values["TR.20"]
+                )
+                ranks = index_bottom5.get(item["Stock"], []) if tr_match else []
+                if not ranks:
+                    live_change = ap_stock_changes.get(item["Stock"])
+                    stock_indices = [
+                        index_name for index_name, members in index_members.items()
+                        if item["Stock"] in {
+                            normalize_stock_symbol(member) for member in members
+                            if normalize_stock_symbol(member)
+                        }
+                    ]
+                    live_change_label = (
+                        f"{live_change:+.2f}%" if live_change is not None else "N/A"
+                    )
+                    if stock_indices:
+                        live_change_label += ", " + " / ".join(stock_indices)
+                    ranks = [live_change_label]
+                for index_rank in ranks:
+                    ap_display_rows.append({
+                        "Stock": item["Stock"],
+                        "Index Rank": index_rank,
+                        "AP Pattern": item["AP Pattern"],
+                        "Count% (>0)": item["Count% (>0)"],
+                        "TR.t": tr_values["TR.t"],
+                        "TR.y": tr_values["TR.y"],
+                        "TR.py": tr_values["TR.py"],
+                        "TR.7": tr_values["TR.7"],
+                        "TR.20": tr_values["TR.20"],
+                    })
+
+            ap_display = pd.DataFrame(ap_display_rows)
+            ap_numeric_cols = ["TR.t", "TR.y", "TR.py", "TR.7", "TR.20"]
+            ap_styled = (
+                ap_display.style
+                .format({column: (lambda value: "—" if pd.isna(value) else f"{value:.2f}") for column in ap_numeric_cols})
+                .set_properties(**{"background-color": "#FFF7FA", "color": "#8A3157", "border-color": "#F2C6D6"})
+                .set_table_styles([
+                    {"selector": "th", "props": [("background-color", "#F7D7E4"), ("color", "#8A3157"), ("font-weight", "800"), ("border-bottom", "2px solid #D98EAE")]},
+                    {"selector": "tbody tr:nth-child(even) td", "props": [("background-color", "#FCEBF1")]},
+                    {"selector": "td", "props": [("border-color", "#F2C6D6"), ("padding", "9px 12px")]},
+                ])
+            )
+            st.dataframe(
+                ap_styled,
+                use_container_width=True,
+                hide_index=True,
+                height=590,
+                column_config={
+                    "Index Rank": st.column_config.TextColumn("Index Rank", width=180),
+                },
+            )
+            st.caption("Stocks matching all six TR comparisons show their live B1-B5 index rank. Other stocks show today's live % Chg with their index name, where applicable. TR values use the same calculations as the table above.")
+            st.download_button(
+                "⬇️ Download AP bottom 15 (CSV)",
+                ap_display.to_csv(index=False).encode("utf-8-sig"),
+                file_name=f"tr_star_ap_bottom15_{datetime.now(ZoneInfo('Asia/Kolkata')):%Y%m%d_%H%M}.csv",
+                mime="text/csv",
+                key="download_tr_star_ap_bottom15",
+            )
+        else:
+            st.info("No valid number+ patterns were found in Master Excel column AP.")
     except Exception as error:
         st.error(f"TR.Star could not be loaded: {error}")
 
