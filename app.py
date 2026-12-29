@@ -313,9 +313,9 @@ for index_name in INDEX_ORDER:
                 elif column == "Near Distance":
                     display_value = str(value)
                     try:
-                        distance_number = float(str(value).split("%", 1)[0])
-                        if "below" in str(value).lower():
-                            distance_number = -distance_number
+                        # Sort by absolute distance from the selected Green price:
+                        # the closest percentages come first, whether above or below.
+                        distance_number = abs(float(str(value).split("%", 1)[0]))
                         sort_value = str(distance_number)
                     except (TypeError, ValueError):
                         sort_value = ""
@@ -376,8 +376,12 @@ for index_name in INDEX_ORDER:
                   const bv = b.children[column].dataset.sort || "";
                   const an = Number(av);
                   const bn = Number(bv);
+                  // Keep missing values at the bottom in either sort direction.
+                  if (av === "" && bv !== "") return 1;
+                  if (av !== "" && bv === "") return -1;
+                  if (av === "" && bv === "") return 0;
                   let comparison;
-                  if (av !== "" && bv !== "" && Number.isFinite(an) && Number.isFinite(bn)) {
+                  if (Number.isFinite(an) && Number.isFinite(bn)) {
                     comparison = an - bn;
                   } else {
                     comparison = av.localeCompare(bv, undefined, {numeric: true});
