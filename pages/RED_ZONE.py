@@ -311,14 +311,15 @@ for index_name in INDEX_ORDER:
         index_table["H2L%"] = (
             (live_prices - day_highs) / day_highs.where(day_highs != 0)
         ) * 100
+        index_table["% Chg"] = pct_changes
         index_table = index_table.drop(
             columns=["Previous Close"], errors="ignore"
         )
         index_table = index_table[
-            ["Symbol", "H2L%", "Bottom Positions", "Near Distance"]
+            ["Symbol", "H2L%", "% Chg", "Bottom Positions", "Near Distance"]
             + [
                 column for column in index_table.columns
-                if column not in ("Symbol", "H2L%", "Bottom Positions", "Near Distance")
+                if column not in ("Symbol", "H2L%", "% Chg", "Bottom Positions", "Near Distance")
             ]
         ]
 
