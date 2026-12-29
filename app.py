@@ -2792,12 +2792,12 @@ def get_trstar_master_candidates(workbook_bytes, symbols):
     """Build TR.Star Green/Pink candidates only from AO:AT in the latest Master Excel."""
     import re
 
-    wanted = {
+    wanted = None if symbols is None else {
         normalize_stock_symbol(symbol)
         for symbol in symbols
         if normalize_stock_symbol(symbol)
     }
-    if not workbook_bytes or not wanted:
+    if not workbook_bytes or (wanted is not None and not wanted):
         return [], []
 
     def number_value(value):
@@ -2839,7 +2839,7 @@ def get_trstar_master_candidates(workbook_bytes, symbols):
             if not row:
                 continue
             symbol = normalize_stock_symbol(row[0] if len(row) > 0 else None)
-            if symbol not in wanted:
+            if wanted is not None and symbol not in wanted:
                 continue
 
             ao_value = row[40] if len(row) > 40 else None
@@ -2935,7 +2935,7 @@ def render_tr_star_dashboard():
         if not master_bytes:
             raise ValueError("Master Excel is not available. Upload the latest Master Excel first.")
         with st.spinner("Reading AO, AP and AQ:AT from the latest Master Excel..."):
-            ranked, ap_ranked = get_trstar_master_candidates(master_bytes, tuple(all_index_members))
+            ranked, ap_ranked = get_trstar_master_candidates(master_bytes, None)
 
         top_rows = ranked[:15]
         ap_top_rows = ap_ranked[:15]
