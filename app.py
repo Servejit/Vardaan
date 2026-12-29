@@ -2794,7 +2794,7 @@ def render_tr_star_dashboard():
             if not symbol or ao_pattern is None:
                 continue
             pattern = str(ao_pattern).strip()
-            match = re.match(r"^\\s*(\\d+)\\s*\\+", pattern)
+            match = re.match(r"^\s*(\d+)\s*\+", pattern)
             if not match:
                 continue
             ranked.append({"Stock": symbol, "AO Pattern": pattern, "AO Rank": int(match.group(1))})
@@ -7792,7 +7792,8 @@ with st.container(key="vardaan-bottom-nav"):
         dashboard_options,
         format_func=lambda item: {
             "Index Toppers": "🏆  Index Toppers",
-            "TR.Star": "📊  TR.Star",
+
+            "TR.Star": "📊  TR.Star",            "TR.Star": "📊  TR.Star",
             "20D HL Signal": "📈  20D HL Signal",
             "Master Excel": "📊  Master Excel",
         }[item],
