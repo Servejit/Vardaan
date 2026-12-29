@@ -4153,6 +4153,8 @@ def render_index_toppers_dashboard():
         </style>
     """, unsafe_allow_html=True)
 
+    st.markdown("""<style>.index-topper-card,.index-topper-hero{display:none!important;}</style>""", unsafe_allow_html=True)
+
     render_header_flower_refresh()
 
     st.title("6thSense-Vardaan")
@@ -7287,8 +7289,6 @@ with st.sidebar:
             """.replace("VARDAAN", "VARDAAN"),
             unsafe_allow_html=True
         )
-    render_manual_stock_signals_sidebar()
-    render_signal_history_sidebar()
     st.markdown(
         f"""
         <div style="
@@ -7333,40 +7333,13 @@ with st.sidebar:
             "main_dashboard_default_index_v2", "Index Toppers"
         )
 
-    # Match Signal: Stock of the Day is a navigation option only when
-    # at least one green/red-font stock or valid manual signal is available.
-    dashboard_options = ["Index Toppers", "TR.Star"]
-    if is_admin:
-        dashboard_options.append("20D HL Signal")
-    dashboard_options.append("Master Excel")
-    allowed_dashboards = set(dashboard_options)
-    for nav_key in ("main_dashboard_default_index_v2", "sidebar_dashboard_nav_v1", "bottom_dashboard_nav_v1"):
-        if st.session_state.get(nav_key) not in allowed_dashboards:
-            st.session_state[nav_key] = "Index Toppers"
+    dashboard_options = ["Index Toppers"]
+    allowed_dashboards = {"Index Toppers"}
+    st.session_state["main_dashboard_default_index_v2"] = "Index Toppers"
+    st.session_state["sidebar_dashboard_nav_v1"] = "Index Toppers"
+    st.session_state["bottom_dashboard_nav_v1"] = "Index Toppers"
 
-    def sync_sidebar_dashboard_to_main():
-        selected_dashboard = st.session_state["sidebar_dashboard_nav_v1"]
-        st.session_state["main_dashboard_default_index_v2"] = selected_dashboard
-        st.session_state["bottom_dashboard_nav_v1"] = selected_dashboard
 
-    def sync_bottom_dashboard_to_main():
-        selected_dashboard = st.session_state["bottom_dashboard_nav_v1"]
-        st.session_state["main_dashboard_default_index_v2"] = selected_dashboard
-        st.session_state["sidebar_dashboard_nav_v1"] = selected_dashboard
-
-    st.radio(
-        "Sidebar dashboard navigation",
-        dashboard_options,
-        format_func=lambda item: {
-            "Index Toppers": "🏆  Index Toppers",
-            "TR.Star": "📊  TR.Star",
-            "20D HL Signal": "📈  20D HL Signal",
-            "Master Excel": "📊  Master Excel",
-        }[item],
-        key="sidebar_dashboard_nav_v1",
-        on_change=sync_sidebar_dashboard_to_main,
-        label_visibility="collapsed",
-    )
 
     st.divider()
     if st.button(
