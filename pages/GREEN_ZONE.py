@@ -36,6 +36,26 @@ st.markdown(
         color: #16803c;
         margin-bottom: .1rem;
     }
+
+    /* GREEN ZONE primary action buttons */
+    div.stButton > button[kind="primary"],
+    div.stButton > button[data-testid="stBaseButton-primary"] {
+        background-color: #16803c !important;
+        border-color: #16803c !important;
+        color: #ffffff !important;
+        font-weight: 700 !important;
+    }
+    div.stButton > button[kind="primary"]:hover,
+    div.stButton > button[data-testid="stBaseButton-primary"]:hover {
+        background-color: #11632e !important;
+        border-color: #11632e !important;
+        color: #ffffff !important;
+    }
+    div.stButton > button[kind="primary"]:focus,
+    div.stButton > button[data-testid="stBaseButton-primary"]:focus {
+        box-shadow: 0 0 0 0.2rem rgba(22, 128, 60, 0.25) !important;
+    }
+
     .sub-title {
         color: #66788a;
         font-size: .94rem;
