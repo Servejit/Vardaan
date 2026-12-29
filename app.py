@@ -315,12 +315,12 @@ for index_name in INDEX_ORDER:
             .hide(axis="index")
         )
 
-        # Render the Styler HTML directly so header-cell CSS is retained.
-        st.markdown(
-            '<div style="width:100%; overflow-x:auto;">'
-            + styled_table.to_html()
-            + '</div>',
-            unsafe_allow_html=True,
+        # Use Streamlit's interactive dataframe so every column heading can sort.
+        # Keep the pandas Styler to preserve green Green.1–Green.5 headings and values.
+        st.dataframe(
+            styled_table,
+            use_container_width=True,
+            hide_index=True,
         )
 
 failed_symbols = [symbol for symbol in all_symbols if symbol in fetch_errors]
