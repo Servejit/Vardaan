@@ -206,6 +206,30 @@ d.metric("Highest Put volume strike", nfmt(max_put_vol["STRIKE"], 0) if max_put_
 
 st.caption("OI concentrations are potential positioning levels, not guaranteed support or resistance. A single snapshot cannot confirm fresh writing or unwinding.")
 
+# Compare Call and Put LTP at every strike. Positive values favour Calls; negative values favour Puts.
+ltp_analysis = chain[["STRIKE", "CALL_LTP", "PUT_LTP"]].copy()
+ltp_analysis = ltp_analysis.dropna(subset=["CALL_LTP", "PUT_LTP"])
+ltp_analysis = ltp_analysis[(ltp_analysis["CALL_LTP"] > 0) & (ltp_analysis["PUT_LTP"] > 0)].copy()
+
+if not ltp_analysis.empty:
+    ltp_analysis["Larger LTP"] = ltp_analysis[["CALL_LTP", "PUT_LTP"]].max(axis=1)
+    ltp_analysis["Smaller LTP"] = ltp_analysis[["CALL_LTP", "PUT_LTP"]].min(axis=1)
+    ltp_analysis["Difference"] = ltp_analysis["Larger LTP"] - ltp_analysis["Smaller LTP"]
+    ltp_analysis["Dominance (x)"] = ltp_analysis["Difference"] / ltp_analysis["Smaller LTP"]
+    ltp_analysis["Dominant Side"] = np.where(
+        ltp_analysis["CALL_LTP"] > ltp_analysis["PUT_LTP"], "CALL",
+        np.where(ltp_analysis["PUT_LTP"] > ltp_analysis["CALL_LTP"], "PUT", "EQUAL")
+    )
+    ltp_analysis["Signed Dominance (x)"] = np.where(
+        ltp_analysis["CALL_LTP"] > ltp_analysis["PUT_LTP"],
+        ltp_analysis["Dominance (x)"],
+        np.where(ltp_analysis["PUT_LTP"] > ltp_analysis["CALL_LTP"],
+                 -ltp_analysis["Dominance (x)"], 0.0)
+    )
+    average_ltp_dominance = ltp_analysis["Signed Dominance (x)"].mean()
+else:
+    average_ltp_dominance = np.nan
+
 tab_chain, tab_oi, tab_volume, tab_signal = st.tabs(
     ["Option Chain", "OI Analysis", "Volume Analysis", "Signal Snapshot"]
 )
@@ -256,6 +280,37 @@ with tab_volume:
     st.dataframe(volume.nlargest(15, "Combined Volume"), use_container_width=True, hide_index=True)
 
 with tab_signal:
+    st.subheader("Call vs Put LTP dominance")
+    st.caption("For each strike: (larger LTP − smaller LTP) ÷ smaller LTP. The average is signed: Call dominance is positive and Put dominance is negative.")
+    if pd.isna(average_ltp_dominance):
+        st.info("LTP signal unavailable: no strikes have valid positive Call and Put LTP values.")
+    else:
+        if average_ltp_dominance > 0:
+            ltp_signal = "BUY"
+            st.success(f"CALL LTP DOMINANCE · {ltp_signal} · Average: {average_ltp_dominance:.3f}x")
+        elif average_ltp_dominance < 0:
+            ltp_signal = "SELL"
+            st.error(f"PUT LTP DOMINANCE · {ltp_signal} · Average: {abs(average_ltp_dominance):.3f}x")
+        else:
+            ltp_signal = "NEUTRAL"
+            st.info("CALL and PUT LTP dominance are equal on average · NEUTRAL")
+        m1, m2, m3 = st.columns(3)
+        m1.metric("Average signed dominance", f"{average_ltp_dominance:+.3f}x")
+        m2.metric("Call-dominant strikes", int((ltp_analysis["Dominant Side"] == "CALL").sum()))
+        m3.metric("Put-dominant strikes", int((ltp_analysis["Dominant Side"] == "PUT").sum()))
+        ltp_columns = ["STRIKE", "CALL_LTP", "PUT_LTP", "Larger LTP", "Smaller LTP", "Difference", "Dominance (x)", "Dominant Side"]
+        ltp_display = ltp_analysis[ltp_columns].rename(columns={
+            "STRIKE": "Strike", "CALL_LTP": "Call LTP", "PUT_LTP": "Put LTP"
+        })
+        st.dataframe(ltp_display, use_container_width=True, hide_index=True)
+        st.download_button(
+            "Download LTP dominance analysis",
+            ltp_display.to_csv(index=False),
+            file_name="ltp_dominance_analysis.csv",
+            mime="text/csv"
+        )
+
+    st.divider()
     st.subheader("Positioning snapshot")
     if pd.isna(pcr):
         st.info("PCR is unavailable because total Call OI is zero or missing.")
