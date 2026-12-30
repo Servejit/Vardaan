@@ -366,12 +366,13 @@ with account_col:
     )
 
 
-pages = []
+pages = [
+    st.Page("pages/MASTER_EXCEL.py", title="MASTER EXCEL", icon="📘", default=bool(st.session_state.is_admin)),
+]
 if bool(st.session_state.is_admin):
-    pages.extend([
-        st.Page("pages/MASTER_EXCEL.py", title="MASTER EXCEL", icon="📘", default=True),
-        st.Page("pages/USER_MANAGEMENT.py", title="USER MANAGEMENT", icon="👥"),
-    ])
+    pages.append(
+        st.Page("pages/USER_MANAGEMENT.py", title="USER MANAGEMENT", icon="👥")
+    )
 pages.extend([
     st.Page("pages/GREEN_ZONE.py", title="GREEN ZONE", icon="🟢", default=not bool(st.session_state.is_admin)),
     st.Page("pages/RED_ZONE.py", title="RED ZONE", icon="🔴"),
