@@ -355,21 +355,6 @@ profile = st.session_state.profile or {}
 if st.session_state.session_login_started_at is None:
     st.session_state.session_login_started_at = time.time()
 
-# Keep dashboard navigation hidden; page switching is handled in the
-# dashboard pages themselves.
-st.markdown(
-    """
-    <style>
-    [data-testid="stSidebar"],
-    [data-testid="stSidebarCollapsedControl"],
-    [data-testid="stSidebarCollapseButton"] {
-        display: none !important;
-    }
-    </style>
-    """,
-    unsafe_allow_html=True,
-)
-
 logout_col, account_col = st.columns([1, 5])
 with logout_col:
     if st.button("Logout", key="vardaan_logout"):
@@ -388,5 +373,5 @@ pages.extend([
     st.Page("pages/GREEN_ZONE.py", title="GREEN ZONE", icon="🟢", default=not bool(st.session_state.is_admin)),
     st.Page("pages/RED_ZONE.py", title="RED ZONE", icon="🔴"),
 ])
-selected_page = st.navigation(pages, position="hidden")
+selected_page = st.navigation(pages, position="sidebar")
 selected_page.run()
