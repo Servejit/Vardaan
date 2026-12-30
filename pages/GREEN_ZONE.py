@@ -12,7 +12,7 @@ import yfinance as yf
 
 st.set_page_config(
     page_title="Green Zone",
-    page_icon="📊",
+    page_icon="🟢",
     layout="wide",
 )
 
