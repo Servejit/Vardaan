@@ -423,6 +423,13 @@ for index_name in INDEX_ORDER:
         # all three indexes. Per-index matches are green; combined matches blue.
         for metric in ["% Chg", "L2H%", "H2L%"]:
             index_table[metric] = pd.to_numeric(index_table[metric], errors="coerce")
+
+        total_l2h = index_table["L2H%"].sum(skipna=True)
+        total_h2l = index_table["H2L%"].sum(skipna=True)
+        st.caption(
+            f"Index totals — L2H%: {total_l2h:+.2f}%  ·  H2L%: {total_h2l:+.2f}%"
+        )
+
         index_means = {
             metric: index_table[metric].mean()
             for metric in ["% Chg", "L2H%", "H2L%"]
