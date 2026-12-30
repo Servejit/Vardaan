@@ -383,7 +383,7 @@ with account_col:
 
 pages = []
 if bool(st.session_state.is_admin):
-    pages.append(st.Page("pages/MASTER_EXCEL.py", title="MASTER EXCEL", icon="📘"))
+    pages.append(st.Page("pages/MASTER_EXCEL.py", title="MASTER EXCEL", icon="📘", default=True))
 pages.extend([
     st.Page("pages/GREEN_ZONE.py", title="GREEN ZONE", icon="🟢", default=not bool(st.session_state.is_admin)),
     st.Page("pages/RED_ZONE.py", title="RED ZONE", icon="🔴"),
