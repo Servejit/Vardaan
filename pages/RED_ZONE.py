@@ -349,12 +349,22 @@ def build_zone_excel(dataframe, zone):
 
 for index_name in INDEX_ORDER:
     symbols = stocks[index_name]
-    with st.expander(f"{index_name} · {len(symbols)} stocks", expanded=True):
-        index_table = high_table[high_table["Symbol"].isin(symbols)].copy()
-
-        if index_table.empty:
+    index_table = high_table[high_table["Symbol"].isin(symbols)].copy()
+    if index_table.empty:
+        with st.expander(f"{index_name} · {len(symbols)} stocks", expanded=True):
             st.warning("No prices were returned for this index.")
-            continue
+        continue
+
+    total_live = pd.to_numeric(index_table["Live Price"], errors="coerce")
+    total_low = pd.to_numeric(index_table["Low"], errors="coerce")
+    total_high = pd.to_numeric(index_table["High"], errors="coerce")
+    total_l2h = (((total_live - total_low) / total_low.where(total_low != 0)) * 100).sum(skipna=True)
+    total_h2l = (((total_live - total_high) / total_high.where(total_high != 0)) * 100).sum(skipna=True)
+    expander_label = (
+        f"{index_name} · {len(symbols)} stocks  |  "
+        f"L2H%: {total_l2h:+.2f}%  ·  H2L%: {total_h2l:+.2f}%"
+    )
+    with st.expander(expander_label, expanded=True):
 
         live_prices = pd.to_numeric(index_table["Live Price"], errors="coerce")
         previous_closes = pd.to_numeric(
@@ -394,12 +404,6 @@ for index_name in INDEX_ORDER:
         index_table["H2L%"] = pd.to_numeric(index_table["H2L%"], errors="coerce")
         index_table["L2H%"] = pd.to_numeric(index_table["L2H%"], errors="coerce")
         index_table["% Chg"] = pct_changes
-
-        total_l2h = index_table["L2H%"].sum(skipna=True)
-        total_h2l = index_table["H2L%"].sum(skipna=True)
-        st.caption(
-            f"Index totals — L2H%: {total_l2h:+.2f}%  ·  H2L%: {total_h2l:+.2f}%"
-        )
 
         # Index-specific qualification uses that index's own averages.
         index_averages = index_table[["% Chg", "H2L%", "L2H%"]].mean()
