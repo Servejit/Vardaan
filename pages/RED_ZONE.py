@@ -358,11 +358,16 @@ for index_name in INDEX_ORDER:
     total_live = pd.to_numeric(index_table["Live Price"], errors="coerce")
     total_low = pd.to_numeric(index_table["Low"], errors="coerce")
     total_high = pd.to_numeric(index_table["High"], errors="coerce")
+    total_previous_close = pd.to_numeric(index_table["Previous Close"], errors="coerce")
+    total_pct_chg = (
+        (total_live - total_previous_close)
+        / total_previous_close.where(total_previous_close != 0) * 100
+    ).sum(skipna=True)
     total_l2h = (((total_live - total_low) / total_low.where(total_low != 0)) * 100).sum(skipna=True)
     total_h2l = (((total_live - total_high) / total_high.where(total_high != 0)) * 100).sum(skipna=True)
     expander_label = (
         f"{index_name} · {len(symbols)} stocks  \n"
-        f"L2H%: {total_l2h:+.2f}%  ·  H2L%: {total_h2l:+.2f}%"
+        f"% Chg: {total_pct_chg:+.2f}%  ·  L2H%: {total_l2h:+.2f}%  ·  H2L%: {total_h2l:+.2f}%"
     )
     with st.expander(expander_label, expanded=True):
 
