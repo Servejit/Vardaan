@@ -58,7 +58,11 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-st.page_link("pages/GREEN_ZONE.py", label="RED ZONE", icon="🔴")
+nav_left, nav_right = st.columns(2)
+with nav_left:
+    st.page_link("pages/GREEN_ZONE.py", label="RED ZONE", icon="🔴")
+with nav_right:
+    st.page_link("pages/OPTION_DATA.py", label="OPTION DATA", icon="📊")
 
 if not STOCKLIST_FILE.exists():
     st.error("stocklist.csv was not found. Keep it in the repository root folder.")
