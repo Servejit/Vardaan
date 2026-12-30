@@ -361,7 +361,7 @@ for index_name in INDEX_ORDER:
     total_l2h = (((total_live - total_low) / total_low.where(total_low != 0)) * 100).sum(skipna=True)
     total_h2l = (((total_live - total_high) / total_high.where(total_high != 0)) * 100).sum(skipna=True)
     expander_label = (
-        f"{index_name} · {len(symbols)} stocks  |  "
+        f"{index_name} · {len(symbols)} stocks  \n"
         f"L2H%: {total_l2h:+.2f}%  ·  H2L%: {total_h2l:+.2f}%"
     )
     with st.expander(expander_label, expanded=True):
