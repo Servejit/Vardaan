@@ -169,7 +169,9 @@ if uploaded is not None:
                 save_original_filename(token, file_name)
                 st.success(f"New option-chain CSV saved: {file_name}. It will be reused until your next upload.")
             else:
-                save_original_filename(token, file_name)
+                saved_name = load_original_filename(token)
+                if saved_name != file_name:
+                    save_original_filename(token, file_name)
                 st.caption(f"Using the already-saved copy of {file_name}.")
         except Exception as exc:
             st.error(f"Could not save the CSV to GitHub: {exc}")
