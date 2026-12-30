@@ -102,10 +102,7 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-nav_left, nav_right = st.columns(2)
-with nav_left:
-    st.page_link("pages/RED_ZONE.py", label="GREEN ZONE", icon="🟢")
-with nav_right:
+st.page_link("pages/RED_ZONE.py", label="GREEN ZONE", icon="🟢")
 
 
 if not STOCKLIST_FILE.exists():
