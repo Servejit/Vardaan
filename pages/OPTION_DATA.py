@@ -1,3 +1,6 @@
+import base64
+import hashlib
+import requests
 import streamlit as st
 import pandas as pd
 import numpy as np
@@ -16,7 +19,58 @@ with nav_right:
     st.page_link("pages/RED_ZONE.py", label="RED ZONE", icon="🔴")
 
 st.title("OPTION DATA")
-st.caption("Manual option-chain analysis · Upload a fresh CSV whenever you want to refresh")
+st.caption("The latest uploaded option-chain CSV is saved and reused until you replace it.")
+
+# This file is stored in each repository and is replaced only by a different upload.
+REPOSITORY = "Servejit/Vardaan"
+BRANCH = "main"
+DATA_PATH = "data/latest_option_chain.csv"
+API_URL = f"https://api.github.com/repos/{REPOSITORY}/contents/{DATA_PATH}"
+
+def get_github_token():
+    try:
+        return st.secrets["GITHUB_TOKEN"]
+    except Exception:
+        return None
+
+def github_headers(token):
+    return {
+        "Authorization": f"Bearer {token}",
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28"
+    }
+
+def load_saved_csv(token):
+    response = requests.get(
+        API_URL,
+        headers=github_headers(token),
+        params={"ref": BRANCH},
+        timeout=25
+    )
+    if response.status_code == 404:
+        return None, None
+    response.raise_for_status()
+    payload = response.json()
+    raw_bytes = base64.b64decode(payload["content"])
+    return raw_bytes, payload.get("sha")
+
+def save_csv_to_github(token, raw_bytes, existing_sha=None):
+    encoded = base64.b64encode(raw_bytes).decode("ascii")
+    payload = {
+        "message": "Save latest option-chain CSV",
+        "content": encoded,
+        "branch": BRANCH
+    }
+    if existing_sha:
+        payload["sha"] = existing_sha
+    response = requests.put(
+        API_URL,
+        headers=github_headers(token),
+        json=payload,
+        timeout=30
+    )
+    response.raise_for_status()
+    return response.json()
 
 COLUMNS = [
     "CALL_OI", "CALL_CHNG_OI", "CALL_VOLUME", "CALL_IV", "CALL_LTP",
@@ -64,19 +118,59 @@ def nfmt(value, digits=2):
 def ifmt(value):
     return "—" if pd.isna(value) else f"{value:,.0f}"
 
+token = get_github_token()
+uploaded = None
 with st.sidebar:
-    st.header("Data")
-    uploaded = st.file_uploader("Upload option-chain CSV", type=["csv"])
-    st.caption("Manual refresh: upload the latest CSV snapshot. No automatic polling.")
+    st.header("Option-chain file")
+    uploaded = st.file_uploader(
+        "Upload a new CSV only when you want to replace the saved file",
+        type=["csv"],
+        key="option_chain_csv_upload"
+    )
+    st.caption("Your latest CSV is kept in this repository and reused after app restarts.")
     st.divider()
     st.caption("Underlying stock price integration will be added later.")
 
-if uploaded is None:
-    st.info("Upload an option-chain CSV from the sidebar to view the dashboard.")
+file_bytes = None
+file_name = None
+
+if uploaded is not None:
+    file_bytes = uploaded.getvalue()
+    file_name = uploaded.name
+    if token:
+        try:
+            previous_bytes, previous_sha = load_saved_csv(token)
+            if previous_bytes is None or hashlib.sha256(previous_bytes).digest() != hashlib.sha256(file_bytes).digest():
+                save_csv_to_github(token, file_bytes, previous_sha)
+                st.success("New option-chain CSV saved. It will be reused until your next upload.")
+            else:
+                st.caption("Using the already-saved copy of this CSV.")
+        except Exception as exc:
+            st.error(f"Could not save the CSV to GitHub: {exc}")
+            st.warning("This upload is available for this session only. Check the GITHUB_TOKEN secret and repository permissions.")
+    else:
+        st.warning("GITHUB_TOKEN is not configured in Streamlit Secrets. This upload will work only for this session until the one-time setup is completed.")
+else:
+    if token:
+        try:
+            file_bytes, _ = load_saved_csv(token)
+            if file_bytes is not None:
+                file_name = "latest_option_chain.csv"
+                st.caption("Loaded the saved option-chain CSV from GitHub.")
+        except Exception as exc:
+            st.error(f"Could not load the saved option-chain CSV from GitHub: {exc}")
+            st.stop()
+    else:
+        st.error("One-time setup required: add GITHUB_TOKEN to Streamlit Secrets so the dashboard can load and save the persistent CSV.")
+        st.stop()
+
+if not file_bytes:
+    st.info("Upload your first option-chain CSV. It will then be saved for future sessions.")
     st.stop()
 
 try:
-    chain = read_option_chain(uploaded)
+    from io import BytesIO
+    chain = read_option_chain(BytesIO(file_bytes))
 except Exception as exc:
     st.error(f"Could not read the option-chain file: {exc}")
     st.stop()
@@ -94,7 +188,7 @@ max_put = max_row("PUT_OI")
 max_call_vol = max_row("CALL_VOLUME")
 max_put_vol = max_row("PUT_VOLUME")
 
-st.caption(f"Loaded: **{uploaded.name}** · {len(chain)} strikes")
+st.caption(f"Loaded: **{file_name}** · {len(chain)} strikes")
 a, b, c, d = st.columns(4)
 a.metric("Total Call OI", ifmt(call_oi))
 b.metric("Total Put OI", ifmt(put_oi))
