@@ -368,11 +368,22 @@ def build_zone_excel(dataframe, zone):
 
 for index_name in INDEX_ORDER:
     symbols = stocks[index_name]
-    with st.expander(f"{index_name} · {len(symbols)} stocks", expanded=True):
-        index_table = low_table[low_table["Symbol"].isin(symbols)].copy()
-        if index_table.empty:
+    index_table = low_table[low_table["Symbol"].isin(symbols)].copy()
+    if index_table.empty:
+        with st.expander(f"{index_name} · {len(symbols)} stocks", expanded=True):
             st.warning("No prices were returned for this index.")
-            continue
+        continue
+
+    total_live = pd.to_numeric(index_table["Live Price"], errors="coerce")
+    total_low = pd.to_numeric(index_table["Low"], errors="coerce")
+    total_high = pd.to_numeric(index_table["High"], errors="coerce")
+    total_l2h = (((total_live - total_low) / total_low.where(total_low != 0)) * 100).sum(skipna=True)
+    total_h2l = (((total_live - total_high) / total_high.where(total_high != 0)) * 100).sum(skipna=True)
+    expander_label = (
+        f"{index_name} · {len(symbols)} stocks  |  "
+        f"L2H%: {total_l2h:+.2f}%  ·  H2L%: {total_h2l:+.2f}%"
+    )
+    with st.expander(expander_label, expanded=True):
 
         # Use Yahoo Finance for both Live Price and percentage change.
         # The Live Price comes from the latest available 5-minute intraday bar;
@@ -423,12 +434,6 @@ for index_name in INDEX_ORDER:
         # all three indexes. Per-index matches are green; combined matches blue.
         for metric in ["% Chg", "L2H%", "H2L%"]:
             index_table[metric] = pd.to_numeric(index_table[metric], errors="coerce")
-
-        total_l2h = index_table["L2H%"].sum(skipna=True)
-        total_h2l = index_table["H2L%"].sum(skipna=True)
-        st.caption(
-            f"Index totals — L2H%: {total_l2h:+.2f}%  ·  H2L%: {total_h2l:+.2f}%"
-        )
 
         index_means = {
             metric: index_table[metric].mean()
