@@ -48,7 +48,7 @@ with upload_tab:
         st.info("Choose the latest workbook once, then press Upload / Replace Master Excel.")
 
 with users_tab:
-        # ------------------------------------------------------------
+    # ------------------------------------------------------------
     # ADMIN-ONLY USER MANAGEMENT
     # ------------------------------------------------------------
     if bool(st.session_state.is_admin):
