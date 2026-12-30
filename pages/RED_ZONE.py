@@ -395,6 +395,12 @@ for index_name in INDEX_ORDER:
         index_table["L2H%"] = pd.to_numeric(index_table["L2H%"], errors="coerce")
         index_table["% Chg"] = pct_changes
 
+        total_l2h = index_table["L2H%"].sum(skipna=True)
+        total_h2l = index_table["H2L%"].sum(skipna=True)
+        st.caption(
+            f"Index totals — L2H%: {total_l2h:+.2f}%  ·  H2L%: {total_h2l:+.2f}%"
+        )
+
         # Index-specific qualification uses that index's own averages.
         index_averages = index_table[["% Chg", "H2L%", "L2H%"]].mean()
         index_qualifies = (
