@@ -72,6 +72,30 @@ def save_csv_to_github(token, raw_bytes, existing_sha=None):
     response.raise_for_status()
     return response.json()
 
+def save_original_filename(token, file_name):
+    filename_path = "data/latest_option_chain_filename.txt"
+    filename_url = f"https://api.github.com/repos/{REPOSITORY}/contents/{filename_path}"
+    existing = requests.get(filename_url, headers=github_headers(token), params={"ref": BRANCH}, timeout=20)
+    existing_sha = existing.json().get("sha") if existing.status_code == 200 else None
+    payload = {
+        "message": "Save original option-chain filename",
+        "content": base64.b64encode(file_name.encode("utf-8")).decode("ascii"),
+        "branch": BRANCH
+    }
+    if existing_sha:
+        payload["sha"] = existing_sha
+    response = requests.put(filename_url, headers=github_headers(token), json=payload, timeout=25)
+    response.raise_for_status()
+
+def load_original_filename(token):
+    filename_path = "data/latest_option_chain_filename.txt"
+    filename_url = f"https://api.github.com/repos/{REPOSITORY}/contents/{filename_path}"
+    response = requests.get(filename_url, headers=github_headers(token), params={"ref": BRANCH}, timeout=20)
+    if response.status_code == 404:
+        return None
+    response.raise_for_status()
+    return base64.b64decode(response.json()["content"]).decode("utf-8").strip()
+
 COLUMNS = [
     "CALL_OI", "CALL_CHNG_OI", "CALL_VOLUME", "CALL_IV", "CALL_LTP",
     "CALL_CHNG", "CALL_BID_QTY", "CALL_BID", "CALL_ASK", "CALL_ASK_QTY",
@@ -129,7 +153,7 @@ with st.sidebar:
     )
     st.caption("Your latest CSV is kept in this repository and reused after app restarts.")
     st.divider()
-    st.caption("Underlying stock price integration will be added later.")
+    st.caption("The uploaded CSV filename is checked on every upload and reused to identify the underlying symbol.")
 
 file_bytes = None
 file_name = None
@@ -142,9 +166,11 @@ if uploaded is not None:
             previous_bytes, previous_sha = load_saved_csv(token)
             if previous_bytes is None or hashlib.sha256(previous_bytes).digest() != hashlib.sha256(file_bytes).digest():
                 save_csv_to_github(token, file_bytes, previous_sha)
-                st.success("New option-chain CSV saved. It will be reused until your next upload.")
+                save_original_filename(token, file_name)
+                st.success(f"New option-chain CSV saved: {file_name}. It will be reused until your next upload.")
             else:
-                st.caption("Using the already-saved copy of this CSV.")
+                save_original_filename(token, file_name)
+                st.caption(f"Using the already-saved copy of {file_name}.")
         except Exception as exc:
             st.error(f"Could not save the CSV to GitHub: {exc}")
             st.warning("This upload is available for this session only. Check the GITHUB_TOKEN secret and repository permissions.")
@@ -155,8 +181,8 @@ else:
         try:
             file_bytes, _ = load_saved_csv(token)
             if file_bytes is not None:
-                file_name = "latest_option_chain.csv"
-                st.caption("Loaded the saved option-chain CSV from GitHub.")
+                file_name = load_original_filename(token) or "latest_option_chain.csv"
+                st.caption(f"Loaded the saved option-chain CSV: {file_name}")
         except Exception as exc:
             st.error(f"Could not load the saved option-chain CSV from GitHub: {exc}")
             st.stop()
@@ -174,6 +200,47 @@ try:
 except Exception as exc:
     st.error(f"Could not read the option-chain file: {exc}")
     st.stop()
+
+from pathlib import Path
+import yfinance as yf
+
+
+def ticker_from_filename(name):
+    stem = Path(name).stem.strip().upper().replace(" ", "")
+    if stem.endswith(".NS") or stem.endswith(".BO"):
+        return stem
+    if stem in ("NIFTY", "NIFTY50"):
+        return "^NSEI"
+    if stem in ("BANKNIFTY", "NIFTYBANK"):
+        return "^NSEBANK"
+    return f"{stem}.NS" if stem else None
+
+
+def fetch_live_underlying_price(name):
+    ticker = ticker_from_filename(name)
+    if not ticker:
+        return np.nan, None
+    try:
+        history = yf.Ticker(ticker).history(period="5d", interval="5m", auto_adjust=False)
+        if history.empty or "Close" not in history:
+            return np.nan, ticker
+        closes = pd.to_numeric(history["Close"], errors="coerce").dropna()
+        return (float(closes.iloc[-1]), ticker) if not closes.empty else (np.nan, ticker)
+    except Exception:
+        return np.nan, ticker
+
+
+underlying_price, underlying_ticker = fetch_live_underlying_price(file_name)
+if pd.isna(underlying_price):
+    st.error(f"Could not fetch the live underlying price for {underlying_ticker or file_name}. Check that the CSV filename contains a valid NSE symbol.")
+    st.stop()
+
+atm_index = (chain["STRIKE"] - underlying_price).abs().idxmin()
+atm_strike = float(chain.loc[atm_index, "STRIKE"])
+ordered_strikes = chain["STRIKE"].sort_values().drop_duplicates().tolist()
+atm_position = ordered_strikes.index(atm_strike)
+selected_strikes = ordered_strikes[max(0, atm_position - 5):atm_position + 6]
+near_chain = chain[chain["STRIKE"].isin(selected_strikes)].copy().sort_values("STRIKE").reset_index(drop=True)
 
 call_oi = chain["CALL_OI"].fillna(0).sum()
 put_oi = chain["PUT_OI"].fillna(0).sum()
@@ -207,7 +274,7 @@ d.metric("Highest Put volume strike", nfmt(max_put_vol["STRIKE"], 0) if max_put_
 st.caption("OI concentrations are potential positioning levels, not guaranteed support or resistance. A single snapshot cannot confirm fresh writing or unwinding.")
 
 # Compare Call and Put LTP at every strike. Positive values favour Calls; negative values favour Puts.
-ltp_analysis = chain[["STRIKE", "CALL_LTP", "PUT_LTP"]].copy()
+ltp_analysis = near_chain[["STRIKE", "CALL_LTP", "PUT_LTP"]].copy()
 ltp_analysis = ltp_analysis.dropna(subset=["CALL_LTP", "PUT_LTP"])
 ltp_analysis = ltp_analysis[(ltp_analysis["CALL_LTP"] > 0) & (ltp_analysis["PUT_LTP"] > 0)].copy()
 
@@ -241,14 +308,9 @@ display_columns = [
 ]
 
 with tab_chain:
-    selection = st.selectbox("Strike display", ["All strikes", "Top 15 by OI", "Top 15 by volume"])
-    view = chain.copy()
-    if selection == "Top 15 by OI":
-        view["_rank"] = view[["CALL_OI", "PUT_OI"]].fillna(0).sum(axis=1)
-        view = view.nlargest(15, "_rank").drop(columns="_rank").sort_values("STRIKE")
-    elif selection == "Top 15 by volume":
-        view["_rank"] = view[["CALL_VOLUME", "PUT_VOLUME"]].fillna(0).sum(axis=1)
-        view = view.nlargest(15, "_rank").drop(columns="_rank").sort_values("STRIKE")
+    st.metric("Underlying live price", nfmt(underlying_price), f"{underlying_ticker} · ATM {nfmt(atm_strike, 0)}")
+    st.caption("Showing the 5 nearest strikes below ATM, ATM, and the 5 nearest strikes above ATM.")
+    view = near_chain.copy()
     shown = view[display_columns].rename(columns=LABELS)
     st.dataframe(shown, use_container_width=True, hide_index=True)
     st.download_button("Download option-chain CSV", shown.to_csv(index=False),
@@ -280,7 +342,7 @@ with tab_volume:
     st.dataframe(volume.nlargest(15, "Combined Volume"), use_container_width=True, hide_index=True)
 
 with tab_signal:
-    st.subheader("Call vs Put LTP dominance")
+    st.subheader("Call vs Put LTP dominance · 11 strikes around live price")
     st.caption("For each strike: (larger LTP − smaller LTP) ÷ smaller LTP. The average is signed: Call dominance is positive and Put dominance is negative.")
     if pd.isna(average_ltp_dominance):
         st.info("LTP signal unavailable: no strikes have valid positive Call and Put LTP values.")
@@ -320,8 +382,8 @@ with tab_signal:
         st.info(f"Call-heavy OI snapshot (PCR {pcr:.2f}); this alone is not a bearish signal.")
     else:
         st.info(f"Call and Put OI are relatively balanced (PCR {pcr:.2f}).")
-    st.warning("CURRENT SIGNAL: NO TRADE / WAIT. The underlying stock price is not connected yet, so breakouts, breakdowns and high-probability entries cannot be confirmed from this snapshot alone.")
+    st.warning("CURRENT SIGNAL: NO TRADE / WAIT. The LTP dominance comparison is limited to 11 strikes around the latest available Yahoo Finance underlying price; confirm direction and risk before acting.")
     st.markdown("**Data limitations**")
     st.write("- Change in OI from one snapshot does not prove whether positions were opened or closed.")
     st.write("- OI concentrations are potential levels only.")
-    st.write("- Underlying price, expiry metadata and multi-snapshot confirmation will be added in later stages.")
+    st.write("- The live underlying price is fetched from Yahoo Finance using the uploaded CSV filename as the NSE symbol. The quote may be delayed.")
