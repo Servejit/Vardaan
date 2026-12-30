@@ -1,0 +1,178 @@
+import streamlit as st
+import pandas as pd
+import numpy as np
+
+st.markdown("""
+<style>
+.block-container {padding-top: 1.2rem; padding-bottom: 2rem;}
+h1 {padding-bottom: .2rem;}
+</style>
+""", unsafe_allow_html=True)
+
+nav_left, nav_right = st.columns(2)
+with nav_left:
+    st.page_link("pages/GREEN_ZONE.py", label="GREEN ZONE", icon="🟢")
+with nav_right:
+    st.page_link("pages/RED_ZONE.py", label="RED ZONE", icon="🔴")
+
+st.title("OPTION DATA")
+st.caption("Manual option-chain analysis · Upload a fresh CSV whenever you want to refresh")
+
+COLUMNS = [
+    "CALL_OI", "CALL_CHNG_OI", "CALL_VOLUME", "CALL_IV", "CALL_LTP",
+    "CALL_CHNG", "CALL_BID_QTY", "CALL_BID", "CALL_ASK", "CALL_ASK_QTY",
+    "STRIKE", "PUT_BID_QTY", "PUT_BID", "PUT_ASK", "PUT_ASK_QTY",
+    "PUT_CHNG", "PUT_LTP", "PUT_IV", "PUT_VOLUME", "PUT_CHNG_OI", "PUT_OI"
+]
+
+LABELS = {
+    "STRIKE": "Strike", "CALL_OI": "Call OI", "CALL_CHNG_OI": "Call Chg OI",
+    "CALL_VOLUME": "Call Volume", "CALL_IV": "Call IV", "CALL_LTP": "Call LTP",
+    "CALL_CHNG": "Call Chg", "CALL_BID": "Call Bid", "CALL_ASK": "Call Ask",
+    "PUT_BID": "Put Bid", "PUT_ASK": "Put Ask", "PUT_CHNG": "Put Chg",
+    "PUT_LTP": "Put LTP", "PUT_IV": "Put IV", "PUT_VOLUME": "Put Volume",
+    "PUT_CHNG_OI": "Put Chg OI", "PUT_OI": "Put OI"
+}
+
+def number(value):
+    if pd.isna(value):
+        return np.nan
+    value = str(value).strip().replace(",", "")
+    if value in ("", "-", "--", "—", "nan", "None"):
+        return np.nan
+    try:
+        return float(value)
+    except ValueError:
+        return np.nan
+
+def read_option_chain(file):
+    raw = pd.read_csv(file, header=None, skiprows=2, dtype=str)
+    if raw.shape[1] < 22:
+        raise ValueError(f"Expected at least 22 columns in the exchange CSV; found {raw.shape[1]}.")
+    data = raw.iloc[:, 1:22].copy()
+    data.columns = COLUMNS
+    for col in COLUMNS:
+        data[col] = data[col].map(number)
+    data = data.dropna(subset=["STRIKE"]).sort_values("STRIKE").reset_index(drop=True)
+    if data.empty:
+        raise ValueError("No valid strike rows were found. Please check the CSV format.")
+    return data
+
+def nfmt(value, digits=2):
+    return "—" if pd.isna(value) else f"{value:,.{digits}f}"
+
+def ifmt(value):
+    return "—" if pd.isna(value) else f"{value:,.0f}"
+
+with st.sidebar:
+    st.header("Data")
+    uploaded = st.file_uploader("Upload option-chain CSV", type=["csv"])
+    st.caption("Manual refresh: upload the latest CSV snapshot. No automatic polling.")
+    st.divider()
+    st.caption("Underlying stock price integration will be added later.")
+
+if uploaded is None:
+    st.info("Upload an option-chain CSV from the sidebar to view the dashboard.")
+    st.stop()
+
+try:
+    chain = read_option_chain(uploaded)
+except Exception as exc:
+    st.error(f"Could not read the option-chain file: {exc}")
+    st.stop()
+
+call_oi = chain["CALL_OI"].fillna(0).sum()
+put_oi = chain["PUT_OI"].fillna(0).sum()
+pcr = put_oi / call_oi if call_oi else np.nan
+
+def max_row(column):
+    valid = chain[column].dropna()
+    return chain.loc[valid.idxmax()] if not valid.empty else None
+
+max_call = max_row("CALL_OI")
+max_put = max_row("PUT_OI")
+max_call_vol = max_row("CALL_VOLUME")
+max_put_vol = max_row("PUT_VOLUME")
+
+st.caption(f"Loaded: **{uploaded.name}** · {len(chain)} strikes")
+a, b, c, d = st.columns(4)
+a.metric("Total Call OI", ifmt(call_oi))
+b.metric("Total Put OI", ifmt(put_oi))
+c.metric("Put / Call OI ratio", nfmt(pcr, 3))
+d.metric("Strikes available", str(len(chain)))
+
+st.subheader("Key option-chain levels")
+a, b, c, d = st.columns(4)
+a.metric("Highest Call OI · potential resistance", nfmt(max_call["STRIKE"], 0) if max_call is not None else "—",
+         ifmt(max_call["CALL_OI"]) if max_call is not None else None)
+b.metric("Highest Put OI · potential support", nfmt(max_put["STRIKE"], 0) if max_put is not None else "—",
+         ifmt(max_put["PUT_OI"]) if max_put is not None else None)
+c.metric("Highest Call volume strike", nfmt(max_call_vol["STRIKE"], 0) if max_call_vol is not None else "—")
+d.metric("Highest Put volume strike", nfmt(max_put_vol["STRIKE"], 0) if max_put_vol is not None else "—")
+
+st.caption("OI concentrations are potential positioning levels, not guaranteed support or resistance. A single snapshot cannot confirm fresh writing or unwinding.")
+
+tab_chain, tab_oi, tab_volume, tab_signal = st.tabs(
+    ["Option Chain", "OI Analysis", "Volume Analysis", "Signal Snapshot"]
+)
+
+display_columns = [
+    "STRIKE", "CALL_OI", "CALL_CHNG_OI", "CALL_VOLUME", "CALL_IV", "CALL_LTP",
+    "CALL_CHNG", "CALL_BID", "CALL_ASK", "PUT_BID", "PUT_ASK", "PUT_CHNG",
+    "PUT_LTP", "PUT_IV", "PUT_VOLUME", "PUT_CHNG_OI", "PUT_OI"
+]
+
+with tab_chain:
+    selection = st.selectbox("Strike display", ["All strikes", "Top 15 by OI", "Top 15 by volume"])
+    view = chain.copy()
+    if selection == "Top 15 by OI":
+        view["_rank"] = view[["CALL_OI", "PUT_OI"]].fillna(0).sum(axis=1)
+        view = view.nlargest(15, "_rank").drop(columns="_rank").sort_values("STRIKE")
+    elif selection == "Top 15 by volume":
+        view["_rank"] = view[["CALL_VOLUME", "PUT_VOLUME"]].fillna(0).sum(axis=1)
+        view = view.nlargest(15, "_rank").drop(columns="_rank").sort_values("STRIKE")
+    shown = view[display_columns].rename(columns=LABELS)
+    st.dataframe(shown, use_container_width=True, hide_index=True)
+    st.download_button("Download option-chain CSV", shown.to_csv(index=False),
+                       file_name="option_chain_table.csv", mime="text/csv")
+
+with tab_oi:
+    left, right = st.columns(2)
+    with left:
+        st.markdown("**Call OI by strike**")
+        st.bar_chart(chain[["STRIKE", "CALL_OI"]].dropna().set_index("STRIKE"))
+    with right:
+        st.markdown("**Put OI by strike**")
+        st.bar_chart(chain[["STRIKE", "PUT_OI"]].dropna().set_index("STRIKE"))
+    oi = chain[["STRIKE", "CALL_OI", "CALL_CHNG_OI", "PUT_OI", "PUT_CHNG_OI"]].copy()
+    oi["Combined OI"] = oi[["CALL_OI", "PUT_OI"]].fillna(0).sum(axis=1)
+    st.markdown("**Largest OI concentrations**")
+    st.dataframe(oi.nlargest(15, "Combined OI"), use_container_width=True, hide_index=True)
+
+with tab_volume:
+    left, right = st.columns(2)
+    with left:
+        st.markdown("**Call volume by strike**")
+        st.bar_chart(chain[["STRIKE", "CALL_VOLUME"]].dropna().set_index("STRIKE"))
+    with right:
+        st.markdown("**Put volume by strike**")
+        st.bar_chart(chain[["STRIKE", "PUT_VOLUME"]].dropna().set_index("STRIKE"))
+    volume = chain[["STRIKE", "CALL_VOLUME", "PUT_VOLUME"]].copy()
+    volume["Combined Volume"] = volume[["CALL_VOLUME", "PUT_VOLUME"]].fillna(0).sum(axis=1)
+    st.dataframe(volume.nlargest(15, "Combined Volume"), use_container_width=True, hide_index=True)
+
+with tab_signal:
+    st.subheader("Positioning snapshot")
+    if pd.isna(pcr):
+        st.info("PCR is unavailable because total Call OI is zero or missing.")
+    elif pcr >= 1.2:
+        st.info(f"Put-heavy OI snapshot (PCR {pcr:.2f}); this alone is not a bullish signal.")
+    elif pcr <= 0.8:
+        st.info(f"Call-heavy OI snapshot (PCR {pcr:.2f}); this alone is not a bearish signal.")
+    else:
+        st.info(f"Call and Put OI are relatively balanced (PCR {pcr:.2f}).")
+    st.warning("CURRENT SIGNAL: NO TRADE / WAIT. The underlying stock price is not connected yet, so breakouts, breakdowns and high-probability entries cannot be confirmed from this snapshot alone.")
+    st.markdown("**Data limitations**")
+    st.write("- Change in OI from one snapshot does not prove whether positions were opened or closed.")
+    st.write("- OI concentrations are potential levels only.")
+    st.write("- Underlying price, expiry metadata and multi-snapshot confirmation will be added in later stages.")
