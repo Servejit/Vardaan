@@ -1,19 +1,33 @@
-import base64
-import json
+import csv
+import io
+from datetime import datetime, time
+from pathlib import Path
+from zoneinfo import ZoneInfo
 
+import pandas as pd
 import requests
 import streamlit as st
+import yfinance as yf
 
-st.set_page_config(page_title="6thSense", page_icon="✨", layout="wide")
 
-REPOSITORY = "Servejit/Vardaan"
-BRANCH = "main"
-DATA_PATH = "data/manual_symbols.json"
-API_URL = f"https://api.github.com/repos/{REPOSITORY}/contents/{DATA_PATH}"
+st.set_page_config(
+    page_title="Green Zone",
+    page_icon="🟢",
+    layout="wide",
+)
+
+
+ROOT = Path(__file__).resolve().parent.parent
+STOCKLIST_FILE = ROOT / "stocklist.csv"
+INDEX_ORDER = ["6thSense"]
+IST = ZoneInfo("Asia/Kolkata")
 
 st.markdown(
     """
     <style>
+    .stApp {
+        background: linear-gradient(145deg, #f7fafc 0%, #ffffff 55%, #f2f6fb 100%);
+    }
     [data-testid="stMainBlockContainer"] {
         max-width: 1500px;
         padding-top: 3rem;
@@ -22,26 +36,87 @@ st.markdown(
         font-size: 2.1rem !important;
         font-weight: 850 !important;
         letter-spacing: .02em !important;
-        color: #6b4ca5 !important;
+        color: #16803c !important;
         text-decoration: none !important;
         padding: 0 !important;
         border: 0 !important;
         background: transparent !important;
     }
     [data-testid="stPageLink"] a:hover {
-        color: #4c347d !important;
+        color: #11632e !important;
         text-decoration: underline !important;
+    }
+    .main-title {
+        font-size: 2.1rem;
+        font-weight: 850;
+        letter-spacing: .02em;
+        color: #16803c;
+        margin-bottom: .1rem;
+    }
+
+
+    /* GREEN ZONE selector: BaseWeb radio controls (Green.1–Green.5) */
+    [data-testid="stRadio"] input[type="radio"] {
+        accent-color: #16803c !important;
+    }
+    [data-testid="stRadio"] [role="radio"][aria-checked="true"] > div:first-child,
+    [data-testid="stRadio"] label[data-baseweb="radio"] input:checked + div {
+        border-color: #16803c !important;
+    }
+    [data-testid="stRadio"] [role="radio"][aria-checked="true"] > div:first-child > div,
+    [data-testid="stRadio"] label[data-baseweb="radio"] input:checked + div > div {
+        background-color: #16803c !important;
+    }
+    [data-testid="stRadio"] [role="radio"][aria-checked="true"] svg,
+    [data-testid="stRadio"] [role="radio"][aria-checked="true"] svg circle {
+        color: #16803c !important;
+        stroke: #16803c !important;
+        fill: #16803c !important;
+    }
+
+    /* GREEN ZONE primary action buttons */
+    div.stButton > button[kind="primary"],
+    div.stButton > button[data-testid="stBaseButton-primary"] {
+        background-color: #16803c !important;
+        border-color: #16803c !important;
+        color: #ffffff !important;
+        font-weight: 700 !important;
+    }
+    div.stButton > button[kind="primary"]:hover,
+    div.stButton > button[data-testid="stBaseButton-primary"]:hover {
+        background-color: #11632e !important;
+        border-color: #11632e !important;
+        color: #ffffff !important;
+    }
+    div.stButton > button[kind="primary"]:focus,
+    div.stButton > button[data-testid="stBaseButton-primary"]:focus {
+        box-shadow: 0 0 0 0.2rem rgba(22, 128, 60, 0.25) !important;
+    }
+
+    .sub-title {
+        color: #66788a;
+        font-size: .94rem;
+        margin-bottom: 1.2rem;
     }
     </style>
     """,
     unsafe_allow_html=True,
 )
 
+# Show only the active dashboard heading; tapping it advances to the next dashboard.
 st.page_link("pages/INDEX_TOPPERS.py", label="6thSense", icon="✨")
-st.subheader("Manual Symbols")
 
+
+
+# Manual symbols are stored in this repository and remain saved until changed.
+import base64
+import json
+
+REPOSITORY = "Servejit/Vardaan"
+BRANCH = "main"
+DATA_PATH = "data/manual_symbols.json"
+API_URL = f"https://api.github.com/repos/{REPOSITORY}/contents/{DATA_PATH}"
 github_token = str(st.secrets.get("GITHUB_TOKEN", "") or "").strip()
-
 
 def github_headers():
     return {
@@ -50,14 +125,9 @@ def github_headers():
         "X-GitHub-Api-Version": "2022-11-28",
     }
 
-
 def load_symbols():
-    response = requests.get(
-        API_URL,
-        headers=github_headers(),
-        params={"ref": BRANCH},
-        timeout=20,
-    )
+    response = requests.get(API_URL, headers=github_headers(),
+                            params={"ref": BRANCH}, timeout=20)
     if response.status_code == 404:
         return [], None
     response.raise_for_status()
@@ -73,127 +143,587 @@ def load_symbols():
             cleaned.append(symbol)
     return cleaned, payload["sha"]
 
-
-def save_symbols(symbols, current_sha):
+def save_symbols(symbol_list, current_sha):
     encoded = base64.b64encode(
-        json.dumps(symbols, indent=2).encode("utf-8")
+        json.dumps(symbol_list, indent=2).encode("utf-8")
     ).decode("ascii")
-    payload = {
-        "message": "Update 6thSense manual symbols",
-        "content": encoded,
-        "branch": BRANCH,
-    }
+    payload = {"message": "Update 6thSense manual symbols",
+               "content": encoded, "branch": BRANCH}
     if current_sha:
         payload["sha"] = current_sha
-    response = requests.put(
-        API_URL,
-        headers=github_headers(),
-        json=payload,
-        timeout=20,
-    )
+    response = requests.put(API_URL, headers=github_headers(),
+                            json=payload, timeout=20)
     response.raise_for_status()
 
-
 if not github_token:
-    st.error(
-        "Persistent symbol storage needs a GitHub token. Add GITHUB_TOKEN "
-        "to the Streamlit app secrets with Contents: Read and write "
-        "permission for this repository."
-    )
+    st.error("Persistent symbol storage needs GITHUB_TOKEN in Streamlit app secrets, "
+             "with Contents: Read and write permission for this repository.")
     st.stop()
 
 try:
-    symbols, file_sha = load_symbols()
+    manual_symbols, file_sha = load_symbols()
 except Exception as exc:
     st.error(f"Could not load saved symbols from GitHub: {exc}")
     st.stop()
 
-st.markdown("**Add symbols**")
-st.caption("Enter one symbol per line. You can paste a whole list at once.")
-with st.form("add_manual_symbols_form", clear_on_submit=True):
-    symbols_text = st.text_area(
-        "Symbols",
-        placeholder="ADANIENSOL\nASIANPAINT\nAUROPHARMA",
-        height=180,
-        label_visibility="collapsed",
-    )
-    add_clicked = st.form_submit_button(
-        "Add Symbols", use_container_width=True
-    )
-
-if add_clicked:
-    incoming = []
-    for line in symbols_text.replace(",", "\n").splitlines():
-        symbol = line.strip().upper()
-        if symbol and symbol not in incoming:
-            incoming.append(symbol)
-
-    if not incoming:
-        st.warning("Enter at least one symbol.")
-    else:
-        added = [symbol for symbol in incoming if symbol not in symbols]
-        if not added:
+with st.expander(f"Manage Manual Symbols · {len(manual_symbols)} saved", expanded=False):
+    with st.form("add_manual_symbols_form", clear_on_submit=True):
+        symbols_text = st.text_area(
+            "Symbols", placeholder="ADANIENSOL\\nASIANPAINT\\nAUROPHARMA",
+            height=150, label_visibility="collapsed")
+        add_clicked = st.form_submit_button("Add Symbols", use_container_width=True)
+    if add_clicked:
+        incoming = []
+        for line in symbols_text.replace(",", "\\n").splitlines():
+            symbol = line.strip().upper()
+            if symbol and symbol not in incoming:
+                incoming.append(symbol)
+        added = [symbol for symbol in incoming if symbol not in manual_symbols]
+        if not incoming:
+            st.warning("Enter at least one symbol.")
+        elif not added:
             st.info("All entered symbols are already saved.")
         else:
             try:
-                save_symbols(symbols + added, file_sha)
-                st.success(f"Added {len(added)} symbol(s): {', '.join(added)}")
+                save_symbols(manual_symbols + added, file_sha)
+                st.success(f"Added {len(added)} symbol(s).")
                 st.rerun()
             except Exception as exc:
                 st.error(f"Could not save symbols: {exc}")
 
-st.divider()
-st.markdown(f"**Saved Symbols ({len(symbols)})**")
-
-if not symbols:
-    st.caption("No manual symbols added yet.")
-else:
-    selected_to_delete = st.multiselect(
-        "Select symbols to delete",
-        options=symbols,
-        key="manual_symbols_to_delete",
-    )
-    delete_col, all_col = st.columns(2)
-
-    with delete_col:
-        delete_selected = st.button(
-            "Delete Selected",
-            use_container_width=True,
-            disabled=not selected_to_delete,
-        )
-    with all_col:
-        delete_all = st.button(
-            "Delete All",
-            use_container_width=True,
-        )
-
-    if delete_selected:
-        updated = [s for s in symbols if s not in selected_to_delete]
-        try:
-            save_symbols(updated, file_sha)
-            st.success(f"Deleted {len(selected_to_delete)} symbol(s).")
-            st.rerun()
-        except Exception as exc:
-            st.error(f"Could not delete selected symbols: {exc}")
-
-    if delete_all:
-        st.session_state["confirm_delete_all_manual_symbols"] = True
-
-    if st.session_state.get("confirm_delete_all_manual_symbols", False):
-        st.warning("This will remove every saved manual symbol.")
-        confirm_col, cancel_col = st.columns(2)
-        with confirm_col:
-            if st.button("Confirm Delete All", type="primary", use_container_width=True):
-                try:
-                    save_symbols([], file_sha)
-                    st.session_state["confirm_delete_all_manual_symbols"] = False
-                    st.success("All manual symbols deleted.")
-                    st.rerun()
-                except Exception as exc:
-                    st.error(f"Could not delete all symbols: {exc}")
-        with cancel_col:
-            if st.button("Cancel", use_container_width=True):
-                st.session_state["confirm_delete_all_manual_symbols"] = False
+    if manual_symbols:
+        selected_to_delete = st.multiselect(
+            "Select symbols to delete", options=manual_symbols,
+            key="manual_symbols_to_delete")
+        del_col, all_col = st.columns(2)
+        with del_col:
+            delete_selected = st.button("Delete Selected", use_container_width=True,
+                                        disabled=not selected_to_delete)
+        with all_col:
+            delete_all = st.button("Delete All", use_container_width=True)
+        if delete_selected:
+            updated = [s for s in manual_symbols if s not in selected_to_delete]
+            try:
+                save_symbols(updated, file_sha)
+                st.success(f"Deleted {len(selected_to_delete)} symbol(s).")
                 st.rerun()
+            except Exception as exc:
+                st.error(f"Could not delete selected symbols: {exc}")
+        if delete_all:
+            st.session_state["confirm_delete_all_manual_symbols"] = True
+        if st.session_state.get("confirm_delete_all_manual_symbols", False):
+            st.warning("This will remove every saved manual symbol.")
+            confirm_col, cancel_col = st.columns(2)
+            with confirm_col:
+                if st.button("Confirm Delete All", type="primary", use_container_width=True):
+                    try:
+                        save_symbols([], file_sha)
+                        st.session_state["confirm_delete_all_manual_symbols"] = False
+                        st.rerun()
+                    except Exception as exc:
+                        st.error(f"Could not delete all symbols: {exc}")
+            with cancel_col:
+                if st.button("Cancel", use_container_width=True):
+                    st.session_state["confirm_delete_all_manual_symbols"] = False
+                    st.rerun()
+        st.caption("Saved symbols: " + " · ".join(manual_symbols))
+    else:
+        st.caption("No manual symbols saved yet.")
 
-    st.write(" · ".join(symbols))
+stocks = {"6thSense": manual_symbols}
+all_symbols = list(manual_symbols)
+
+@st.cache_data(ttl=900, show_spinner=False)
+def fetch_last_20_lows(symbols, refresh_key):
+    tickers = [f"{symbol}.NS" for symbol in symbols]
+    downloaded = yf.download(
+        tickers=tickers,
+        period="4mo",
+        interval="1d",
+        group_by="ticker",
+        auto_adjust=False,
+        actions=False,
+        threads=True,
+        progress=False,
+    )
+
+    if downloaded is None or downloaded.empty:
+        return pd.DataFrame(), [], {}
+
+    # Always exclude the current India calendar date. The table therefore
+    # advances to the previous completed session only on the next date.
+    # This also prevents an intraday/current-day candle from entering the table.
+    today_ist = datetime.now(IST).date()
+    downloaded = downloaded[
+        [pd.Timestamp(value).date() < today_ist for value in downloaded.index]
+    ]
+
+    if downloaded.empty:
+        return pd.DataFrame(), [], {symbol: "No completed daily data" for symbol in symbols}
+
+    session_dates = list(downloaded.index[-20:])
+    date_labels = [pd.Timestamp(value).strftime("%d %b") for value in session_dates]
+    table = pd.DataFrame(index=symbols, columns=date_labels + ["Previous Close"], dtype="float64")
+    errors = {}
+
+    for symbol in symbols:
+        ticker = f"{symbol}.NS"
+        try:
+            if isinstance(downloaded.columns, pd.MultiIndex):
+                if ticker in downloaded.columns.get_level_values(0):
+                    low_series = downloaded[ticker]["Low"]
+                elif ticker in downloaded.columns.get_level_values(-1):
+                    low_series = downloaded.xs(ticker, axis=1, level=-1)["Low"]
+                else:
+                    errors[symbol] = "No data returned"
+                    continue
+            else:
+                if "Low" not in downloaded.columns:
+                    errors[symbol] = "Low column unavailable"
+                    continue
+                low_series = downloaded["Low"]
+
+            low_series = pd.to_numeric(low_series, errors="coerce").dropna()
+            low_series.index = pd.to_datetime(low_series.index)
+            aligned = low_series.reindex(pd.to_datetime(session_dates))
+            table.loc[symbol, date_labels] = aligned.to_numpy()
+            if low_series.empty:
+                errors[symbol] = "No low-price data"
+            # The last completed daily Close is the previous session's close.
+            # Keep it internally for the Yahoo Finance fallback percentage.
+            close_series = downloaded[ticker]["Close"] if isinstance(downloaded.columns, pd.MultiIndex) and ticker in downloaded.columns.get_level_values(0) else (
+                downloaded.xs(ticker, axis=1, level=-1)["Close"]
+                if isinstance(downloaded.columns, pd.MultiIndex) and ticker in downloaded.columns.get_level_values(-1)
+                else downloaded["Close"]
+            )
+            close_series = pd.to_numeric(close_series, errors="coerce").dropna()
+            if not close_series.empty:
+                table.loc[symbol, "Previous Close"] = float(close_series.iloc[-1])
+        except Exception as exc:
+            errors[symbol] = str(exc)[:120]
+
+    # Fetch today's intraday candles separately for current price and OHLC.
+    # Five-minute bars provide the latest available traded price and today's
+    # session Open, High and Low. If no bars exist today, these fields stay blank.
+    today_prices = pd.DataFrame(index=symbols, columns=["Live Price", "Open", "High", "Low"], dtype="float64")
+    try:
+        intraday = yf.download(
+            tickers=tickers,
+            period="1d",
+            interval="5m",
+            group_by="ticker",
+            auto_adjust=False,
+            actions=False,
+            threads=True,
+            progress=False,
+        )
+        if intraday is not None and not intraday.empty:
+            intraday_index = pd.to_datetime(intraday.index)
+            if intraday_index.tz is not None:
+                intraday_dates = intraday_index.tz_convert(IST).date
+            else:
+                intraday_dates = intraday_index.date
+            today_mask = [value == today_ist for value in intraday_dates]
+            intraday = intraday.loc[today_mask]
+
+            for symbol in symbols:
+                ticker = f"{symbol}.NS"
+                try:
+                    if isinstance(intraday.columns, pd.MultiIndex):
+                        if ticker in intraday.columns.get_level_values(0):
+                            bars = intraday[ticker]
+                        elif ticker in intraday.columns.get_level_values(-1):
+                            bars = intraday.xs(ticker, axis=1, level=-1)
+                        else:
+                            continue
+                    else:
+                        if len(symbols) != 1:
+                            continue
+                        bars = intraday
+
+                    bars = bars.copy()
+                    for field in ["Open", "High", "Low", "Close"]:
+                        if field in bars.columns:
+                            bars[field] = pd.to_numeric(bars[field], errors="coerce")
+                    bars = bars.dropna(subset=["Close"])
+                    if bars.empty:
+                        continue
+                    today_prices.loc[symbol, "Live Price"] = bars["Close"].iloc[-1]
+                    today_prices.loc[symbol, "Open"] = bars["Open"].dropna().iloc[0] if bars["Open"].notna().any() else None
+                    today_prices.loc[symbol, "High"] = bars["High"].max()
+                    today_prices.loc[symbol, "Low"] = bars["Low"].min()
+                except Exception:
+                    continue
+    except Exception:
+        pass
+
+    table = table.rename_axis("Symbol").reset_index()
+    today_prices = today_prices.rename_axis("Symbol").reset_index()
+    table = table.merge(today_prices, on="Symbol", how="left")
+
+    # Rank each symbol's available 20 session lows from lowest to highest.
+    # Missing values are ignored; if fewer than five prices exist, remaining
+    # Green columns stay blank.
+    green_rows = []
+    for _, row in table.iterrows():
+        lowest_five = sorted(
+            pd.to_numeric(row[date_labels], errors="coerce").dropna().tolist()
+        )[:5]
+        green_rows.append(lowest_five + [None] * (5 - len(lowest_five)))
+
+    green_columns = [f"Green.{number}" for number in range(1, 6)]
+    green_table = pd.DataFrame(green_rows, columns=green_columns)
+    today_columns = ["Live Price", "Open", "High", "Low"]
+    table = pd.concat(
+        [table[["Symbol"] + today_columns], green_table, table[date_labels], table[["Previous Close"]]],
+        axis=1,
+    )
+
+    return table, ["Near Distance"] + today_columns + green_columns + date_labels, errors
+
+refresh_key = st.button("Refresh 6thSense Data", type="primary")
+if refresh_key:
+    fetch_last_20_lows.clear()
+
+with st.spinner("Fetching daily low prices for saved 6thSense symbols..."):
+    low_table, date_columns, fetch_errors = fetch_last_20_lows(
+        tuple(all_symbols), datetime.now(IST).strftime("%Y%m%d%H%M") if refresh_key else "cached"
+    )
+
+if not date_columns:
+    st.error("No completed daily market data was returned. Please try refreshing shortly.")
+    st.stop()
+
+# One selector controls which Green low is used for every symbol.
+green_columns = [f"Green.{number}" for number in range(1, 6)]
+distance_source = st.radio(
+    "Near Distance from",
+    options=green_columns,
+    index=0,
+    key="sixthsense_near_distance_source",
+    horizontal=True,
+)
+
+
+
+
+def build_zone_excel(dataframe, zone):
+    """Create one downloadable Excel workbook while retaining table font colours."""
+    from openpyxl import Workbook
+    from openpyxl.styles import Alignment, Font, PatternFill
+
+    export_df = dataframe.drop(columns=["__symbol_colour"], errors="ignore").copy()
+    workbook = Workbook()
+    worksheet = workbook.active
+    worksheet.title = zone[:31]
+
+    header_fill = "E8F5EC" if zone == "GREEN" else "FFE5E8"
+    header_font = "166534" if zone == "GREEN" else "991B1B"
+    for column_number, column_name in enumerate(export_df.columns, start=1):
+        cell = worksheet.cell(row=1, column=column_number, value=str(column_name))
+        cell.font = Font(name="Arial", bold=True, color=header_font)
+        cell.fill = PatternFill("solid", fgColor=header_fill)
+        cell.alignment = Alignment(horizontal="center")
+
+    symbol_colours = {
+        "index-green": "16803C",
+        "combined-blue": "2563EB",
+        "index-red": "DC2626",
+        "combined-orange": "F97316",
+    }
+    for row_number, (_, row) in enumerate(export_df.iterrows(), start=2):
+        original_row = dataframe.loc[row.name]
+        symbol_colour = symbol_colours.get(str(original_row.get("__symbol_colour", "")), "263445")
+        for column_number, column_name in enumerate(export_df.columns, start=1):
+            value = row[column_name]
+            if pd.isna(value):
+                value = None
+            elif hasattr(value, "item"):
+                value = value.item()
+
+            cell = worksheet.cell(row=row_number, column=column_number, value=value)
+            cell.font = Font(name="Arial", size=10, color="263445")
+            if column_name == "Symbol":
+                cell.font = Font(name="Arial", size=10, bold=True, color=symbol_colour)
+            elif str(column_name).startswith("Green."):
+                cell.font = Font(name="Arial", size=10, bold=True, color="16803C")
+            elif str(column_name).startswith("Red."):
+                cell.font = Font(name="Arial", size=10, bold=True, color="C0182B")
+            if isinstance(value, (int, float)):
+                cell.number_format = "0.00"
+
+    worksheet.freeze_panes = "A2"
+    worksheet.auto_filter.ref = worksheet.dimensions
+    for column_cells in worksheet.columns:
+        column_letter = column_cells[0].column_letter
+        max_length = max(len(str(cell.value or "")) for cell in column_cells)
+        worksheet.column_dimensions[column_letter].width = min(max(max_length + 3, 12), 24)
+
+    output = io.BytesIO()
+    workbook.save(output)
+    output.seek(0)
+    return output.getvalue()
+
+
+for index_name in INDEX_ORDER:
+    symbols = stocks[index_name]
+    index_table = low_table[low_table["Symbol"].isin(symbols)].copy()
+    if index_table.empty:
+        with st.expander(f"{index_name} · {len(symbols)} stocks", expanded=True):
+            st.warning("No prices were returned for this index.")
+        continue
+
+    total_live = pd.to_numeric(index_table["Live Price"], errors="coerce")
+    total_low = pd.to_numeric(index_table["Low"], errors="coerce")
+    total_high = pd.to_numeric(index_table["High"], errors="coerce")
+    total_previous_close = pd.to_numeric(index_table["Previous Close"], errors="coerce")
+    total_pct_chg = (
+        (total_live - total_previous_close)
+        / total_previous_close.where(total_previous_close != 0) * 100
+    ).sum(skipna=True)
+    total_l2h = (((total_live - total_low) / total_low.where(total_low != 0)) * 100).sum(skipna=True)
+    total_h2l = (((total_live - total_high) / total_high.where(total_high != 0)) * 100).sum(skipna=True)
+    l2h_values = ((total_live - total_low) / total_low.where(total_low != 0)) * 100
+    h2l_values = ((total_live - total_high) / total_high.where(total_high != 0)) * 100
+    l2h_above_one_count = int((l2h_values > 1).sum())
+    h2l_below_minus_one_count = int((h2l_values < -1).sum())
+    expander_label = (
+        f"{index_name} · {len(symbols)} stocks · L2H>1: :green[{l2h_above_one_count}] · H2L<-1: :red[{h2l_below_minus_one_count}]  \n"
+        f"% Chg: {total_pct_chg:+.2f}%  ·  L2H%: {total_l2h:+.2f}%  ·  H2L%: {total_h2l:+.2f}%"
+    )
+    with st.expander(expander_label, expanded=True):
+
+        # Use Yahoo Finance for both Live Price and percentage change.
+        # The Live Price comes from the latest available 5-minute intraday bar;
+        # percentage change is measured against the previous completed daily close.
+        live_prices = pd.to_numeric(index_table["Live Price"], errors="coerce")
+        previous_closes = pd.to_numeric(index_table["Previous Close"], errors="coerce")
+        pct_changes = (
+            (live_prices - previous_closes) /
+            previous_closes.where(previous_closes != 0)
+        ) * 100
+        pct_ranks = pct_changes.rank(method="min", ascending=False)
+        top_position_labels = []
+        for row_index, pct_change in pct_changes.items():
+            rank = pct_ranks.loc[row_index]
+            if pd.notna(pct_change) and pd.notna(rank) and rank <= 5:
+                top_position_labels.append(f"T{int(rank)} ({pct_change:.2f}%)")
+            else:
+                top_position_labels.append("-")
+        index_table["Top Positions"] = top_position_labels
+        # Previous Close is used internally for % change, not displayed.
+        index_table = index_table.drop(columns=["Previous Close"], errors="ignore")
+
+        # Recalculate Near Distance from the currently selected Green column.
+        def selected_distance(row):
+            live_price = pd.to_numeric(pd.Series([row.get("Live Price")]), errors="coerce").iloc[0]
+            reference_low = pd.to_numeric(pd.Series([row.get(distance_source)]), errors="coerce").iloc[0]
+            if pd.isna(live_price) or pd.isna(reference_low) or reference_low == 0:
+                return ""
+            distance_pct = ((live_price - reference_low) / reference_low) * 100
+            if distance_pct > 0:
+                return f"{distance_pct:.2f}% above"
+            if distance_pct < 0:
+                return f"{abs(distance_pct):.2f}% below"
+            return "0.00%"
+        index_table["Near Distance"] = index_table.apply(selected_distance, axis=1)
+        live_prices = pd.to_numeric(index_table["Live Price"], errors="coerce")
+        day_lows = pd.to_numeric(index_table["Low"], errors="coerce")
+        index_table["L2H%"] = (
+            (live_prices - day_lows) / day_lows.where(day_lows != 0)
+        ) * 100
+        day_highs = pd.to_numeric(index_table["High"], errors="coerce")
+        index_table["H2L%"] = (
+            (live_prices - day_highs) / day_highs.where(day_highs != 0)
+        ) * 100
+        index_table["% Chg"] = pct_changes
+
+        # Qualify against the current index averages and the averages across
+        # all three indexes. Per-index matches are green; combined matches blue.
+        for metric in ["% Chg", "L2H%", "H2L%"]:
+            index_table[metric] = pd.to_numeric(index_table[metric], errors="coerce")
+
+        index_means = {
+            metric: index_table[metric].mean()
+            for metric in ["% Chg", "L2H%", "H2L%"]
+        }
+        combined_data = low_table[low_table["Symbol"].isin(all_symbols)].copy()
+        combined_live = pd.to_numeric(combined_data["Live Price"], errors="coerce")
+        combined_prev = pd.to_numeric(combined_data["Previous Close"], errors="coerce")
+        combined_low = pd.to_numeric(combined_data["Low"], errors="coerce")
+        combined_high = pd.to_numeric(combined_data["High"], errors="coerce")
+        combined_metrics = pd.DataFrame({
+            "% Chg": (combined_live - combined_prev) / combined_prev.where(combined_prev != 0) * 100,
+            "L2H%": (combined_live - combined_low) / combined_low.where(combined_low != 0) * 100,
+            "H2L%": (combined_live - combined_high) / combined_high.where(combined_high != 0) * 100,
+        })
+        combined_means = combined_metrics.mean()
+        qualifies_index = (
+            (index_table["% Chg"] < index_means["% Chg"]) &
+            (index_table["L2H%"] > index_means["L2H%"]) &
+            (index_table["H2L%"] > index_means["H2L%"])
+        )
+        qualifies_combined = (
+            (index_table["% Chg"] < combined_means["% Chg"]) &
+            (index_table["L2H%"] > combined_means["L2H%"]) &
+            (index_table["H2L%"] > combined_means["H2L%"])
+        )
+        index_table["__symbol_colour"] = ""
+        index_table.loc[qualifies_index, "__symbol_colour"] = "index-green"
+        index_table.loc[qualifies_combined, "__symbol_colour"] = "combined-blue"
+        index_table = index_table[
+            ["Symbol", "L2H%", "H2L%", "% Chg", "Top Positions", "Near Distance"]
+            + [
+                column for column in index_table.columns
+                if column not in (
+                    "Symbol", "L2H%", "H2L%", "% Chg",
+                    "Top Positions", "Near Distance"
+                )
+            ]
+        ]
+
+        # Keep the internal colour flag through rendering, but never display or
+        # numerically convert it.
+        numeric_columns = [
+            column for column in index_table.columns
+            if column not in (
+                "Symbol", "Top Positions", "Near Distance", "__symbol_colour"
+            )
+        ]
+        green_columns = [f"Green.{number}" for number in range(1, 6)]
+        for column in numeric_columns:
+            index_table[column] = pd.to_numeric(index_table[column], errors="coerce")
+
+        # Render a sortable HTML table because Streamlit's dataframe grid does not
+        # expose reliable per-column header font styling. The selected Green heading
+        # is highlighted directly, and sorting remains available on every heading.
+        import html as html_lib
+        import json
+
+        # Keep the internal colour flag for rendering, but never display it as a table column.
+        headers = [column for column in index_table.columns if column != "__symbol_colour"]
+        header_html = "".join(
+            '<th class="selected-green" data-col="' + str(i) + '">' + html_lib.escape(str(column)) + ' <span class="sort-mark"></span></th>'
+            if column == distance_source
+            else '<th data-col="' + str(i) + '">' + html_lib.escape(str(column)) + ' <span class="sort-mark"></span></th>'
+            for i, column in enumerate(headers)
+        )
+
+        body_rows = []
+        for _, data_row in index_table.iterrows():
+            cells = []
+            for column in headers:
+                value = data_row[column]
+                if pd.isna(value):
+                    display_value = ""
+                    sort_value = ""
+                elif column == "Symbol":
+                    display_value = str(value)
+                    sort_value = str(value).lower()
+                elif column == "Near Distance":
+                    display_value = str(value)
+                    try:
+                        # Sort by absolute distance from the selected Green price:
+                        # the closest percentages come first, whether above or below.
+                        distance_number = abs(float(str(value).split("%", 1)[0]))
+                        sort_value = str(distance_number)
+                    except (TypeError, ValueError):
+                        sort_value = ""
+                elif column == "Top Positions":
+                    display_value = str(value)
+                    try:
+                        sort_value = str(float(display_value.split("(", 1)[1].split("%", 1)[0]))
+                    except (IndexError, TypeError, ValueError):
+                        sort_value = ""
+                else:
+                    number = float(value)
+                    display_value = f"{number:.2f}"
+                    sort_value = str(number)
+                cell_class = "green-value" if column in green_columns else ""
+                if column == "Symbol":
+                    symbol_colour = data_row.get("__symbol_colour", "")
+                    cell_class = (cell_class + " " + symbol_colour).strip()
+                cells.append(
+                    '<td class="' + cell_class + '" data-sort="' +
+                    html_lib.escape(sort_value, quote=True) + '">' +
+                    html_lib.escape(display_value) + '</td>'
+                )
+            body_rows.append("<tr>" + "".join(cells) + "</tr>")
+
+        table_html = """
+        <style>
+          * { box-sizing: border-box; }
+          .table-wrap { width: 100%; overflow: auto; max-height: 560px; border: 1px solid #e2e8f0; border-radius: 8px; background: white; }
+          table { border-collapse: separate; border-spacing: 0; width: max-content; min-width: 100%; font-family: Arial, sans-serif; font-size: 13px; white-space: nowrap; }
+          thead th { position: sticky; top: 0; z-index: 2; background: #f1f5f9; color: #263445; font-weight: 700; padding: 9px 10px; border-bottom: 1px solid #cbd5e1; text-align: right; cursor: pointer; user-select: none; }
+          thead th:first-child, tbody td:first-child { text-align: left; position: sticky; left: 0; }
+          thead th:first-child { z-index: 4; }
+          tbody td { padding: 8px 10px; border-bottom: 1px solid #edf1f5; text-align: right; color: #273444; background: white; }
+          tbody td:first-child { z-index: 1; font-weight: 600; }
+          tbody tr:hover td { background: #f8fafc; }
+          thead th.selected-green { color: #16803c !important; font-weight: 800 !important; background: #e8f5ec; }
+          tbody td.green-value { color: #16803c !important; font-weight: 700 !important; }
+          tbody td.index-green { color: #16803c !important; font-weight: 800 !important; }
+          tbody td.combined-blue { color: #2563eb !important; font-weight: 800 !important; }
+          .sort-mark { color: #64748b; font-size: 10px; }
+        </style>
+        <div class="table-wrap">
+          <table id="index-table">
+            <thead><tr>__HEADERS__</tr></thead>
+            <tbody>__ROWS__</tbody>
+          </table>
+        </div>
+        <script>
+          (function () {
+            const table = document.getElementById("index-table");
+            const headers = table.querySelectorAll("thead th");
+            const tbody = table.querySelector("tbody");
+            let activeColumn = -1;
+            let ascending = true;
+            headers.forEach((header) => {
+              header.addEventListener("click", () => {
+                const column = Number(header.dataset.col);
+                ascending = column === activeColumn ? !ascending : true;
+                activeColumn = column;
+                const rows = Array.from(tbody.querySelectorAll("tr"));
+                rows.sort((a, b) => {
+                  const av = a.children[column].dataset.sort || "";
+                  const bv = b.children[column].dataset.sort || "";
+                  const an = Number(av);
+                  const bn = Number(bv);
+                  // Keep missing values at the bottom in either sort direction.
+                  if (av === "" && bv !== "") return 1;
+                  if (av !== "" && bv === "") return -1;
+                  if (av === "" && bv === "") return 0;
+                  let comparison;
+                  if (Number.isFinite(an) && Number.isFinite(bn)) {
+                    comparison = an - bn;
+                  } else {
+                    comparison = av.localeCompare(bv, undefined, {numeric: true});
+                  }
+                  return (ascending ? 1 : -1) * comparison;
+                });
+                rows.forEach((row) => tbody.appendChild(row));
+                headers.forEach((item) => item.querySelector(".sort-mark").textContent = "");
+                header.querySelector(".sort-mark").textContent = ascending ? "▲" : "▼";
+              });
+            });
+          })();
+        </script>
+        """.replace("__HEADERS__", header_html).replace("__ROWS__", "".join(body_rows))
+        st.components.v1.html(table_html, height=580, scrolling=True)
+
+        st.download_button(
+            label="Download Excel",
+            data=build_zone_excel(index_table, "GREEN"),
+            file_name="6thsense_green_zone.xlsx",
+            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            key="download_6thsense_green_table",
+            use_container_width=True,
+        )
+
+failed_symbols = [symbol for symbol in all_symbols if symbol in fetch_errors]
+if failed_symbols:
+    with st.expander(f"Data unavailable for {len(failed_symbols)} stock(s)"):
+        st.write(", ".join(failed_symbols))
+        st.caption("These symbols did not return usable daily low-price data from Yahoo Finance.")
