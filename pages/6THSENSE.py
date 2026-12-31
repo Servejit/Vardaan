@@ -630,7 +630,7 @@ for index_name in INDEX_ORDER:
                 index_label = f"{symbol_index} (T{int(index_rank)})"
             else:
                 index_label = symbol_index
-            top_position_labels.append(f"{manual_label} {index_label}")
+            top_position_labels.append(f"{index_label} {manual_label}")
         index_table["Top Positions"] = top_position_labels
         # Previous Close is used internally for % change, not displayed.
         index_table = index_table.drop(columns=["Previous Close"], errors="ignore")
