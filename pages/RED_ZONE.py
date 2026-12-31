@@ -365,20 +365,12 @@ for index_name in INDEX_ORDER:
     l2h_values = ((total_live - total_low) / total_low.where(total_low != 0)) * 100
     h2l_values = ((total_live - total_high) / total_high.where(total_high != 0)) * 100
     l2h_above_one_count = int((l2h_values > 1).sum())
-    h2l_above_one_count = int((h2l_values > 1).sum())
-    with st.expander(f"{index_name} · {len(symbols)} stocks", expanded=True):
-        count_left, count_right = st.columns(2)
-        with count_left:
-            st.markdown(f"**:green[L2H>1= {l2h_above_one_count}]**")
-        with count_right:
-            st.markdown(f"**:red[H2L>1= {h2l_above_one_count}]**")
-
-        value_left, value_right = st.columns(2)
-        with value_left:
-            st.markdown(f"**:green[L2H% = {total_l2h:+.2f}]**")
-        with value_right:
-            st.markdown(f"**:red[H2L% = {total_h2l:+.2f}]**")
-        st.caption(f"% Chg = {total_pct_chg:+.2f}%")
+    h2l_below_minus_one_count = int((h2l_values < -1).sum())
+    expander_label = (
+        f"{index_name} · {len(symbols)} stocks · L2H>1: :green[{l2h_above_one_count}] · H2L<-1: :red[{h2l_below_minus_one_count}]  \\n"
+        f"% Chg: {total_pct_chg:+.2f}%  ·  L2H%: {total_l2h:+.2f}%  ·  H2L%: {total_h2l:+.2f}%"
+    )
+    with st.expander(expander_label, expanded=True):
 
         live_prices = pd.to_numeric(index_table["Live Price"], errors="coerce")
         previous_closes = pd.to_numeric(
