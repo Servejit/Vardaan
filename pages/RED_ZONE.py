@@ -60,7 +60,7 @@ st.markdown(
 )
 
 # Show only the active dashboard heading; tapping it advances to the next dashboard.
-st.page_link("pages/INDEX_TOPPERS.py", label="RED ZONE", icon="🔴")
+st.page_link("pages/6THSENSE.py", label="RED ZONE", icon="🔴")
 
 if not STOCKLIST_FILE.exists():
     st.error("stocklist.csv was not found. Keep it in the repository root folder.")
