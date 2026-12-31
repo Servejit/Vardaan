@@ -614,6 +614,7 @@ for index_name in INDEX_ORDER:
         ) * 100
         pct_ranks = pct_changes.rank(method="min", ascending=False)
         top_position_labels = []
+        index_position_labels = []
         for row_index, pct_change in pct_changes.items():
             manual_rank = pct_ranks.loc[row_index]
             if pd.notna(pct_change) and pd.notna(manual_rank) and manual_rank <= 5:
@@ -630,8 +631,10 @@ for index_name in INDEX_ORDER:
                 index_label = f"{symbol_index} (T{int(index_rank)})"
             else:
                 index_label = symbol_index
-            top_position_labels.append(f"{manual_label} {index_label}")
+            top_position_labels.append(manual_label)
+            index_position_labels.append(index_label)
         index_table["Top Positions"] = top_position_labels
+        index_table["Index Position"] = index_position_labels
         # Previous Close is used internally for % change, not displayed.
         index_table = index_table.drop(columns=["Previous Close"], errors="ignore")
 
@@ -693,12 +696,12 @@ for index_name in INDEX_ORDER:
         index_table.loc[qualifies_index, "__symbol_colour"] = "index-green"
         index_table.loc[qualifies_combined, "__symbol_colour"] = "combined-blue"
         index_table = index_table[
-            ["Symbol", "L2H%", "H2L%", "% Chg", "Top Positions", "Near Distance"]
+            ["Symbol", "L2H%", "H2L%", "% Chg", "Top Positions", "Index Position", "Near Distance"]
             + [
                 column for column in index_table.columns
                 if column not in (
                     "Symbol", "L2H%", "H2L%", "% Chg",
-                    "Top Positions", "Near Distance"
+                    "Top Positions", "Index Position", "Near Distance"
                 )
             ]
         ]
@@ -708,7 +711,7 @@ for index_name in INDEX_ORDER:
         numeric_columns = [
             column for column in index_table.columns
             if column not in (
-                "Symbol", "Top Positions", "Near Distance", "__symbol_colour"
+                "Symbol", "Top Positions", "Index Position", "Near Distance", "__symbol_colour"
             )
         ]
         green_columns = [f"Green.{number}" for number in range(1, 6)]
@@ -750,7 +753,7 @@ for index_name in INDEX_ORDER:
                         sort_value = str(distance_number)
                     except (TypeError, ValueError):
                         sort_value = ""
-                elif column == "Top Positions":
+                elif column in ("Top Positions", "Index Position"):
                     display_value = str(value)
                     try:
                         sort_value = str(float(display_value.split("(", 1)[1].split("%", 1)[0]))
