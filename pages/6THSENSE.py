@@ -29,4 +29,4 @@ st.markdown(
 )
 
 # Return to the first dashboard; 6thSense is the last page in the cycle.
-st.page_link("pages/INDEX_TOPPERS.py", label="6THSENSE", icon="✨")
+st.page_link("pages/INDEX_TOPPERS.py", label="6thSense", icon="✨")
