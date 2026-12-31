@@ -169,7 +169,7 @@ except Exception as exc:
 with st.expander(f"Manage Manual Symbols · {len(manual_symbols)} saved", expanded=False):
     with st.form("add_manual_symbols_form", clear_on_submit=True):
         symbols_text = st.text_area(
-            "Symbols", placeholder="ADANIENSOL\\nASIANPAINT\\nAUROPHARMA",
+            "Symbols", placeholder="ADANIENSOL\nASIANPAINT\nAUROPHARMA",
             height=150, label_visibility="collapsed")
         add_clicked = st.form_submit_button("Add Symbols", use_container_width=True)
     if add_clicked:
