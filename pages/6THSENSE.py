@@ -93,20 +93,25 @@ st.markdown(
         box-shadow: 0 0 0 0.2rem rgba(22, 128, 60, 0.25) !important;
     }
 
-    /* Keep the 6thSense refresh button blue, independently of green actions. */
-    .st-key-refresh_6thsense_data button,
-    .st-key-refresh_6thsense_data button[kind="primary"] {
+    /* 6thSense refresh button: blue. Use secondary to avoid the global green primary style. */
+    div.stButton.st-key-refresh_6thsense_data > button,
+    div.stButton.st-key-refresh_6thsense_data > button[data-testid="stBaseButton-secondary"],
+    .st-key-refresh_6thsense_data div.stButton > button {
+        background: #2563eb !important;
         background-color: #2563eb !important;
-        border-color: #2563eb !important;
+        border: 1px solid #2563eb !important;
         color: #ffffff !important;
         font-weight: 700 !important;
     }
-    .st-key-refresh_6thsense_data button:hover {
+    div.stButton.st-key-refresh_6thsense_data > button:hover,
+    .st-key-refresh_6thsense_data div.stButton > button:hover {
+        background: #1d4ed8 !important;
         background-color: #1d4ed8 !important;
         border-color: #1d4ed8 !important;
         color: #ffffff !important;
     }
-    .st-key-refresh_6thsense_data button:focus {
+    div.stButton.st-key-refresh_6thsense_data > button:focus,
+    .st-key-refresh_6thsense_data div.stButton > button:focus {
         box-shadow: 0 0 0 0.2rem rgba(37, 99, 235, 0.25) !important;
     }
 
@@ -493,7 +498,7 @@ all_index_symbols = sorted({
     for symbol in index_rank_members.get(index_name, [])
 })
 
-refresh_key = st.button("Refresh 6thSense Data", type="primary", key="refresh_6thsense_data")
+refresh_key = st.button("Refresh 6thSense Data", type="secondary", key="refresh_6thsense_data")
 if refresh_key:
     fetch_last_20_lows.clear()
     fetch_full_index_rank_data.clear()
