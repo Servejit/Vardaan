@@ -377,6 +377,7 @@ if bool(st.session_state.is_admin):
 pages.extend([
     st.Page("pages/GREEN_ZONE.py", title="GREEN ZONE", icon="🟢", default=False),
     st.Page("pages/RED_ZONE.py", title="RED ZONE", icon="🔴"),
+    st.Page("pages/6THSENSE.py", title="6thSense", icon="✨"),
 ])
 selected_page = st.navigation(pages, position="sidebar")
 selected_page.run()
