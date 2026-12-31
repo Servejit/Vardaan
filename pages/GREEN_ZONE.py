@@ -381,9 +381,14 @@ for index_name in INDEX_ORDER:
     ).sum(skipna=True)
     total_l2h = (((total_live - total_low) / total_low.where(total_low != 0)) * 100).sum(skipna=True)
     total_h2l = (((total_live - total_high) / total_high.where(total_high != 0)) * 100).sum(skipna=True)
+    l2h_values = ((total_live - total_low) / total_low.where(total_low != 0)) * 100
+    h2l_values = ((total_live - total_high) / total_high.where(total_high != 0)) * 100
+    l2h_above_one_count = int((l2h_values > 1).sum())
+    h2l_below_minus_one_count = int((h2l_values < -1).sum())
     expander_label = (
         f"{index_name} · {len(symbols)} stocks  \n"
-        f"% Chg: {total_pct_chg:+.2f}%  ·  L2H%: {total_l2h:+.2f}%  ·  H2L%: {total_h2l:+.2f}%"
+        f"% Chg: {total_pct_chg:+.2f}%  ·  L2H%: {total_l2h:+.2f}%  ·  H2L%: {total_h2l:+.2f}%  \n"
+        f"L2H>1: {l2h_above_one_count}  ·  H2L<-1: {h2l_below_minus_one_count}"
     )
     with st.expander(expander_label, expanded=True):
 
