@@ -381,9 +381,114 @@ def fetch_last_20_lows(symbols, refresh_key):
 
     return table, ["Near Distance"] + today_columns + green_columns + date_labels, errors
 
+
+# Map every manually entered symbol to its index and calculate its % change
+# rank against the complete membership of that index.
+@st.cache_data(ttl=900, show_spinner=False)
+def fetch_full_index_rank_data(index_symbols, refresh_key):
+    symbols = list(index_symbols)
+    if not symbols:
+        return {}
+    tickers = [f"{symbol}.NS" for symbol in symbols]
+    today_ist = datetime.now(IST).date()
+
+    daily = yf.download(
+        tickers=tickers, period="5d", interval="1d", group_by="ticker",
+        auto_adjust=False, actions=False, threads=True, progress=False,
+    )
+    intraday = yf.download(
+        tickers=tickers, period="1d", interval="5m", group_by="ticker",
+        auto_adjust=False, actions=False, threads=True, progress=False,
+    )
+
+    def ticker_frame(data, ticker, single_ticker=False):
+        if data is None or data.empty:
+            return pd.DataFrame()
+        if isinstance(data.columns, pd.MultiIndex):
+            if ticker in data.columns.get_level_values(0):
+                return data[ticker].copy()
+            if ticker in data.columns.get_level_values(-1):
+                return data.xs(ticker, axis=1, level=-1).copy()
+            return pd.DataFrame()
+        return data.copy() if single_ticker else pd.DataFrame()
+
+    changes = {}
+    for symbol in symbols:
+        ticker = f"{symbol}.NS"
+        try:
+            daily_frame = ticker_frame(daily, ticker, len(symbols) == 1)
+            intraday_frame = ticker_frame(intraday, ticker, len(symbols) == 1)
+            if daily_frame.empty or "Close" not in daily_frame:
+                continue
+            daily_frame = daily_frame.copy()
+            daily_frame.index = pd.to_datetime(daily_frame.index)
+            completed = daily_frame[
+                [pd.Timestamp(value).date() < today_ist for value in daily_frame.index]
+            ]
+            closes = pd.to_numeric(completed["Close"], errors="coerce").dropna()
+            if closes.empty:
+                continue
+            previous_close = float(closes.iloc[-1])
+
+            if intraday_frame.empty or "Close" not in intraday_frame:
+                continue
+            intraday_frame = intraday_frame.copy()
+            intraday_index = pd.to_datetime(intraday_frame.index)
+            if intraday_index.tz is not None:
+                bar_dates = intraday_index.tz_convert(IST).date
+            else:
+                bar_dates = intraday_index.date
+            intraday_frame = intraday_frame.loc[[value == today_ist for value in bar_dates]]
+            live_closes = pd.to_numeric(intraday_frame["Close"], errors="coerce").dropna()
+            if live_closes.empty or previous_close == 0:
+                continue
+            live_price = float(live_closes.iloc[-1])
+            changes[symbol] = ((live_price - previous_close) / previous_close) * 100
+        except Exception:
+            continue
+    return changes
+
+
+# Load the full index membership list. Symbols outside these indexes are
+# labelled Other and intentionally have no index rank.
+try:
+    membership_df = pd.read_csv(STOCKLIST_FILE)
+    membership_df["Index"] = membership_df["Index"].astype(str).str.strip()
+    membership_df["Symbol"] = membership_df["Symbol"].astype(str).str.strip().str.upper()
+    membership_df = membership_df.dropna(subset=["Index", "Symbol"])
+    symbol_to_index = {}
+    for _, membership_row in membership_df.iterrows():
+        symbol_to_index.setdefault(membership_row["Symbol"], membership_row["Index"])
+    index_rank_members = {
+        index_name: sorted(group["Symbol"].dropna().astype(str).str.upper().unique().tolist())
+        for index_name, group in membership_df.groupby("Index")
+    }
+except Exception:
+    symbol_to_index = {}
+    index_rank_members = {}
+
+all_index_symbols = sorted({
+    symbol for members in index_rank_members.values() for symbol in members
+})
+
 refresh_key = st.button("Refresh 6thSense Data", type="primary")
 if refresh_key:
     fetch_last_20_lows.clear()
+    fetch_full_index_rank_data.clear()
+
+with st.spinner("Checking % change ranks across the full indexes..."):
+    full_index_changes = fetch_full_index_rank_data(
+        tuple(all_index_symbols),
+        datetime.now(IST).strftime("%Y%m%d%H%M") if refresh_key else "cached"
+    )
+index_rank_lookup = {}
+for index_name, members in index_rank_members.items():
+    member_changes = pd.Series({
+        symbol: full_index_changes.get(symbol)
+        for symbol in members
+    }, dtype="float64").dropna()
+    member_ranks = member_changes.rank(method="min", ascending=False)
+    index_rank_lookup[index_name] = member_ranks.to_dict()
 
 with st.spinner("Fetching daily low prices for saved 6thSense symbols..."):
     low_table, date_columns, fetch_errors = fetch_last_20_lows(
@@ -505,11 +610,22 @@ for index_name in INDEX_ORDER:
         pct_ranks = pct_changes.rank(method="min", ascending=False)
         top_position_labels = []
         for row_index, pct_change in pct_changes.items():
-            rank = pct_ranks.loc[row_index]
-            if pd.notna(pct_change) and pd.notna(rank) and rank <= 5:
-                top_position_labels.append(f"T{int(rank)} ({pct_change:.2f}%)")
+            manual_rank = pct_ranks.loc[row_index]
+            if pd.notna(pct_change) and pd.notna(manual_rank) and manual_rank <= 5:
+                manual_label = f"T{int(manual_rank)} ({pct_change:.2f}%)"
             else:
-                top_position_labels.append("-")
+                manual_label = "-"
+
+            symbol = str(index_table.loc[row_index, "Symbol"]).upper()
+            symbol_index = symbol_to_index.get(symbol, "Other")
+            index_rank = index_rank_lookup.get(symbol_index, {}).get(symbol)
+            if symbol_index == "Other":
+                index_label = "Other"
+            elif pd.notna(index_rank):
+                index_label = f"{symbol_index} (T{int(index_rank)})"
+            else:
+                index_label = symbol_index
+            top_position_labels.append(f"{manual_label} {index_label}")
         index_table["Top Positions"] = top_position_labels
         # Previous Close is used internally for % change, not displayed.
         index_table = index_table.drop(columns=["Previous Close"], errors="ignore")
