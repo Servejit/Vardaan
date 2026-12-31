@@ -628,7 +628,7 @@ for index_name in INDEX_ORDER:
             if symbol_index == "Other":
                 index_label = "Other"
             elif pd.notna(index_rank):
-                index_label = f"{symbol_index} (T{int(index_rank)})"
+                index_label = f"T{int(index_rank)}, {symbol_index}"
             else:
                 index_label = symbol_index
             top_position_labels.append(manual_label)
@@ -753,7 +753,13 @@ for index_name in INDEX_ORDER:
                         sort_value = str(distance_number)
                     except (TypeError, ValueError):
                         sort_value = ""
-                elif column in ("Top Positions", "Index Position"):
+                elif column == "Index Position":
+                    display_value = str(value)
+                    try:
+                        sort_value = str(int(display_value.split(",", 1)[0].strip().lstrip("T")))
+                    except (IndexError, TypeError, ValueError):
+                        sort_value = ""
+                elif column == "Top Positions":
                     display_value = str(value)
                     try:
                         sort_value = str(float(display_value.split("(", 1)[1].split("%", 1)[0]))
