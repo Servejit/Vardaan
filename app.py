@@ -367,14 +367,15 @@ with account_col:
 
 
 pages = [
-    st.Page("pages/MASTER_EXCEL.py", title="MASTER EXCEL", icon="📘", default=bool(st.session_state.is_admin)),
+    st.Page("pages/INDEX_TOPPERS.py", title="INDEX TOPPERS", icon="📊", default=True),
+    st.Page("pages/MASTER_EXCEL.py", title="MASTER EXCEL", icon="📘", default=False),
 ]
 if bool(st.session_state.is_admin):
     pages.append(
         st.Page("pages/USER_MANAGEMENT.py", title="USER MANAGEMENT", icon="👥")
     )
 pages.extend([
-    st.Page("pages/GREEN_ZONE.py", title="GREEN ZONE", icon="🟢", default=not bool(st.session_state.is_admin)),
+    st.Page("pages/GREEN_ZONE.py", title="GREEN ZONE", icon="🟢", default=False),
     st.Page("pages/RED_ZONE.py", title="RED ZONE", icon="🔴"),
 ])
 selected_page = st.navigation(pages, position="sidebar")
