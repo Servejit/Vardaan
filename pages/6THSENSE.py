@@ -11,8 +11,8 @@ import yfinance as yf
 
 
 st.set_page_config(
-    page_title="Green Zone",
-    page_icon="🟢",
+    page_title="6thSense",
+    page_icon="✨",
     layout="wide",
 )
 
@@ -174,7 +174,7 @@ with st.expander(f"Manage Manual Symbols · {len(manual_symbols)} saved", expand
         add_clicked = st.form_submit_button("Add Symbols", use_container_width=True)
     if add_clicked:
         incoming = []
-        for line in symbols_text.replace(",", "\\n").splitlines():
+        for line in symbols_text.replace(",", "\n").splitlines():
             symbol = line.strip().upper()
             if symbol and symbol not in incoming:
                 incoming.append(symbol)
