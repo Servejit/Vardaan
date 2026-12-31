@@ -11,7 +11,6 @@ BRANCH = "main"
 DATA_PATH = "data/manual_symbols.json"
 API_URL = f"https://api.github.com/repos/{REPOSITORY}/contents/{DATA_PATH}"
 
-
 st.markdown(
     """
     <style>
@@ -38,7 +37,6 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-# Return to the first dashboard; 6thSense is the last page in the cycle.
 st.page_link("pages/INDEX_TOPPERS.py", label="6thSense", icon="✨")
 st.subheader("Manual Symbols")
 
@@ -98,10 +96,9 @@ def save_symbols(symbols, current_sha):
 
 if not github_token:
     st.error(
-        "Persistent symbol storage needs a GitHub token. "
-        "Add GITHUB_TOKEN to the Streamlit app secrets. "
-        "The token must have Contents: Read and write permission "
-        "for this repository."
+        "Persistent symbol storage needs a GitHub token. Add GITHUB_TOKEN "
+        "to the Streamlit app secrets with Contents: Read and write "
+        "permission for this repository."
     )
     st.stop()
 
@@ -111,45 +108,92 @@ except Exception as exc:
     st.error(f"Could not load saved symbols from GitHub: {exc}")
     st.stop()
 
-with st.form("add_manual_symbol_form", clear_on_submit=True):
-    new_symbol = st.text_input(
-        "Enter symbol",
-        placeholder="Example: RELIANCE",
-        help="Enter one NSE symbol at a time, without the .NS suffix.",
+st.markdown("**Add symbols**")
+st.caption("Enter one symbol per line. You can paste a whole list at once.")
+with st.form("add_manual_symbols_form", clear_on_submit=True):
+    symbols_text = st.text_area(
+        "Symbols",
+        placeholder="ADANIENSOL\nASIANPAINT\nAUROPHARMA",
+        height=180,
+        label_visibility="collapsed",
     )
-    add_clicked = st.form_submit_button("Add Symbol", use_container_width=True)
+    add_clicked = st.form_submit_button(
+        "Add Symbols", use_container_width=True
+    )
 
 if add_clicked:
-    symbol = new_symbol.strip().upper()
-    if not symbol:
-        st.warning("Enter a symbol first.")
-    elif any(ch.isspace() for ch in symbol):
-        st.warning("Enter only one symbol at a time.")
-    elif symbol in symbols:
-        st.info(f"{symbol} is already in the saved list.")
-    else:
-        updated = symbols + [symbol]
-        try:
-            save_symbols(updated, file_sha)
-            st.success(f"{symbol} added and saved.")
-            st.rerun()
-        except Exception as exc:
-            st.error(f"Could not save {symbol}: {exc}")
+    incoming = []
+    for line in symbols_text.replace(",", "\n").splitlines():
+        symbol = line.strip().upper()
+        if symbol and symbol not in incoming:
+            incoming.append(symbol)
 
-st.markdown("**Saved Symbols**")
+    if not incoming:
+        st.warning("Enter at least one symbol.")
+    else:
+        added = [symbol for symbol in incoming if symbol not in symbols]
+        if not added:
+            st.info("All entered symbols are already saved.")
+        else:
+            try:
+                save_symbols(symbols + added, file_sha)
+                st.success(f"Added {len(added)} symbol(s): {', '.join(added)}")
+                st.rerun()
+            except Exception as exc:
+                st.error(f"Could not save symbols: {exc}")
+
+st.divider()
+st.markdown(f"**Saved Symbols ({len(symbols)})**")
+
 if not symbols:
     st.caption("No manual symbols added yet.")
 else:
-    for index, symbol in enumerate(symbols):
-        symbol_col, remove_col = st.columns([5, 1])
-        with symbol_col:
-            st.write(f"**{symbol}**")
-        with remove_col:
-            if st.button("Remove", key=f"remove_manual_symbol_{index}"):
-                updated = [item for item in symbols if item != symbol]
+    selected_to_delete = st.multiselect(
+        "Select symbols to delete",
+        options=symbols,
+        key="manual_symbols_to_delete",
+    )
+    delete_col, all_col = st.columns(2)
+
+    with delete_col:
+        delete_selected = st.button(
+            "Delete Selected",
+            use_container_width=True,
+            disabled=not selected_to_delete,
+        )
+    with all_col:
+        delete_all = st.button(
+            "Delete All",
+            use_container_width=True,
+        )
+
+    if delete_selected:
+        updated = [s for s in symbols if s not in selected_to_delete]
+        try:
+            save_symbols(updated, file_sha)
+            st.success(f"Deleted {len(selected_to_delete)} symbol(s).")
+            st.rerun()
+        except Exception as exc:
+            st.error(f"Could not delete selected symbols: {exc}")
+
+    if delete_all:
+        st.session_state["confirm_delete_all_manual_symbols"] = True
+
+    if st.session_state.get("confirm_delete_all_manual_symbols", False):
+        st.warning("This will remove every saved manual symbol.")
+        confirm_col, cancel_col = st.columns(2)
+        with confirm_col:
+            if st.button("Confirm Delete All", type="primary", use_container_width=True):
                 try:
-                    save_symbols(updated, file_sha)
-                    st.success(f"{symbol} removed.")
+                    save_symbols([], file_sha)
+                    st.session_state["confirm_delete_all_manual_symbols"] = False
+                    st.success("All manual symbols deleted.")
                     st.rerun()
                 except Exception as exc:
-                    st.error(f"Could not remove {symbol}: {exc}")
+                    st.error(f"Could not delete all symbols: {exc}")
+        with cancel_col:
+            if st.button("Cancel", use_container_width=True):
+                st.session_state["confirm_delete_all_manual_symbols"] = False
+                st.rerun()
+
+    st.write(" · ".join(symbols))
