@@ -386,7 +386,7 @@ for index_name in INDEX_ORDER:
     l2h_above_one_count = int((l2h_values > 1).sum())
     h2l_below_minus_one_count = int((h2l_values < -1).sum())
     expander_label = (
-        f"{index_name} · {len(symbols)} stocks · L2H>1: {l2h_above_one_count} · H2L<-1: {h2l_below_minus_one_count}  \n"
+        f"{index_name} · {len(symbols)} stocks · L2H>1: :green[{l2h_above_one_count}] · H2L<-1: :red[{h2l_below_minus_one_count}]  \n"
         f"% Chg: {total_pct_chg:+.2f}%  ·  L2H%: {total_l2h:+.2f}%  ·  H2L%: {total_h2l:+.2f}%"
     )
     with st.expander(expander_label, expanded=True):
