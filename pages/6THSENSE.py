@@ -467,8 +467,13 @@ except Exception:
     symbol_to_index = {}
     index_rank_members = {}
 
+needed_index_names = {
+    symbol_to_index.get(symbol, "Other") for symbol in manual_symbols
+} - {"Other"}
 all_index_symbols = sorted({
-    symbol for members in index_rank_members.values() for symbol in members
+    symbol
+    for index_name in needed_index_names
+    for symbol in index_rank_members.get(index_name, [])
 })
 
 refresh_key = st.button("Refresh 6thSense Data", type="primary")
