@@ -367,10 +367,19 @@ for index_name in INDEX_ORDER:
     l2h_above_one_count = int((l2h_values > 1).sum())
     h2l_below_minus_one_count = int((h2l_values < -1).sum())
     expander_label = (
-        f"{index_name} · {len(symbols)} stocks · L2H>1: :green[{l2h_above_one_count}] · H2L<-1: :red[{h2l_below_minus_one_count}]  \n"
-        f"% Chg: {total_pct_chg:+.2f}%  ·  L2H%: {total_l2h:+.2f}%  ·  H2L%: {total_h2l:+.2f}%"
+        f"{index_name} · L2H>1: :green[{l2h_above_one_count}] · H2L<-1: :red[{h2l_below_minus_one_count}]"
     )
     with st.expander(expander_label, expanded=True):
+        metric_columns = st.columns(3)
+        for metric_column, metric_label, metric_value in zip(
+            metric_columns,
+            ("% Chg", "L2H%", "H2L%"),
+            (total_pct_chg, total_l2h, total_h2l),
+        ):
+            with metric_column:
+                st.markdown(
+                    f"**{metric_label}**  \\n{metric_value:+.2f}%"
+                )
 
         live_prices = pd.to_numeric(index_table["Live Price"], errors="coerce")
         previous_closes = pd.to_numeric(
