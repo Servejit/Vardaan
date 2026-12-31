@@ -103,7 +103,13 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-st.page_link("pages/RED_ZONE.py", label="GREEN ZONE", icon="🟢")
+nav_cols = st.columns(3)
+with nav_cols[0]:
+    st.page_link("pages/INDEX_TOPPERS.py", label="INDEX TOPPERS", icon="📊")
+with nav_cols[1]:
+    st.page_link("pages/GREEN_ZONE.py", label="GREEN ZONE", icon="🟢")
+with nav_cols[2]:
+    st.page_link("pages/RED_ZONE.py", label="RED ZONE", icon="🔴")
 
 
 if not STOCKLIST_FILE.exists():
