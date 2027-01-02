@@ -541,7 +541,7 @@ if not date_columns:
 # Green.1 cycles through the five ranked reference prices.
 green_columns = [f"Green.{number}" for number in range(1, 6)]
 st.session_state.setdefault("sixthsense_green_sequence", 0)
-if st.button(f"Green.{st.session_state.sixthsense_green_sequence + 1}", key="sixthsense_green_sequence_button", type="primary", use_container_width=True):
+if st.button(f"Green.{st.session_state.sixthsense_green_sequence + 1}", key="sixthsense_green_sequence_button", type="primary"):
     st.session_state.sixthsense_green_sequence = (st.session_state.sixthsense_green_sequence + 1) % 5
     st.rerun()
 distance_source = green_columns[st.session_state.sixthsense_green_sequence]
