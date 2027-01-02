@@ -307,6 +307,21 @@ def fetch_last_20_lows(symbols, refresh_key):
                             if len(symbols) != 1:
                                 continue
                             daily_bars = today_rows
+                        # If Yahoo has not published today's daily candle yet
+                        # (or it is a weekend/holiday), retain the latest completed
+                        # trading session's final OHLC and close instead of blanks.
+                        if daily_bars.empty:
+                            if isinstance(downloaded.columns, pd.MultiIndex):
+                                if ticker in downloaded.columns.get_level_values(0):
+                                    daily_bars = downloaded[ticker].tail(1)
+                                elif ticker in downloaded.columns.get_level_values(-1):
+                                    daily_bars = downloaded.xs(ticker, axis=1, level=-1).tail(1)
+                                else:
+                                    continue
+                            else:
+                                if len(symbols) != 1:
+                                    continue
+                                daily_bars = downloaded.tail(1)
                         if daily_bars.empty:
                             continue
                         final_bar = daily_bars.iloc[-1]
