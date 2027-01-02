@@ -17,6 +17,26 @@ st.set_page_config(
 )
 
 
+# Hide the Streamlit sidebar completely; page switching remains available
+# through the GREEN ZONE / RED ZONE links in the page content.
+st.markdown(
+    """
+    <style>
+    section[data-testid="stSidebar"],
+    div[data-testid="stSidebarCollapsedControl"],
+    button[data-testid="stSidebarCollapseButton"] {
+        display: none !important;
+        width: 0 !important;
+        min-width: 0 !important;
+    }
+    [data-testid="stAppViewContainer"] > .main {
+        margin-left: 0 !important;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
 ROOT = Path(__file__).resolve().parent.parent
 STOCKLIST_FILE = ROOT / "stocklist.csv"
 INDEX_ORDER = ["6thSense"]
@@ -138,8 +158,7 @@ REPOSITORY = "Servejit/Vardaan"
 BRANCH = "main"
 DATA_PATH = "data/manual_symbols.json"
 API_URL = f"https://api.github.com/repos/{REPOSITORY}/contents/{DATA_PATH}"
-# Accept the standard top-level secret, and the equivalent [github] token
-# layout. Never display or log the token.
+# Accept the same top-level token and [github] token formats.
 try:
     github_section = st.secrets.get("github", {})
     github_token = str(
