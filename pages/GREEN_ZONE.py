@@ -16,6 +16,16 @@ st.set_page_config(
     layout="wide",
 )
 
+# Actions from the two HTML table-cell controls are returned through the
+# top-level page URL so Streamlit can update its session state.
+_o2l_action = st.query_params.get("green_o2l_cn_action")
+if _o2l_action in ("toggle", "on"):
+    _current = st.session_state.get("green_o2l_cn_filter_enabled", False)
+    st.session_state["green_o2l_cn_filter_enabled"] = (
+        (not _current) if _o2l_action == "toggle" else True
+    )
+    del st.query_params["green_o2l_cn_action"]
+
 
 ROOT = Path(__file__).resolve().parent.parent
 STOCKLIST_FILE = ROOT / "stocklist.csv"
@@ -540,20 +550,6 @@ for index_name in INDEX_ORDER:
         f"% Chg: {total_pct_chg:+.2f}%  ·  L2H%: {total_l2h:+.2f}%  ·  H2L%: {total_h2l:+.2f}%"
     )
     with st.expander(expander_label, expanded=True):
-        if index_name == "NIFTY 50":
-            # Place both controls inside the NIFTY 50 dropdown, aligned to
-            # the Button column at the top of its table.
-            button_slot, _ = st.columns([1.2, 8.8])
-            with button_slot:
-                if st.button("O2L.Cn", key="green_o2l_cn_open_button", use_container_width=True):
-                    st.session_state["green_o2l_cn_filter_enabled"] = True
-                st.toggle(
-                    "Button",
-                    value=st.session_state.get("green_o2l_cn_filter_enabled", False),
-                    key="green_o2l_cn_filter_enabled",
-                    help="Turn the O2L.Cn filtered index view on or off.",
-                )
-
         # Use Yahoo Finance for both Live Price and percentage change.
         # The Live Price comes from the latest available 5-minute intraday bar;
         # percentage change is measured against the previous completed daily close.
@@ -692,14 +688,30 @@ for index_name in INDEX_ORDER:
         )
 
         body_rows = []
-        for _, data_row in index_table.iterrows():
+        for row_number, (_, data_row) in enumerate(index_table.iterrows()):
             cells = []
             for column in headers:
                 if column == "Button":
-                    cells.append('<td></td>')
+                    if index_name == "NIFTY 50" and row_number == 0:
+                        is_enabled = st.session_state.get("green_o2l_cn_filter_enabled", False)
+                        switch_label = "ON" if is_enabled else "OFF"
+                        switch_class = "table-switch is-on" if is_enabled else "table-switch"
+                        cells.append(
+                            '<td class="button-control-cell"><a class="' + switch_class +
+                            '" href="?green_o2l_cn_action=toggle" target="_top" title="Turn O2L.Cn filter on or off">' +
+                            switch_label + '</a></td>'
+                        )
+                    else:
+                        cells.append('<td></td>')
                     continue
                 if column == "More":
-                    cells.append('<td class="more-toggle-cell"></td>')
+                    if index_name == "NIFTY 50" and row_number == 0:
+                        cells.append(
+                            '<td class="more-toggle-cell"><a class="o2l-open-button" '
+                            'href="?green_o2l_cn_action=on" target="_top">O2L.Cn</a></td>'
+                        )
+                    else:
+                        cells.append('<td class="more-toggle-cell"></td>')
                     continue
                 value = data_row[column]
                 if pd.isna(value):
@@ -757,6 +769,9 @@ for index_name in INDEX_ORDER:
           .historical-col { display: none; }
           .more-toggle { color: #2563eb !important; font-weight: 800 !important; cursor: pointer; text-align: center !important; }
           .more-toggle-cell { text-align: center !important; }
+          .button-control-cell { text-align: center !important; }
+          .table-switch, .o2l-open-button { display: inline-block; border: 1px solid #94a3b8; border-radius: 6px; padding: 5px 9px; background: #f1f5f9; color: #334155 !important; font-weight: 700; text-decoration: none !important; cursor: pointer; }
+          .table-switch.is-on, .o2l-open-button { border-color: #16803c; background: #e8f5ec; color: #16803c !important; }
           .more-button { border: 1px solid #16803c; border-radius: 6px; padding: 4px 9px; background: #e8f5ec; color: #16803c; font-weight: 700; cursor: pointer; }
           .sort-mark { color: #64748b; font-size: 10px; }
         </style>
