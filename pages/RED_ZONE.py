@@ -240,6 +240,50 @@ def fetch_last_20_highs(symbols, refresh_key):
         ],
         axis=1,
     )
+    # Count consecutive completed sessions from newest to oldest using daily OHLC.
+    # O2L.Cn counts O2L% < -1; O2H.Cn counts O2H% > +1.
+    o2l_counts = {}
+    o2h_counts = {}
+    for symbol in symbols:
+        ticker = f"{symbol}.NS"
+        try:
+            if isinstance(downloaded.columns, pd.MultiIndex):
+                if ticker in downloaded.columns.get_level_values(0):
+                    stock_data = downloaded[ticker]
+                elif ticker in downloaded.columns.get_level_values(-1):
+                    stock_data = downloaded.xs(ticker, axis=1, level=-1)
+                else:
+                    stock_data = pd.DataFrame()
+            else:
+                stock_data = downloaded
+            if stock_data.empty or not {"Open", "High", "Low"}.issubset(stock_data.columns):
+                o2l_counts[symbol] = 0
+                o2h_counts[symbol] = 0
+                continue
+            daily_open = pd.to_numeric(stock_data["Open"], errors="coerce").reindex(pd.to_datetime(session_dates))
+            daily_low = pd.to_numeric(stock_data["Low"], errors="coerce").reindex(pd.to_datetime(session_dates))
+            daily_high = pd.to_numeric(stock_data["High"], errors="coerce").reindex(pd.to_datetime(session_dates))
+            o2l_values = ((daily_low - daily_open) / daily_open.where(daily_open != 0)) * 100
+            o2h_values = ((daily_high - daily_open) / daily_open.where(daily_open != 0)) * 100
+            o2l_count = 0
+            for value in reversed(o2l_values.tolist()):
+                if pd.isna(value) or not value < -1:
+                    break
+                o2l_count += 1
+            o2h_count = 0
+            for value in reversed(o2h_values.tolist()):
+                if pd.isna(value) or not value > 1:
+                    break
+                o2h_count += 1
+            o2l_counts[symbol] = o2l_count
+            o2h_counts[symbol] = o2h_count
+        except Exception:
+            o2l_counts[symbol] = 0
+            o2h_counts[symbol] = 0
+
+    table["O2L.Cn"] = table["Symbol"].map(o2l_counts).fillna(0).astype(int)
+    table["O2H.Cn"] = table["Symbol"].map(o2h_counts).fillna(0).astype(int)
+
     return table, date_labels, errors
 
 
@@ -443,11 +487,11 @@ for index_name in INDEX_ORDER:
             columns=["Previous Close"], errors="ignore"
         )
         index_table = index_table[
-            ["Symbol", "L2H%", "H2L%", "O2L%", "O2H%", "% Chg", "Bottom Positions", "Near Distance"]
+            ["Symbol", "L2H%", "H2L%", "O2L%", "O2H%", "O2L.Cn", "O2H.Cn", "% Chg", "Bottom Positions", "Near Distance"]
             + [
                 column for column in index_table.columns
                 if column not in (
-                    "Symbol", "L2H%", "H2L%", "O2L%", "O2H%", "% Chg",
+                    "Symbol", "L2H%", "H2L%", "O2L%", "O2H%", "O2L.Cn", "O2H.Cn", "% Chg",
                     "Bottom Positions", "Near Distance"
                 )
             ]
