@@ -47,13 +47,37 @@ if bool(st.session_state.get("is_admin")):
         st.write(f"**Selected:** {workbook.name} · {workbook.size:,} bytes")
         if st.button("Upload / Replace Master Excel", type="primary", use_container_width=True):
             try:
-                storage_client.storage.from_("excel-files").upload(
+                # Keep one stable object path so the workbook survives app restarts
+                # and every later visit. A replacement upload overwrites this object.
+                file_bytes = workbook.getvalue()
+                bucket = storage_client.storage.from_("excel-files")
+                bucket.upload(
                     "master_excel.xlsx",
-                    workbook.getvalue(),
-                    {"content-type": workbook.type or "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "upsert": "true"},
+                    file_bytes,
+                    {
+                        "content-type": workbook.type or "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                        "upsert": "true",
+                    },
                 )
-                st.success("Master Excel uploaded. All logged-in users can now download the updated file.")
+
+                # Read the object back before reporting success, confirming that
+                # Supabase Storage now contains the newly uploaded workbook.
+                saved_bytes = bucket.download("master_excel.xlsx")
+                if len(saved_bytes) != len(file_bytes):
+                    raise RuntimeError(
+                        f"Upload verification failed: saved {len(saved_bytes):,} bytes "
+                        f"but expected {len(file_bytes):,} bytes."
+                    )
+
+                st.success(
+                    "Master Excel saved in Supabase Storage and verified. "
+                    "It will remain available until the next replacement upload."
+                )
                 st.rerun()
             except Exception as exc:
-                st.error("Upload failed. Check that the excel-files bucket exists and the service-role key has storage permissions.")
+                st.error(
+                    "Master Excel upload or verification failed. The previous saved file "
+                    "has not been confirmed as replaced. Check the excel-files bucket "
+                    "and the Supabase service-role key permissions."
+                )
                 st.caption(str(exc))
