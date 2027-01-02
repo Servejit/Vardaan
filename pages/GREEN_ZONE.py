@@ -283,6 +283,7 @@ def fetch_last_20_lows(symbols, refresh_key):
 refresh_key = st.button("Refresh 20-day Low Data", type="primary")
 if refresh_key:
     fetch_last_20_lows.clear()
+    st.session_state["green_selector_radio"] = "Green.1"
 
 with st.spinner("Fetching daily low prices for all 150 stocks..."):
     low_table, date_columns, fetch_errors = fetch_last_20_lows(
@@ -293,14 +294,16 @@ if not date_columns:
     st.error("No completed daily market data was returned. Please try refreshing shortly.")
     st.stop()
 
-# One selector controls which Green low is used for every symbol.
 green_columns = [f"Green.{number}" for number in range(1, 6)]
-if "green_selector_index" not in st.session_state:
-    st.session_state.green_selector_index = 0
-if st.button(green_columns[st.session_state.green_selector_index], key="green_sequence_selector", type="primary"):
-    st.session_state.green_selector_index = (st.session_state.green_selector_index + 1) % len(green_columns)
-    st.rerun()
-distance_source = green_columns[st.session_state.green_selector_index]
+selected_green = st.radio(
+    "Green selection",
+    green_columns,
+    index=0,
+    horizontal=True,
+    label_visibility="collapsed",
+    key="green_selector_radio",
+)
+distance_source = selected_green
 
 
 
