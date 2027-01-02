@@ -533,7 +533,7 @@ for index_name in INDEX_ORDER:
             cells = []
             for column in headers:
                 if column == "More":
-                    cells.append('<td class="more-toggle-cell"><button type="button" class="more-button" onclick="toggleHistoricalColumns(this)">More</button></td>')
+                    cells.append('<td class="more-toggle-cell"></td>')
                     continue
                 value = data_row[column]
                 if pd.isna(value):
