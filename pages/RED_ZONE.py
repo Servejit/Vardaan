@@ -641,7 +641,7 @@ for index_name in INDEX_ORDER:
         )
 
         body_rows = []
-        for _, data_row in index_table.iterrows():
+        for row_number, (_, data_row) in enumerate(index_table.iterrows()):
             cells = []
             for column in headers:
                 if column == "More":
