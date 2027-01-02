@@ -350,6 +350,100 @@ selected_green = st.radio(
 distance_source = selected_green
 
 
+# O2L.Cn focused view: combine qualifying stocks from all three indexes.
+# The switch and dropdowns are Streamlit controls so they work on mobile as well.
+o2l_cn_filter_enabled = st.toggle(
+    "O2L.Cn",
+    value=False,
+    key="green_o2l_cn_filter_enabled",
+    help="Show stocks from all three indexes with O2L.Cn ≥ 3 and today's O2L% < -1.5%.",
+)
+if o2l_cn_filter_enabled:
+    filter_col1, filter_col2 = st.columns(2)
+    with filter_col1:
+        o2l_labelling = st.selectbox(
+            "Labelling",
+            ["O2L.Cn", "Today's O2L%", "Both"],
+            key="green_o2l_cn_labelling",
+        )
+    with filter_col2:
+        o2l_selection_filter = st.selectbox(
+            "Selection Filter",
+            ["All three indices"] + INDEX_ORDER,
+            key="green_o2l_cn_selection_filter",
+        )
+
+    combined_o2l_table = low_table.copy()
+    combined_o2l_table["Index"] = combined_o2l_table["Symbol"].map({
+        symbol: index_name
+        for index_name, index_symbols in stocks.items()
+        for symbol in index_symbols
+    })
+    combined_o2l_table["O2L.Cn"] = pd.to_numeric(
+        combined_o2l_table["O2L.Cn"], errors="coerce"
+    ).fillna(0)
+    combined_o2l_table["Today's O2L%"] = (
+        (pd.to_numeric(combined_o2l_table["Low"], errors="coerce")
+         - pd.to_numeric(combined_o2l_table["Open"], errors="coerce"))
+        / pd.to_numeric(combined_o2l_table["Open"], errors="coerce").replace(0, pd.NA)
+    ) * 100
+
+    combined_o2l_table = combined_o2l_table[
+        (combined_o2l_table["O2L.Cn"] >= 3)
+        & (combined_o2l_table["Today's O2L%"] < -1.5)
+    ].copy()
+    if o2l_selection_filter != "All three indices":
+        combined_o2l_table = combined_o2l_table[
+            combined_o2l_table["Index"] == o2l_selection_filter
+        ].copy()
+
+    # Keep the same key market and Green Zone columns as the index tables.
+    combined_live = pd.to_numeric(combined_o2l_table["Live Price"], errors="coerce")
+    combined_previous = pd.to_numeric(combined_o2l_table["Previous Close"], errors="coerce")
+    combined_o2l_table["% Chg"] = (
+        (combined_live - combined_previous)
+        / combined_previous.replace(0, pd.NA)
+    ) * 100
+    combined_o2l_table["Near Distance"] = combined_o2l_table.apply(
+        lambda row: (
+            f"{((float(row['Live Price']) - float(row[distance_source])) / float(row[distance_source]) * 100):.2f}% "
+            + ("above" if float(row["Live Price"]) >= float(row[distance_source]) else "below")
+        ) if pd.notna(row.get("Live Price")) and pd.notna(row.get(distance_source))
+             and float(row[distance_source]) != 0 else "",
+        axis=1,
+    )
+    combined_o2l_table["Labelling"] = combined_o2l_table.apply(
+        lambda row: (
+            f"O2L.Cn {int(row['O2L.Cn'])} · O2L% {row['Today's O2L%']:.2f}%"
+            if o2l_labelling == "Both"
+            else (
+                f"O2L.Cn {int(row['O2L.Cn'])}"
+                if o2l_labelling == "O2L.Cn"
+                else f"O2L% {row['Today's O2L%']:.2f}%"
+            )
+        ),
+        axis=1,
+    )
+    o2l_display_columns = [
+        "Index", "Symbol", "Labelling", "O2L.Cn", "Today's O2L%",
+        "Live Price", "Open", "High", "Low", "Near Distance",
+        "L2H%", "H2L%", "O2H.Cn", "% Chg",
+    ] + [f"Green.{number}" for number in range(1, 6)]
+    o2l_display_columns = [
+        column for column in o2l_display_columns if column in combined_o2l_table.columns
+    ]
+    st.subheader(f"O2L.Cn qualifying stocks · {len(combined_o2l_table)}")
+    if combined_o2l_table.empty:
+        st.info("No stocks currently meet both O2L.Cn ≥ 3 and today's O2L% < -1.5%.")
+    else:
+        st.dataframe(
+            combined_o2l_table[o2l_display_columns],
+            hide_index=True,
+            use_container_width=True,
+            height=min(560, 42 + 35 * (len(combined_o2l_table) + 1)),
+        )
+
+
 
 
 def build_zone_excel(dataframe, zone):
