@@ -414,18 +414,26 @@ if o2l_cn_filter_enabled:
              and float(row[distance_source]) != 0 else "",
         axis=1,
     )
-    combined_o2l_table["Labelling"] = combined_o2l_table.apply(
-        lambda row: (
-            f"O2L.Cn {int(row['O2L.Cn'])} · O2L% {row['Today O2L%']:.2f}%"
-            if o2l_labelling == "Both"
-            else (
-                f"O2L.Cn {int(row['O2L.Cn'])}"
-                if o2l_labelling == "O2L.Cn"
-                else f"O2L% {row['Today O2L%']:.2f}%"
+    # Build labels from plain Python values to avoid pandas apply returning
+    # a DataFrame when duplicate column labels exist in source data.
+    if o2l_labelling == "Both":
+        combined_o2l_table["Labelling"] = [
+            f"O2L.Cn {int(count)} · O2L% {value:.2f}%"
+            for count, value in zip(
+                combined_o2l_table["O2L.Cn"].tolist(),
+                combined_o2l_table["Today O2L%"].tolist(),
             )
-        ),
-        axis=1,
-    )
+        ]
+    elif o2l_labelling == "O2L.Cn":
+        combined_o2l_table["Labelling"] = [
+            f"O2L.Cn {int(count)}"
+            for count in combined_o2l_table["O2L.Cn"].tolist()
+        ]
+    else:
+        combined_o2l_table["Labelling"] = [
+            f"O2L% {value:.2f}%"
+            for value in combined_o2l_table["Today O2L%"].tolist()
+        ]
     o2l_display_columns = [
         "Index", "Symbol", "Labelling", "O2L.Cn", "Today O2L%",
         "Live Price", "Open", "High", "Low", "Near Distance",
