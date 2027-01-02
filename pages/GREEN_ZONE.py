@@ -214,7 +214,7 @@ def fetch_last_20_lows(symbols, refresh_key):
     # Fetch today's intraday candles separately for current price and OHLC.
     # Five-minute bars provide the latest available traded price and today's
     # session Open, High and Low. If no bars exist today, these fields stay blank.
-    today_prices = pd.DataFrame(index=symbols, columns=["Live Price", "Open", "High", "Low", "CPrice", "CPrice"], dtype="float64")
+    today_prices = pd.DataFrame(index=symbols, columns=["Live Price", "Open", "High", "Low", "CPrice"], dtype="float64")
     try:
         intraday = yf.download(
             tickers=tickers,
@@ -285,7 +285,7 @@ def fetch_last_20_lows(symbols, refresh_key):
 
     green_columns = [f"Green.{number}" for number in range(1, 6)]
     green_table = pd.DataFrame(green_rows, columns=green_columns)
-    today_columns = ["Live Price", "Open", "High", "Low", "CPrice", "CPrice"]
+    today_columns = ["Live Price", "Open", "High", "Low", "CPrice"]
     table = pd.concat(
         [table[["Symbol"] + today_columns], green_table, table[date_labels], table[["Previous Close"]]],
         axis=1,
@@ -673,7 +673,7 @@ for index_name in INDEX_ORDER:
         import json
 
         # Keep the internal colour flag for rendering, but never display it as a table column.
-        historical_columns = [column for column in date_columns if column not in (["Near Distance", "Live Price", "Open", "High", "Low"] + green_columns)]
+        historical_columns = [column for column in date_columns if column not in (["Near Distance", "Live Price", "Open", "High", "Low", "CPrice"] + green_columns)]
         headers = [column for column in index_table.columns if column != "__symbol_colour"]
         last_zone_column = green_columns[-1]
         headers.insert(headers.index(last_zone_column) + 1, "More")
