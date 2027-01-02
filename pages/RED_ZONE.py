@@ -13,6 +13,16 @@ import yfinance as yf
 st.set_page_config(page_title="Red Zone", page_icon="🔴", layout="wide")
 
 
+# Red Zone O2H.Cn switch: toggle the filter from the top row's More cell.
+_o2h_action = st.query_params.get("red_o2h_cn_action")
+if _o2h_action in ("toggle", "on"):
+    _current = st.session_state.get("red_o2h_cn_filter_enabled", False)
+    st.session_state["red_o2h_cn_filter_enabled"] = (
+        (not _current) if _o2h_action == "toggle" else True
+    )
+    del st.query_params["red_o2h_cn_action"]
+
+
 ROOT = Path(__file__).resolve().parent.parent
 STOCKLIST_FILE = ROOT / "stocklist.csv"
 INDEX_ORDER = ["NIFTY 50", "NIFTY NEXT 50", "NIFTY MIDCAP 50"]
@@ -340,6 +350,106 @@ selected_red = st.radio(
 distance_source = selected_red
 
 
+# The O2H.Cn filter dropdown is shown only while its table switch is ON.
+o2h_cn_filter_enabled = st.session_state.get("red_o2h_cn_filter_enabled", False)
+if o2h_cn_filter_enabled:
+    filter_col1, filter_col2 = st.columns(2)
+    with filter_col1:
+        o2h_labelling = st.selectbox(
+            "Labelling",
+            ["O2H.Cn", "Today O2H%", "Both"],
+            key="red_o2h_cn_labelling",
+        )
+    with filter_col2:
+        o2h_selection_filter = st.selectbox(
+            "Selection Filter",
+            ["All three indices"] + INDEX_ORDER,
+            key="red_o2h_cn_selection_filter",
+        )
+
+    combined_o2h_table = high_table.copy()
+    combined_o2h_table["Index"] = combined_o2h_table["Symbol"].map({
+        symbol: index_name
+        for index_name, index_symbols in stocks.items()
+        for symbol in index_symbols
+    })
+    combined_o2h_table["O2H.Cn"] = pd.to_numeric(
+        combined_o2h_table["O2H.Cn"], errors="coerce"
+    ).fillna(0)
+    combined_o2h_table["Today O2H%"] = (
+        (pd.to_numeric(combined_o2h_table["High"], errors="coerce")
+         - pd.to_numeric(combined_o2h_table["Open"], errors="coerce"))
+        / pd.to_numeric(combined_o2h_table["Open"], errors="coerce").where(
+            pd.to_numeric(combined_o2h_table["Open"], errors="coerce") != 0
+        )
+    ) * 100
+
+    combined_o2h_table = combined_o2h_table[
+        (combined_o2h_table["O2H.Cn"] > 3)
+        & (combined_o2h_table["Today O2H%"] > 1)
+    ].copy()
+    if o2h_selection_filter != "All three indices":
+        combined_o2h_table = combined_o2h_table[
+            combined_o2h_table["Index"] == o2h_selection_filter
+        ].copy()
+
+    combined_live = pd.to_numeric(combined_o2h_table["Live Price"], errors="coerce")
+    combined_previous = pd.to_numeric(combined_o2h_table["Previous Close"], errors="coerce")
+    combined_o2h_table["% Chg"] = (
+        (combined_live - combined_previous)
+        / combined_previous.where(combined_previous != 0)
+    ) * 100
+    combined_o2h_table["Near Distance"] = combined_o2h_table.apply(
+        lambda row: (
+            f"{((float(row['Live Price']) - float(row[distance_source])) / float(row[distance_source]) * 100):.2f}% "
+            + ("above" if float(row["Live Price"]) >= float(row[distance_source]) else "below")
+        ) if pd.notna(row.get("Live Price")) and pd.notna(row.get(distance_source))
+             and float(row[distance_source]) != 0 else "",
+        axis=1,
+    )
+    if o2h_labelling == "Both":
+        combined_o2h_table["Labelling"] = [
+            f"O2H.Cn {int(count)} · O2H% {value:.2f}%"
+            for count, value in zip(
+                combined_o2h_table["O2H.Cn"].tolist(),
+                combined_o2h_table["Today O2H%"].tolist(),
+            )
+        ]
+    elif o2h_labelling == "O2H.Cn":
+        combined_o2h_table["Labelling"] = [
+            f"O2H.Cn {int(count)}"
+            for count in combined_o2h_table["O2H.Cn"].tolist()
+        ]
+    else:
+        combined_o2h_table["Labelling"] = [
+            f"O2H% {value:.2f}%"
+            for value in combined_o2h_table["Today O2H%"].tolist()
+        ]
+    o2h_display_columns = [
+        "Index", "Symbol", "Labelling", "O2H.Cn", "Today O2H%",
+        "Live Price", "Open", "High", "Low", "Near Distance",
+        "L2H%", "H2L%", "O2L.Cn", "% Chg",
+    ] + [f"Red.{number}" for number in range(1, 6)] + list(date_columns)
+    o2h_display_columns = list(dict.fromkeys(
+        column for column in o2h_display_columns if column in combined_o2h_table.columns
+    ))
+    with st.expander(
+        f"O2H.Cn · {len(combined_o2h_table)} qualifying stocks",
+        expanded=True,
+    ):
+        if combined_o2h_table.empty:
+            st.info("No stocks currently meet both O2H.Cn > 3 and today's O2H% > 1%.")
+        else:
+            st.dataframe(
+                combined_o2h_table[o2h_display_columns],
+                hide_index=True,
+                use_container_width=True,
+                height=min(560, 42 + 35 * (len(combined_o2h_table) + 1)),
+            )
+
+
+
+
 
 def build_zone_excel(dataframe, zone):
     """Create one downloadable Excel workbook while retaining table font colours."""
@@ -535,7 +645,18 @@ for index_name in INDEX_ORDER:
             cells = []
             for column in headers:
                 if column == "More":
-                    cells.append('<td class="more-toggle-cell"></td>')
+                    if index_name == "NIFTY 50" and row_number == 0:
+                        is_enabled = st.session_state.get("red_o2h_cn_filter_enabled", False)
+                        switch_class = "table-switch is-on" if is_enabled else "table-switch is-off"
+                        cells.append(
+                            '<td class="more-toggle-cell"><a class="' + switch_class +
+                            '" href="?red_o2h_cn_action=toggle" target="_top" role="switch" aria-checked="' +
+                            ("true" if is_enabled else "false") +
+                            '" title="O2H.Cn filter ' + ("ON" if is_enabled else "OFF") + '">' +
+                            'O2H.Cn</a></td>'
+                        )
+                    else:
+                        cells.append('<td class="more-toggle-cell"></td>')
                     continue
                 value = data_row[column]
                 if pd.isna(value):
@@ -592,6 +713,9 @@ for index_name in INDEX_ORDER:
           .historical-col { display: none; }
           .more-toggle { color: #2563eb !important; font-weight: 800 !important; cursor: pointer; text-align: center !important; }
           .more-toggle-cell { text-align: center !important; }
+          .table-switch { display: inline-block; border: 1px solid #94a3b8; border-radius: 6px; padding: 5px 9px; background: #f1f5f9; color: #334155 !important; font-weight: 700; text-decoration: none !important; cursor: pointer; }
+          .table-switch.is-on { border-color: #16803c; background: #e8f5ec; color: #16803c !important; }
+          .table-switch.is-off { border-color: #c0182b; background: #fdecef; color: #c0182b !important; }
           .more-button { border: 1px solid #c0182b; border-radius: 6px; padding: 4px 9px; background: #ffe5e8; color: #c0182b; font-weight: 700; cursor: pointer; }
           .sort-mark { color: #8b6268; font-size: 10px; }
         </style>
