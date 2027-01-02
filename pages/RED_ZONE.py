@@ -425,11 +425,14 @@ if o2h_cn_filter_enabled:
             f"O2H% {value:.2f}%"
             for value in combined_o2h_table["Today O2H%"].tolist()
         ]
+    # Keep the filtered dropdown in the same leading column sequence as each main Red Zone index table.
     o2h_display_columns = [
-        "Index", "Symbol", "Labelling", "O2H.Cn", "Today O2H%",
-        "Live Price", "Open", "High", "Low", "Near Distance",
-        "L2H%", "H2L%", "O2L.Cn", "% Chg",
-    ] + [f"Red.{number}" for number in range(1, 6)] + list(date_columns)
+        "Symbol", "L2H%", "H2L%", "O2L%", "O2H%",
+        "O2L.Cn", "O2H.Cn", "% Chg", "Bottom Positions", "Near Distance",
+        "Live Price", "Open", "High", "Low",
+    ] + [f"Red.{number}" for number in range(1, 6)] + list(date_columns) + [
+        "Labelling", "Index", "Today O2H%",
+    ]
     o2h_display_columns = list(dict.fromkeys(
         column for column in o2h_display_columns if column in combined_o2h_table.columns
     ))
