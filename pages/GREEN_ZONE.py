@@ -19,11 +19,8 @@ st.set_page_config(
 # Actions from the two HTML table-cell controls are returned through the
 # top-level page URL so Streamlit can update its session state.
 _o2l_action = st.query_params.get("green_o2l_cn_action")
-if _o2l_action in ("toggle", "on"):
-    _current = st.session_state.get("green_o2l_cn_filter_enabled", False)
-    st.session_state["green_o2l_cn_filter_enabled"] = (
-        (not _current) if _o2l_action == "toggle" else True
-    )
+if _o2l_action in ("on", "off"):
+    st.session_state["green_o2l_cn_filter_enabled"] = (_o2l_action == "on")
     del st.query_params["green_o2l_cn_action"]
 
 
@@ -591,11 +588,15 @@ for index_name in INDEX_ORDER:
                 if column == "Button":
                     if index_name == "NIFTY 50" and row_number == 0:
                         is_enabled = st.session_state.get("green_o2l_cn_filter_enabled", False)
+                        next_action = "off" if is_enabled else "on"
                         switch_label = "ON" if is_enabled else "OFF"
                         switch_class = "table-switch is-on" if is_enabled else "table-switch"
                         cells.append(
                             '<td class="button-control-cell"><a class="' + switch_class +
-                            '" href="?green_o2l_cn_action=toggle" target="_top" title="Turn O2L.Cn filter on or off">' +
+                            '" href="?green_o2l_cn_action=' + next_action +
+                            '" target="_top" role="button" aria-pressed="' +
+                            ("true" if is_enabled else "false") +
+                            '" title="Turn O2L.Cn filter ' + next_action + '">' +
                             switch_label + '</a></td>'
                         )
                     else:
