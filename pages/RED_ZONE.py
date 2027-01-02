@@ -575,7 +575,10 @@ for index_name in INDEX_ORDER:
               });
             };
             headers.forEach((header) => {
-              if (header.dataset.moreToggle === "1") return;
+              if (header.dataset.moreToggle === "1") {
+                header.addEventListener("click", () => window.toggleHistoricalColumns());
+                return;
+              }
               header.addEventListener("click", () => {
                 const column = Number(header.dataset.col);
                 ascending = column === activeColumn ? !ascending : true;
