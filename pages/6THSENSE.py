@@ -682,6 +682,15 @@ for index_name in INDEX_ORDER:
         index_table["H2L%"] = (
             (live_prices - day_highs) / day_highs.where(day_highs != 0)
         ) * 100
+        day_opens = pd.to_numeric(index_table["Open"], errors="coerce")
+        index_table["O2L%"] = (
+            (pd.to_numeric(index_table["Low"], errors="coerce") - day_opens)
+            / day_opens.where(day_opens != 0)
+        ) * 100
+        index_table["O2H%"] = (
+            (pd.to_numeric(index_table["High"], errors="coerce") - day_opens)
+            / day_opens.where(day_opens != 0)
+        ) * 100
         index_table["% Chg"] = pct_changes
 
         # Qualify against the current index averages and the averages across
@@ -718,11 +727,11 @@ for index_name in INDEX_ORDER:
         index_table.loc[qualifies_index, "__symbol_colour"] = "index-green"
         index_table.loc[qualifies_combined, "__symbol_colour"] = "combined-blue"
         index_table = index_table[
-            ["Symbol", "L2H%", "H2L%", "% Chg", "Top Positions", "Index Position", "Near Distance"]
+            ["Symbol", "L2H%", "H2L%", "O2L%", "O2H%", "% Chg", "Top Positions", "Index Position", "Near Distance"]
             + [
                 column for column in index_table.columns
                 if column not in (
-                    "Symbol", "L2H%", "H2L%", "% Chg",
+                    "Symbol", "L2H%", "H2L%", "O2L%", "O2H%", "% Chg",
                     "Top Positions", "Index Position", "Near Distance"
                 )
             ]
