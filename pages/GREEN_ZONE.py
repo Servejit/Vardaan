@@ -671,7 +671,6 @@ for index_name in INDEX_ORDER:
         headers = [column for column in index_table.columns if column != "__symbol_colour"]
         last_zone_column = green_columns[-1]
         headers.insert(headers.index(last_zone_column) + 1, "More")
-        headers.insert(headers.index("More"), "Button")
         header_html = "".join(
             '<th class="more-toggle" data-more-toggle="1">More</th>'
             if column == "More"
@@ -691,24 +690,17 @@ for index_name in INDEX_ORDER:
         for row_number, (_, data_row) in enumerate(index_table.iterrows()):
             cells = []
             for column in headers:
-                if column == "Button":
+                if column == "More":
                     if index_name == "NIFTY 50" and row_number == 0:
                         is_enabled = st.session_state.get("green_o2l_cn_filter_enabled", False)
                         switch_label = "ON" if is_enabled else "OFF"
                         switch_class = "table-switch is-on" if is_enabled else "table-switch"
                         cells.append(
-                            '<td class="button-control-cell"><a class="' + switch_class +
-                            '" href="?green_o2l_cn_action=toggle" target="_top" title="Turn O2L.Cn filter on or off">' +
+                            '<td class="more-toggle-cell"><a class="' + switch_class +
+                            '" href="?green_o2l_cn_action=toggle" target="_top" role="switch" aria-checked="' +
+                            ("true" if is_enabled else "false") +
+                            '" title="O2L.Cn filter: ' + switch_label + '">' +
                             switch_label + '</a></td>'
-                        )
-                    else:
-                        cells.append('<td></td>')
-                    continue
-                if column == "More":
-                    if index_name == "NIFTY 50" and row_number == 0:
-                        cells.append(
-                            '<td class="more-toggle-cell"><a class="o2l-open-button" '
-                            'href="?green_o2l_cn_action=on" target="_top">O2L.Cn</a></td>'
                         )
                     else:
                         cells.append('<td class="more-toggle-cell"></td>')
@@ -769,9 +761,8 @@ for index_name in INDEX_ORDER:
           .historical-col { display: none; }
           .more-toggle { color: #2563eb !important; font-weight: 800 !important; cursor: pointer; text-align: center !important; }
           .more-toggle-cell { text-align: center !important; }
-          .button-control-cell { text-align: center !important; }
-          .table-switch, .o2l-open-button { display: inline-block; border: 1px solid #94a3b8; border-radius: 6px; padding: 5px 9px; background: #f1f5f9; color: #334155 !important; font-weight: 700; text-decoration: none !important; cursor: pointer; }
-          .table-switch.is-on, .o2l-open-button { border-color: #16803c; background: #e8f5ec; color: #16803c !important; }
+          .table-switch { display: inline-block; border: 1px solid #94a3b8; border-radius: 6px; padding: 5px 9px; background: #f1f5f9; color: #334155 !important; font-weight: 700; text-decoration: none !important; cursor: pointer; }
+          .table-switch.is-on { border-color: #16803c; background: #e8f5ec; color: #16803c !important; }
           .more-button { border: 1px solid #16803c; border-radius: 6px; padding: 4px 9px; background: #e8f5ec; color: #16803c; font-weight: 700; cursor: pointer; }
           .sort-mark { color: #64748b; font-size: 10px; }
         </style>
