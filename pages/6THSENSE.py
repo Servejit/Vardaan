@@ -407,20 +407,13 @@ def fetch_last_20_lows(symbols, refresh_key):
 
     green_columns = [f"Green.{number}" for number in range(1, 6)]
     green_table = pd.DataFrame(green_rows, columns=green_columns)
-    red_rows = []
-    for symbol in table["Symbol"]:
-        highs = high_by_symbol.get(symbol, pd.Series(dtype="float64"))
-        highest_five = sorted(pd.to_numeric(highs, errors="coerce").dropna().tolist(), reverse=True)[:5]
-        red_rows.append(highest_five + [None] * (5 - len(highest_five)))
-    red_columns = [f"Red.{number}" for number in range(1, 6)]
-    red_table = pd.DataFrame(red_rows, columns=red_columns)
     today_columns = ["Live Price", "Open", "High", "Low"]
     table = pd.concat(
-        [table[["Symbol"] + today_columns], green_table, red_table, table[date_labels], table[["Previous Close"]]],
+        [table[["Symbol"] + today_columns], green_table, table[date_labels], table[["Previous Close"]]],
         axis=1,
     )
 
-    return table, ["Near Distance"] + today_columns + green_columns + red_columns + date_labels, errors
+    return table, ["Near Distance"] + today_columns + green_columns + date_labels, errors
 
 
 # Map every manually entered symbol to its index and calculate its % change
@@ -545,26 +538,13 @@ if not date_columns:
     st.error("No completed daily market data was returned. Please try refreshing shortly.")
     st.stop()
 
-# Green.1 and Red.1 each cycle through their five ranked reference prices.
+# Green.1 cycles through the five ranked reference prices.
 green_columns = [f"Green.{number}" for number in range(1, 6)]
-red_columns = [f"Red.{number}" for number in range(1, 6)]
 st.session_state.setdefault("sixthsense_green_sequence", 0)
-st.session_state.setdefault("sixthsense_red_sequence", 0)
-selector_green, selector_red = st.columns(2)
-with selector_green:
-    if st.button(f"Green.{st.session_state.sixthsense_green_sequence + 1}", key="sixthsense_green_sequence_button", type="primary", use_container_width=True):
-        st.session_state.sixthsense_green_sequence = (st.session_state.sixthsense_green_sequence + 1) % 5
-        st.session_state.sixthsense_active_zone = "green"
-        st.rerun()
-with selector_red:
-    if st.button(f"Red.{st.session_state.sixthsense_red_sequence + 1}", key="sixthsense_red_sequence_button", type="primary", use_container_width=True):
-        st.session_state.sixthsense_red_sequence = (st.session_state.sixthsense_red_sequence + 1) % 5
-        st.session_state.sixthsense_active_zone = "red"
-        st.rerun()
-active_zone = st.session_state.get("sixthsense_active_zone", "green")
-distance_source = (green_columns if active_zone == "green" else red_columns)[
-    st.session_state[f"sixthsense_{active_zone}_sequence"]
-]
+if st.button(f"Green.{st.session_state.sixthsense_green_sequence + 1}", key="sixthsense_green_sequence_button", type="primary", use_container_width=True):
+    st.session_state.sixthsense_green_sequence = (st.session_state.sixthsense_green_sequence + 1) % 5
+    st.rerun()
+distance_source = green_columns[st.session_state.sixthsense_green_sequence]
 
 
 
@@ -609,8 +589,6 @@ def build_zone_excel(dataframe, zone):
                 cell.font = Font(name="Arial", size=10, bold=True, color=symbol_colour)
             elif str(column_name).startswith("Green."):
                 cell.font = Font(name="Arial", size=10, bold=True, color="16803C")
-            elif str(column_name).startswith("Red."):
-                cell.font = Font(name="Arial", size=10, bold=True, color="C0182B")
             if isinstance(value, (int, float)):
                 cell.number_format = "0.00"
 
@@ -796,7 +774,7 @@ for index_name in INDEX_ORDER:
                 '<th class="historical-col" data-col="' + str(i) + '">' + html_lib.escape(str(column)) + ' <span class="sort-mark"></span></th>'
                 if column in historical_columns
                 else (
-                    '<th class="selected-' + active_zone + '" data-col="' + str(i) + '">' + html_lib.escape(str(column)) + ' <span class="sort-mark"></span></th>'
+                    '<th class="selected-green" data-col="' + str(i) + '">' + html_lib.escape(str(column)) + ' <span class="sort-mark"></span></th>'
                     if column == distance_source
                     else '<th data-col="' + str(i) + '">' + html_lib.escape(str(column)) + ' <span class="sort-mark"></span></th>'
                 )
@@ -843,7 +821,7 @@ for index_name in INDEX_ORDER:
                     number = float(value)
                     display_value = f"{number:.2f}"
                     sort_value = str(number)
-                cell_class = "green-value" if column in green_columns else ("red-value" if column in red_columns else "")
+                cell_class = "green-value" if column in green_columns else ""
                 if column in historical_columns:
                     cell_class += " historical-col"
                 if column == "Symbol":
@@ -869,8 +847,6 @@ for index_name in INDEX_ORDER:
           tbody tr:hover td { background: #f8fafc; }
           thead th.selected-green { color: #16803c !important; font-weight: 800 !important; background: #e8f5ec; }
           tbody td.green-value { color: #16803c !important; font-weight: 700 !important; }
-          tbody td.red-value { color: #c0182b !important; font-weight: 700 !important; }
-          thead th.selected-red { color: #c0182b !important; font-weight: 800 !important; background: #ffe5e8; }
           .historical-col { display: none; }
           .more-toggle { color: #2563eb !important; font-weight: 800 !important; cursor: pointer; text-align: center !important; }
           .more-toggle-cell { text-align: center !important; }
