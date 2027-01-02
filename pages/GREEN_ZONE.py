@@ -693,14 +693,13 @@ for index_name in INDEX_ORDER:
                 if column == "More":
                     if index_name == "NIFTY 50" and row_number == 0:
                         is_enabled = st.session_state.get("green_o2l_cn_filter_enabled", False)
-                        switch_label = "ON" if is_enabled else "OFF"
-                        switch_class = "table-switch is-on" if is_enabled else "table-switch"
+                        switch_class = "table-switch is-on" if is_enabled else "table-switch is-off"
                         cells.append(
                             '<td class="more-toggle-cell"><a class="' + switch_class +
                             '" href="?green_o2l_cn_action=toggle" target="_top" role="switch" aria-checked="' +
                             ("true" if is_enabled else "false") +
-                            '" title="O2L.Cn filter: ' + switch_label + '">' +
-                            switch_label + '</a></td>'
+                            '" title="O2L.Cn filter ' + ("ON" if is_enabled else "OFF") + '">' +
+                            'O2L.Cn</a></td>'
                         )
                     else:
                         cells.append('<td class="more-toggle-cell"></td>')
@@ -763,6 +762,7 @@ for index_name in INDEX_ORDER:
           .more-toggle-cell { text-align: center !important; }
           .table-switch { display: inline-block; border: 1px solid #94a3b8; border-radius: 6px; padding: 5px 9px; background: #f1f5f9; color: #334155 !important; font-weight: 700; text-decoration: none !important; cursor: pointer; }
           .table-switch.is-on { border-color: #16803c; background: #e8f5ec; color: #16803c !important; }
+          .table-switch.is-off { border-color: #c0182b; background: #fdecef; color: #c0182b !important; }
           .more-button { border: 1px solid #16803c; border-radius: 6px; padding: 4px 9px; background: #e8f5ec; color: #16803c; font-weight: 700; cursor: pointer; }
           .sort-mark { color: #64748b; font-size: 10px; }
         </style>
