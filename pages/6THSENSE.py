@@ -138,7 +138,17 @@ REPOSITORY = "Servejit/Vardaan"
 BRANCH = "main"
 DATA_PATH = "data/manual_symbols.json"
 API_URL = f"https://api.github.com/repos/{REPOSITORY}/contents/{DATA_PATH}"
-github_token = str(st.secrets.get("GITHUB_TOKEN", "") or "").strip()
+# Accept the standard top-level secret, and the equivalent [github] token
+# layout. Never display or log the token.
+try:
+    github_section = st.secrets.get("github", {})
+    github_token = str(
+        st.secrets.get("GITHUB_TOKEN", "")
+        or (github_section.get("token", "") if hasattr(github_section, "get") else "")
+        or ""
+    ).strip()
+except Exception:
+    github_token = ""
 
 def github_headers():
     return {
@@ -151,8 +161,15 @@ def load_symbols():
     response = requests.get(API_URL, headers=github_headers(),
                             params={"ref": BRANCH}, timeout=20)
     if response.status_code == 404:
-        return [], None
-    response.raise_for_status()
+        raise RuntimeError(
+            "GitHub could not find the saved-symbol file or repository. "
+            "Check repository access and data/manual_symbols.json."
+        )
+    if not response.ok:
+        detail = response.text[:300].replace("\\n", " ")
+        raise RuntimeError(
+            f"GitHub read failed (HTTP {response.status_code}): {detail}"
+        )
     payload = response.json()
     raw = base64.b64decode(payload["content"]).decode("utf-8")
     data = json.loads(raw or "[]")
@@ -175,7 +192,20 @@ def save_symbols(symbol_list, current_sha):
         payload["sha"] = current_sha
     response = requests.put(API_URL, headers=github_headers(),
                             json=payload, timeout=20)
-    response.raise_for_status()
+    if not response.ok:
+        detail = response.text[:300].replace("\\n", " ")
+        if response.status_code == 401:
+            reason = "Token is invalid or expired."
+        elif response.status_code == 403:
+            reason = "Token lacks Contents: Read and write permission for Servejit/Vardaan, or GitHub rate-limited the request."
+        elif response.status_code == 409:
+            reason = "The saved-symbol file changed at the same time. Refresh the page and try again."
+        else:
+            reason = "Check the token and repository permissions."
+        raise RuntimeError(
+            f"GitHub save failed (HTTP {response.status_code}). {reason} {detail}"
+        )
+    return response.json().get("content", {}).get("sha")
 
 if not github_token:
     st.error("Persistent symbol storage needs GITHUB_TOKEN in Streamlit app secrets, "
