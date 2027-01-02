@@ -363,7 +363,7 @@ if o2l_cn_filter_enabled:
     with filter_col1:
         o2l_labelling = st.selectbox(
             "Labelling",
-            ["O2L.Cn", "Today's O2L%", "Both"],
+            ["O2L.Cn", "Today O2L%", "Both"],
             key="green_o2l_cn_labelling",
         )
     with filter_col2:
@@ -382,7 +382,7 @@ if o2l_cn_filter_enabled:
     combined_o2l_table["O2L.Cn"] = pd.to_numeric(
         combined_o2l_table["O2L.Cn"], errors="coerce"
     ).fillna(0)
-    combined_o2l_table["Today's O2L%"] = (
+    combined_o2l_table["Today O2L%"] = (
         (pd.to_numeric(combined_o2l_table["Low"], errors="coerce")
          - pd.to_numeric(combined_o2l_table["Open"], errors="coerce"))
         / pd.to_numeric(combined_o2l_table["Open"], errors="coerce").where(
@@ -392,7 +392,7 @@ if o2l_cn_filter_enabled:
 
     combined_o2l_table = combined_o2l_table[
         (combined_o2l_table["O2L.Cn"] >= 3)
-        & (combined_o2l_table["Today's O2L%"] < -1.5)
+        & (combined_o2l_table["Today O2L%"] < -1.5)
     ].copy()
     if o2l_selection_filter != "All three indices":
         combined_o2l_table = combined_o2l_table[
@@ -416,18 +416,18 @@ if o2l_cn_filter_enabled:
     )
     combined_o2l_table["Labelling"] = combined_o2l_table.apply(
         lambda row: (
-            f"O2L.Cn {int(row['O2L.Cn'])} · O2L% {row['Today's O2L%']:.2f}%"
+            f"O2L.Cn {int(row['O2L.Cn'])} · O2L% {row['Today O2L%']:.2f}%"
             if o2l_labelling == "Both"
             else (
                 f"O2L.Cn {int(row['O2L.Cn'])}"
                 if o2l_labelling == "O2L.Cn"
-                else f"O2L% {row['Today's O2L%']:.2f}%"
+                else f"O2L% {row['Today O2L%']:.2f}%"
             )
         ),
         axis=1,
     )
     o2l_display_columns = [
-        "Index", "Symbol", "Labelling", "O2L.Cn", "Today's O2L%",
+        "Index", "Symbol", "Labelling", "O2L.Cn", "Today O2L%",
         "Live Price", "Open", "High", "Low", "Near Distance",
         "L2H%", "H2L%", "O2H.Cn", "% Chg",
     ] + [f"Green.{number}" for number in range(1, 6)]
