@@ -461,18 +461,25 @@ for index_name in INDEX_ORDER:
             )
 
         # Keep the colour flag for rendering, but hide it from the table.
+        historical_columns = list(date_columns)
         headers = [
             column for column in index_table.columns
             if column != "__symbol_colour"
         ]
+        last_zone_column = red_columns[-1]
+        headers.insert(headers.index(last_zone_column) + 1, "More")
         header_html = "".join(
-            '<th class="selected-red" data-col="' + str(i) + '">'
-            + html_lib.escape(str(column))
-            + ' <span class="sort-mark"></span></th>'
-            if column == distance_source
-            else '<th data-col="' + str(i) + '">'
-            + html_lib.escape(str(column))
-            + ' <span class="sort-mark"></span></th>'
+            '<th class="more-toggle" data-more-toggle="1">More</th>'
+            if column == "More"
+            else (
+                '<th class="historical-col" data-col="' + str(i) + '">' + html_lib.escape(str(column)) + ' <span class="sort-mark"></span></th>'
+                if column in historical_columns
+                else (
+                    '<th class="selected-red" data-col="' + str(i) + '">' + html_lib.escape(str(column)) + ' <span class="sort-mark"></span></th>'
+                    if column == distance_source
+                    else '<th data-col="' + str(i) + '">' + html_lib.escape(str(column)) + ' <span class="sort-mark"></span></th>'
+                )
+            )
             for i, column in enumerate(headers)
         )
 
@@ -480,6 +487,9 @@ for index_name in INDEX_ORDER:
         for _, data_row in index_table.iterrows():
             cells = []
             for column in headers:
+                if column == "More":
+                    cells.append('<td class="more-toggle-cell"><button type="button" class="more-button" onclick="toggleHistoricalColumns(this)">More</button></td>')
+                    continue
                 value = data_row[column]
                 if pd.isna(value):
                     display_value = ""
@@ -509,6 +519,7 @@ for index_name in INDEX_ORDER:
                 cell_class = "red-value" if column in red_columns else ""
                 if column == "Symbol":
                     cell_class = (cell_class + " " + data_row.get("__symbol_colour", "")).strip()
+                cell_class += " historical-col" if column in historical_columns else ""
                 cells.append(
                     '<td class="' + cell_class + '" data-sort="'
                     + html_lib.escape(sort_value, quote=True) + '">'
@@ -531,6 +542,10 @@ for index_name in INDEX_ORDER:
           tbody td.red-value { color: #c0182b !important; font-weight: 800 !important; }
           tbody td.index-red { color: #dc2626 !important; font-weight: 800 !important; }
           tbody td.combined-orange { color: #f97316 !important; font-weight: 800 !important; }
+          .historical-col { display: none; }
+          .more-toggle { color: #2563eb !important; font-weight: 800 !important; cursor: pointer; text-align: center !important; }
+          .more-toggle-cell { text-align: center !important; }
+          .more-button { border: 1px solid #c0182b; border-radius: 6px; padding: 4px 9px; background: #ffe5e8; color: #c0182b; font-weight: 700; cursor: pointer; }
           .sort-mark { color: #8b6268; font-size: 10px; }
         </style>
         <div class="table-wrap">
@@ -546,7 +561,21 @@ for index_name in INDEX_ORDER:
             const tbody = table.querySelector("tbody");
             let activeColumn = -1;
             let ascending = true;
+            let historicalVisible = false;
+            window.toggleHistoricalColumns = function (button) {
+              historicalVisible = !historicalVisible;
+              table.querySelectorAll(".historical-col").forEach((cell) => {
+                cell.style.display = historicalVisible ? "table-cell" : "none";
+              });
+              table.querySelectorAll(".more-toggle").forEach((cell) => {
+                cell.textContent = historicalVisible ? "Less" : "More";
+              });
+              table.querySelectorAll(".more-button").forEach((cell) => {
+                cell.textContent = historicalVisible ? "Less" : "More";
+              });
+            };
             headers.forEach((header) => {
+              if (header.dataset.moreToggle === "1") return;
               header.addEventListener("click", () => {
                 const column = Number(header.dataset.col);
                 ascending = column === activeColumn ? !ascending : true;
