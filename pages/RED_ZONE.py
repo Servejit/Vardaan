@@ -284,13 +284,12 @@ high_table["O2H%"] = (
 combined_averages = high_table[["% Chg", "H2L%", "L2H%"]].mean()
 
 red_columns = [f"Red.{number}" for number in range(1, 6)]
-distance_source = st.radio(
-    "Near Distance from",
-    options=red_columns,
-    index=0,
-    key="near_distance_source_red",
-    horizontal=True,
-)
+if "red_selector_index" not in st.session_state:
+    st.session_state.red_selector_index = 0
+if st.button(red_columns[st.session_state.red_selector_index], key="red_sequence_selector", type="primary"):
+    st.session_state.red_selector_index = (st.session_state.red_selector_index + 1) % len(red_columns)
+    st.rerun()
+distance_source = red_columns[st.session_state.red_selector_index]
 
 
 
