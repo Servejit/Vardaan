@@ -869,15 +869,21 @@ for index_name in INDEX_ORDER:
             let activeColumn = -1;
             let ascending = true;
             let historicalVisible = false;
+            window.toggleHistoricalColumns = function () {
+              historicalVisible = !historicalVisible;
+              table.querySelectorAll(".historical-col").forEach((cell) => {
+                cell.style.display = historicalVisible ? "table-cell" : "none";
+              });
+              table.querySelectorAll(".more-toggle").forEach((cell) => {
+                cell.textContent = historicalVisible ? "Less" : "More";
+              });
+              table.querySelectorAll(".more-button").forEach((cell) => {
+                cell.textContent = historicalVisible ? "Less" : "More";
+              });
+            };
             headers.forEach((header) => {
               if (header.dataset.moreToggle === "1") {
-                header.addEventListener("click", () => {
-                  historicalVisible = !historicalVisible;
-                  table.querySelectorAll(".historical-col").forEach((cell) => {
-                    cell.style.display = historicalVisible ? "table-cell" : "none";
-                  });
-                  header.textContent = historicalVisible ? "Less" : "More";
-                });
+                header.addEventListener("click", () => window.toggleHistoricalColumns());
                 return;
               }
               header.addEventListener("click", () => {
