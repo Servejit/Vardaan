@@ -786,8 +786,8 @@ for index_name in INDEX_ORDER:
           .more-toggle { color: #2563eb !important; font-weight: 800 !important; cursor: pointer; text-align: center !important; }
           .more-toggle-cell { text-align: center !important; }
           .table-switch { display: inline-block; border: 1px solid #94a3b8; border-radius: 6px; padding: 5px 9px; background: #f1f5f9; color: #334155 !important; font-weight: 700; text-decoration: none !important; cursor: pointer; }
-          .table-switch.is-on { border-color: #2563eb; background: #dbeafe; color: #1d4ed8 !important; }
-          .table-switch.is-off { border-color: #eab308; background: #fef3c7; color: #854d0e !important; }
+          .table-switch.is-on { border-color: #111827; background: #1f2937; color: #ffffff !important; }
+          .table-switch.is-off { border-color: #9ca3af; background: #e5e7eb; color: #374151 !important; }
           .more-button { border: 1px solid #c0182b; border-radius: 6px; padding: 4px 9px; background: #ffe5e8; color: #c0182b; font-weight: 700; cursor: pointer; }
           .sort-mark { color: #8b6268; font-size: 10px; }
         </style>
