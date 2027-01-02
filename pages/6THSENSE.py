@@ -158,16 +158,33 @@ REPOSITORY = "Servejit/Vardaan"
 BRANCH = "main"
 DATA_PATH = "data/manual_symbols.json"
 API_URL = f"https://api.github.com/repos/{REPOSITORY}/contents/{DATA_PATH}"
-# Accept the same top-level token and [github] token formats.
+# Read common Streamlit secret key formats without exposing the token.
+# Streamlit secrets may be configured as a top-level key or under [github].
+github_token = ""
+secret_errors = []
 try:
-    github_section = st.secrets.get("github", {})
-    github_token = str(
-        st.secrets.get("GITHUB_TOKEN", "")
-        or (github_section.get("token", "") if hasattr(github_section, "get") else "")
-        or ""
-    ).strip()
-except Exception:
-    github_token = ""
+    for secret_name in ("GITHUB_TOKEN", "github_token", "GH_TOKEN", "gh_token"):
+        try:
+            value = st.secrets[secret_name]
+        except Exception:
+            value = ""
+        if value:
+            github_token = str(value).strip()
+            break
+
+    if not github_token:
+        try:
+            github_section = st.secrets["github"]
+            if hasattr(github_section, "get"):
+                github_token = str(
+                    github_section.get("token", "")
+                    or github_section.get("GITHUB_TOKEN", "")
+                    or ""
+                ).strip()
+        except Exception:
+            pass
+except Exception as exc:
+    secret_errors.append(str(exc)[:160])
 
 def github_headers():
     return {
