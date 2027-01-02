@@ -663,6 +663,7 @@ for index_name in INDEX_ORDER:
         headers = [column for column in index_table.columns if column != "__symbol_colour"]
         last_zone_column = green_columns[-1]
         headers.insert(headers.index(last_zone_column) + 1, "More")
+        headers.insert(headers.index("More"), "Button")
         header_html = "".join(
             '<th class="more-toggle" data-more-toggle="1">More</th>'
             if column == "More"
@@ -682,6 +683,9 @@ for index_name in INDEX_ORDER:
         for _, data_row in index_table.iterrows():
             cells = []
             for column in headers:
+                if column == "Button":
+                    cells.append('<td></td>')
+                    continue
                 if column == "More":
                     cells.append('<td class="more-toggle-cell"></td>')
                     continue
