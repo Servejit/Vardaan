@@ -867,7 +867,7 @@ for index_name in INDEX_ORDER:
                         sort_value = ""
                 else:
                     number = float(value)
-                    display_value = f"{number:.2f}"
+                    display_value = str(int(round(number))) if column in ("O2L.Cn", "O2H.Cn") else f"{number:.2f}"
                     sort_value = str(number)
                 cell_class = "green-value" if column in green_columns else ""
                 if column in historical_columns:
