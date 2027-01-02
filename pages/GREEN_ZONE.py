@@ -518,17 +518,6 @@ for index_name in INDEX_ORDER:
     index_table = low_table[low_table["Symbol"].isin(symbols)].copy()
     if index_table.empty:
         with st.expander(f"{index_name} · {len(symbols)} stocks", expanded=True):
-            if index_name == INDEX_ORDER[0]:
-                button_slot, _ = st.columns([1.2, 8.8])
-                with button_slot:
-                    if st.button("O2L.Cn", key="green_o2l_cn_open_button", use_container_width=True):
-                        st.session_state["green_o2l_cn_filter_enabled"] = True
-                    st.toggle(
-                        "Button",
-                        value=st.session_state.get("green_o2l_cn_filter_enabled", False),
-                        key="green_o2l_cn_filter_enabled",
-                        help="Turn the O2L.Cn filtered index view on or off.",
-                    )
             st.warning("No prices were returned for this index.")
         continue
 
@@ -551,6 +540,19 @@ for index_name in INDEX_ORDER:
         f"% Chg: {total_pct_chg:+.2f}%  ·  L2H%: {total_l2h:+.2f}%  ·  H2L%: {total_h2l:+.2f}%"
     )
     with st.expander(expander_label, expanded=True):
+        if index_name == "NIFTY 50":
+            # Place both controls inside the NIFTY 50 dropdown, aligned to
+            # the Button column at the top of its table.
+            button_slot, _ = st.columns([1.2, 8.8])
+            with button_slot:
+                if st.button("O2L.Cn", key="green_o2l_cn_open_button", use_container_width=True):
+                    st.session_state["green_o2l_cn_filter_enabled"] = True
+                st.toggle(
+                    "Button",
+                    value=st.session_state.get("green_o2l_cn_filter_enabled", False),
+                    key="green_o2l_cn_filter_enabled",
+                    help="Turn the O2L.Cn filtered index view on or off.",
+                )
 
         # Use Yahoo Finance for both Live Price and percentage change.
         # The Live Price comes from the latest available 5-minute intraday bar;
