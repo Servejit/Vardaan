@@ -350,14 +350,19 @@ selected_green = st.radio(
 distance_source = selected_green
 
 
-# O2L.Cn focused view: combine qualifying stocks from all three indexes.
-# The switch and dropdowns are Streamlit controls so they work on mobile as well.
-o2l_cn_filter_enabled = st.toggle(
-    "O2L.Cn",
-    value=False,
-    key="green_o2l_cn_filter_enabled",
-    help="Show stocks from all three indexes with O2L.Cn ≥ 3 and today's O2L% < -1.5%.",
-)
+# O2L.Cn controls stay outside the index expanders. The named button
+# enables the view; the adjacent switch can then turn it on or off.
+button_col, switch_col, spacer_col = st.columns([1.15, 1.15, 7.7])
+with button_col:
+    if st.button("O2L.Cn", key="green_o2l_cn_open_button", use_container_width=True):
+        st.session_state["green_o2l_cn_filter_enabled"] = True
+with switch_col:
+    o2l_cn_filter_enabled = st.toggle(
+        "Button",
+        value=st.session_state.get("green_o2l_cn_filter_enabled", False),
+        key="green_o2l_cn_filter_enabled",
+        help="Turn the O2L.Cn filtered index view on or off.",
+    )
 if o2l_cn_filter_enabled:
     filter_col1, filter_col2 = st.columns(2)
     with filter_col1:
@@ -434,24 +439,29 @@ if o2l_cn_filter_enabled:
             f"O2L% {value:.2f}%"
             for value in combined_o2l_table["Today O2L%"].tolist()
         ]
+    # Keep the full Green Zone detail set, including the 20 completed-session
+    # low-price columns, in the dedicated O2L.Cn dropdown.
     o2l_display_columns = [
         "Index", "Symbol", "Labelling", "O2L.Cn", "Today O2L%",
         "Live Price", "Open", "High", "Low", "Near Distance",
         "L2H%", "H2L%", "O2H.Cn", "% Chg",
-    ] + [f"Green.{number}" for number in range(1, 6)]
-    o2l_display_columns = [
+    ] + [f"Green.{number}" for number in range(1, 6)] + list(date_columns)
+    o2l_display_columns = list(dict.fromkeys(
         column for column in o2l_display_columns if column in combined_o2l_table.columns
-    ]
-    st.subheader(f"O2L.Cn qualifying stocks · {len(combined_o2l_table)}")
-    if combined_o2l_table.empty:
-        st.info("No stocks currently meet both O2L.Cn ≥ 3 and today's O2L% < -1.5%.")
-    else:
-        st.dataframe(
-            combined_o2l_table[o2l_display_columns],
-            hide_index=True,
-            use_container_width=True,
-            height=min(560, 42 + 35 * (len(combined_o2l_table) + 1)),
-        )
+    ))
+    with st.expander(
+        f"O2L.Cn · {len(combined_o2l_table)} qualifying stocks",
+        expanded=True,
+    ):
+        if combined_o2l_table.empty:
+            st.info("No stocks currently meet both O2L.Cn ≥ 3 and today's O2L% < -1.5%.")
+        else:
+            st.dataframe(
+                combined_o2l_table[o2l_display_columns],
+                hide_index=True,
+                use_container_width=True,
+                height=min(560, 42 + 35 * (len(combined_o2l_table) + 1)),
+            )
 
 
 
