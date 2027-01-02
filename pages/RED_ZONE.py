@@ -166,7 +166,7 @@ def fetch_last_20_highs(symbols, refresh_key):
             errors[symbol] = str(exc)[:120]
 
     today_prices = pd.DataFrame(
-        index=symbols, columns=["Live Price", "Open", "High", "Low"], dtype="float64"
+        index=symbols, columns=["Live Price", "Open", "High", "Low", "CPrice", "CPrice"], dtype="float64"
     )
     try:
         intraday = yf.download(
@@ -215,6 +215,9 @@ def fetch_last_20_highs(symbols, refresh_key):
                         continue
 
                     today_prices.loc[symbol, "Live Price"] = bars["Close"].iloc[-1]
+                    # CPrice is populated only after the regular NSE session closes.
+                    if datetime.now(IST).strftime("%H%M") >= "1530":
+                        today_prices.loc[symbol, "CPrice"] = bars["Close"].iloc[-1]
                     today_prices.loc[symbol, "Open"] = (
                         bars["Open"].dropna().iloc[0]
                         if bars["Open"].notna().any() else None
@@ -240,7 +243,7 @@ def fetch_last_20_highs(symbols, refresh_key):
 
     red_columns = [f"Red.{number}" for number in range(1, 6)]
     red_table = pd.DataFrame(red_rows, columns=red_columns)
-    today_columns = ["Live Price", "Open", "High", "Low"]
+    today_columns = ["Live Price", "Open", "High", "Low", "CPrice", "CPrice"]
     table = pd.concat(
         [
             table[["Symbol"] + today_columns],
@@ -429,7 +432,7 @@ if o2h_cn_filter_enabled:
     o2h_display_columns = [
         "Symbol", "L2H%", "H2L%", "O2L%", "O2H%",
         "O2L.Cn", "O2H.Cn", "% Chg", "Bottom Positions", "Near Distance",
-        "Live Price", "Open", "High", "Low",
+        "Live Price", "Open", "High", "Low", "CPrice",
     ] + [f"Red.{number}" for number in range(1, 6)] + list(date_columns) + [
         "Labelling", "Index", "Today O2H%",
     ]
