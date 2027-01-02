@@ -440,11 +440,14 @@ if o2l_cn_filter_enabled:
         ]
     # Keep the full Green Zone detail set, including the 20 completed-session
     # low-price columns, in the dedicated O2L.Cn dropdown.
+    # Match the leading column sequence of the main Green Zone index tables.
     o2l_display_columns = [
-        "Index", "Symbol", "Labelling", "O2L.Cn", "Today O2L%",
-        "Live Price", "Open", "High", "Low", "Near Distance",
-        "L2H%", "H2L%", "O2H.Cn", "% Chg",
-    ] + [f"Green.{number}" for number in range(1, 6)] + list(date_columns)
+        "Symbol", "L2H%", "H2L%", "O2L%", "O2H%",
+        "O2L.Cn", "O2H.Cn", "% Chg", "Top Positions", "Near Distance",
+        "Live Price", "Open", "High", "Low",
+    ] + [f"Green.{number}" for number in range(1, 6)] + list(date_columns) + [
+        "Labelling", "Index", "Today O2L%",
+    ]
     o2l_display_columns = list(dict.fromkeys(
         column for column in o2l_display_columns if column in combined_o2l_table.columns
     ))
