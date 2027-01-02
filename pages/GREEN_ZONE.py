@@ -16,14 +16,6 @@ st.set_page_config(
     layout="wide",
 )
 
-# Actions from the two HTML table-cell controls are returned through the
-# top-level page URL so Streamlit can update its session state.
-_o2l_action = st.query_params.get("green_o2l_cn_action")
-if _o2l_action in ("on", "off"):
-    st.session_state["green_o2l_cn_filter_enabled"] = (_o2l_action == "on")
-    del st.query_params["green_o2l_cn_action"]
-
-
 ROOT = Path(__file__).resolve().parent.parent
 STOCKLIST_FILE = ROOT / "stocklist.csv"
 INDEX_ORDER = ["NIFTY 50", "NIFTY NEXT 50", "NIFTY MIDCAP 50"]
@@ -444,6 +436,16 @@ for index_name in INDEX_ORDER:
         f"% Chg: {total_pct_chg:+.2f}%  ·  L2H%: {total_l2h:+.2f}%  ·  H2L%: {total_h2l:+.2f}%"
     )
     with st.expander(expander_label, expanded=True):
+        if index_name == "NIFTY 50":
+            button_slot, _ = st.columns([1.0, 9.0])
+            with button_slot:
+                if st.button("O2L.Cn", key="green_o2l_cn_open_button", use_container_width=True):
+                    st.session_state["green_o2l_cn_filter_enabled"] = True
+                st.toggle(
+                    "Button",
+                    key="green_o2l_cn_filter_enabled",
+                    help="ON displays the O2L.Cn filtered dropdown; OFF hides it.",
+                )
         # Use Yahoo Finance for both Live Price and percentage change.
         # The Live Price comes from the latest available 5-minute intraday bar;
         # percentage change is measured against the previous completed daily close.
@@ -586,30 +588,10 @@ for index_name in INDEX_ORDER:
             cells = []
             for column in headers:
                 if column == "Button":
-                    if index_name == "NIFTY 50" and row_number == 0:
-                        is_enabled = st.session_state.get("green_o2l_cn_filter_enabled", False)
-                        next_action = "off" if is_enabled else "on"
-                        switch_label = "ON" if is_enabled else "OFF"
-                        switch_class = "table-switch is-on" if is_enabled else "table-switch"
-                        cells.append(
-                            '<td class="button-control-cell"><a class="' + switch_class +
-                            '" href="?green_o2l_cn_action=' + next_action +
-                            '" target="_top" role="button" aria-pressed="' +
-                            ("true" if is_enabled else "false") +
-                            '" title="Turn O2L.Cn filter ' + next_action + '">' +
-                            switch_label + '</a></td>'
-                        )
-                    else:
-                        cells.append('<td></td>')
+                    cells.append('<td></td>')
                     continue
                 if column == "More":
-                    if index_name == "NIFTY 50" and row_number == 0:
-                        cells.append(
-                            '<td class="more-toggle-cell"><a class="o2l-open-button" '
-                            'href="?green_o2l_cn_action=on" target="_top">O2L.Cn</a></td>'
-                        )
-                    else:
-                        cells.append('<td class="more-toggle-cell"></td>')
+                    cells.append('<td class="more-toggle-cell"></td>')
                     continue
                 value = data_row[column]
                 if pd.isna(value):
