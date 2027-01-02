@@ -350,19 +350,8 @@ selected_green = st.radio(
 distance_source = selected_green
 
 
-# O2L.Cn controls stay outside the index expanders. The named button
-# enables the view; the adjacent switch can then turn it on or off.
-button_col, switch_col, spacer_col = st.columns([1.15, 1.15, 7.7])
-with button_col:
-    if st.button("O2L.Cn", key="green_o2l_cn_open_button", use_container_width=True):
-        st.session_state["green_o2l_cn_filter_enabled"] = True
-with switch_col:
-    o2l_cn_filter_enabled = st.toggle(
-        "Button",
-        value=st.session_state.get("green_o2l_cn_filter_enabled", False),
-        key="green_o2l_cn_filter_enabled",
-        help="Turn the O2L.Cn filtered index view on or off.",
-    )
+# The controls are rendered inside the first index table's Button column.
+o2l_cn_filter_enabled = st.session_state.get("green_o2l_cn_filter_enabled", False)
 if o2l_cn_filter_enabled:
     filter_col1, filter_col2 = st.columns(2)
     with filter_col1:
@@ -529,6 +518,17 @@ for index_name in INDEX_ORDER:
     index_table = low_table[low_table["Symbol"].isin(symbols)].copy()
     if index_table.empty:
         with st.expander(f"{index_name} · {len(symbols)} stocks", expanded=True):
+            if index_name == INDEX_ORDER[0]:
+                button_slot, _ = st.columns([1.2, 8.8])
+                with button_slot:
+                    if st.button("O2L.Cn", key="green_o2l_cn_open_button", use_container_width=True):
+                        st.session_state["green_o2l_cn_filter_enabled"] = True
+                    st.toggle(
+                        "Button",
+                        value=st.session_state.get("green_o2l_cn_filter_enabled", False),
+                        key="green_o2l_cn_filter_enabled",
+                        help="Turn the O2L.Cn filtered index view on or off.",
+                    )
             st.warning("No prices were returned for this index.")
         continue
 
