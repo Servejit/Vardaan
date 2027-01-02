@@ -513,6 +513,7 @@ all_index_symbols = sorted({
 refresh_key = st.button("Refresh 6thSense Data", type="secondary", key="refresh_6thsense_data")
 if refresh_key:
     fetch_last_20_lows.clear()
+    st.session_state["sixthsense_green_selector_radio"] = "Green.1"
     fetch_full_index_rank_data.clear()
 
 with st.spinner("Checking % change ranks across the full indexes..."):
@@ -538,13 +539,16 @@ if not date_columns:
     st.error("No completed daily market data was returned. Please try refreshing shortly.")
     st.stop()
 
-# Green.1 cycles through the five ranked reference prices.
+# Separate Green.1–Green.5 buttons, matching the original Green Zone layout.
 green_columns = [f"Green.{number}" for number in range(1, 6)]
-st.session_state.setdefault("sixthsense_green_sequence", 0)
-if st.button(f"Green.{st.session_state.sixthsense_green_sequence + 1}", key="sixthsense_green_sequence_button", type="primary"):
-    st.session_state.sixthsense_green_sequence = (st.session_state.sixthsense_green_sequence + 1) % 5
-    st.rerun()
-distance_source = green_columns[st.session_state.sixthsense_green_sequence]
+distance_source = st.radio(
+    "Green selection",
+    green_columns,
+    index=0,
+    horizontal=True,
+    label_visibility="collapsed",
+    key="sixthsense_green_selector_radio",
+)
 
 
 
