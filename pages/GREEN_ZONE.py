@@ -385,7 +385,9 @@ if o2l_cn_filter_enabled:
     combined_o2l_table["Today's O2L%"] = (
         (pd.to_numeric(combined_o2l_table["Low"], errors="coerce")
          - pd.to_numeric(combined_o2l_table["Open"], errors="coerce"))
-        / pd.to_numeric(combined_o2l_table["Open"], errors="coerce").replace(0, pd.NA)
+        / pd.to_numeric(combined_o2l_table["Open"], errors="coerce").where(
+            pd.to_numeric(combined_o2l_table["Open"], errors="coerce") != 0
+        )
     ) * 100
 
     combined_o2l_table = combined_o2l_table[
@@ -402,7 +404,7 @@ if o2l_cn_filter_enabled:
     combined_previous = pd.to_numeric(combined_o2l_table["Previous Close"], errors="coerce")
     combined_o2l_table["% Chg"] = (
         (combined_live - combined_previous)
-        / combined_previous.replace(0, pd.NA)
+        / combined_previous.where(combined_previous != 0)
     ) * 100
     combined_o2l_table["Near Distance"] = combined_o2l_table.apply(
         lambda row: (
