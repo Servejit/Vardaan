@@ -274,6 +274,13 @@ high_table["L2H%"] = (
     (all_live_prices - all_day_lows)
     / all_day_lows.where(all_day_lows != 0)
 ) * 100
+all_opens = pd.to_numeric(high_table["Open"], errors="coerce")
+high_table["O2L%"] = (
+    (all_day_lows - all_opens) / all_opens.where(all_opens != 0)
+) * 100
+high_table["O2H%"] = (
+    (all_day_highs - all_opens) / all_opens.where(all_opens != 0)
+) * 100
 combined_averages = high_table[["% Chg", "H2L%", "L2H%"]].mean()
 
 red_columns = [f"Red.{number}" for number in range(1, 6)]
@@ -433,11 +440,11 @@ for index_name in INDEX_ORDER:
             columns=["Previous Close"], errors="ignore"
         )
         index_table = index_table[
-            ["Symbol", "H2L%", "L2H%", "% Chg", "Bottom Positions", "Near Distance"]
+            ["Symbol", "H2L%", "O2L%", "O2H%", "L2H%", "% Chg", "Bottom Positions", "Near Distance"]
             + [
                 column for column in index_table.columns
                 if column not in (
-                    "Symbol", "H2L%", "L2H%", "% Chg",
+                    "Symbol", "H2L%", "O2L%", "O2H%", "L2H%", "% Chg",
                     "Bottom Positions", "Near Distance"
                 )
             ]
