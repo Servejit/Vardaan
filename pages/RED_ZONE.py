@@ -166,7 +166,7 @@ def fetch_last_20_highs(symbols, refresh_key):
             errors[symbol] = str(exc)[:120]
 
     today_prices = pd.DataFrame(
-        index=symbols, columns=["Live Price", "Open", "High", "Low", "CPrice", "CPrice"], dtype="float64"
+        index=symbols, columns=["Live Price", "Open", "High", "Low", "CPrice"], dtype="float64"
     )
     try:
         intraday = yf.download(
@@ -243,7 +243,7 @@ def fetch_last_20_highs(symbols, refresh_key):
 
     red_columns = [f"Red.{number}" for number in range(1, 6)]
     red_table = pd.DataFrame(red_rows, columns=red_columns)
-    today_columns = ["Live Price", "Open", "High", "Low", "CPrice", "CPrice"]
+    today_columns = ["Live Price", "Open", "High", "Low", "CPrice"]
     table = pd.concat(
         [
             table[["Symbol"] + today_columns],
