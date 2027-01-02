@@ -229,6 +229,72 @@ def fetch_last_20_highs(symbols, refresh_key):
     except Exception:
         pass
 
+    # After the NSE close, prefer the completed daily candle. Yahoo's
+    # intraday endpoint can stop returning today's bars after its retention
+    # window, while the daily endpoint retains the final OHLC and close.
+    if datetime.now(IST).strftime("%H%M") >= "1530":
+        try:
+            completed_today = yf.download(
+                tickers=tickers,
+                period="5d",
+                interval="1d",
+                group_by="ticker",
+                auto_adjust=False,
+                actions=False,
+                threads=True,
+                progress=False,
+            )
+            if completed_today is not None and not completed_today.empty:
+                daily_index = pd.to_datetime(completed_today.index)
+                if daily_index.tz is not None:
+                    daily_dates = daily_index.tz_convert(IST).date
+                else:
+                    daily_dates = daily_index.date
+                today_rows = completed_today.loc[
+                    [value == today_ist for value in daily_dates]
+                ]
+                for symbol in symbols:
+                    ticker = f"{symbol}.NS"
+                    try:
+                        if isinstance(today_rows.columns, pd.MultiIndex):
+                            if ticker in today_rows.columns.get_level_values(0):
+                                daily_bars = today_rows[ticker]
+                            elif ticker in today_rows.columns.get_level_values(-1):
+                                daily_bars = today_rows.xs(ticker, axis=1, level=-1)
+                            else:
+                                continue
+                        else:
+                            if len(symbols) != 1:
+                                continue
+                            daily_bars = today_rows
+                        if daily_bars.empty:
+                            continue
+                        final_bar = daily_bars.iloc[-1]
+                        for field in ("Open", "High", "Low", "Close"):
+                            value = pd.to_numeric(
+                                pd.Series([final_bar.get(field)]), errors="coerce"
+                            ).iloc[0]
+                            if pd.notna(value):
+                                target = "CPrice" if field == "Close" else field
+                                today_prices.loc[symbol, target] = float(value)
+                        final_close = pd.to_numeric(
+                            pd.Series([final_bar.get("Close")]), errors="coerce"
+                        ).iloc[0]
+                        if pd.notna(final_close):
+                            # Use the official final close for all post-market calculations.
+                            today_prices.loc[symbol, "CPrice"] = float(final_close)
+                            today_prices.loc[symbol, "Live Price"] = float(final_close)
+                    except Exception:
+                        continue
+        except Exception:
+            pass
+
+    # Once the market is closed, all calculations use the final close.
+    if datetime.now(IST).strftime("%H%M") >= "1530":
+        today_prices["Live Price"] = today_prices["CPrice"].combine_first(
+            today_prices["Live Price"]
+        )
+
     table = table.rename_axis("Symbol").reset_index()
     today_prices = today_prices.rename_axis("Symbol").reset_index()
     table = table.merge(today_prices, on="Symbol", how="left")
