@@ -281,8 +281,8 @@ def fetch_last_20_highs(symbols, refresh_key):
             o2l_counts[symbol] = 0
             o2h_counts[symbol] = 0
 
-    table["O2L.Cn"] = table["Symbol"].map(o2l_counts).fillna(0).astype(int)
-    table["O2H.Cn"] = table["Symbol"].map(o2h_counts).fillna(0).astype(int)
+    table["O2L.Cn"] = table.index.map(o2l_counts).astype(int)
+    table["O2H.Cn"] = table.index.map(o2h_counts).astype(int)
 
     return table, date_labels, errors
 
