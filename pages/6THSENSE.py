@@ -413,7 +413,7 @@ def fetch_last_20_lows(symbols, refresh_key):
         axis=1,
     )
 
-    return table, ["Near Distance"] + today_columns + green_columns + date_labels, errors
+    return table, date_labels, errors
 
 
 # Map every manually entered symbol to its index and calculate its % change
