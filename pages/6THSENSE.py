@@ -287,6 +287,7 @@ def fetch_last_20_lows(symbols, refresh_key):
     date_labels = [pd.Timestamp(value).strftime("%d %b") for value in session_dates]
     table = pd.DataFrame(index=symbols, columns=date_labels + ["Previous Close"], dtype="float64")
     errors = {}
+    high_by_symbol = {}
 
     for symbol in symbols:
         ticker = f"{symbol}.NS"
@@ -304,6 +305,17 @@ def fetch_last_20_lows(symbols, refresh_key):
                     errors[symbol] = "Low column unavailable"
                     continue
                 low_series = downloaded["Low"]
+
+            if isinstance(downloaded.columns, pd.MultiIndex):
+                if ticker in downloaded.columns.get_level_values(0):
+                    high_series = downloaded[ticker]["High"]
+                else:
+                    high_series = downloaded.xs(ticker, axis=1, level=-1)["High"]
+            else:
+                high_series = downloaded["High"]
+            high_series = pd.to_numeric(high_series, errors="coerce").dropna()
+            high_series.index = pd.to_datetime(high_series.index)
+            high_by_symbol[symbol] = high_series.reindex(pd.to_datetime(session_dates))
 
             low_series = pd.to_numeric(low_series, errors="coerce").dropna()
             low_series.index = pd.to_datetime(low_series.index)
@@ -395,13 +407,20 @@ def fetch_last_20_lows(symbols, refresh_key):
 
     green_columns = [f"Green.{number}" for number in range(1, 6)]
     green_table = pd.DataFrame(green_rows, columns=green_columns)
+    red_rows = []
+    for symbol in table["Symbol"]:
+        highs = high_by_symbol.get(symbol, pd.Series(dtype="float64"))
+        highest_five = sorted(pd.to_numeric(highs, errors="coerce").dropna().tolist(), reverse=True)[:5]
+        red_rows.append(highest_five + [None] * (5 - len(highest_five)))
+    red_columns = [f"Red.{number}" for number in range(1, 6)]
+    red_table = pd.DataFrame(red_rows, columns=red_columns)
     today_columns = ["Live Price", "Open", "High", "Low"]
     table = pd.concat(
-        [table[["Symbol"] + today_columns], green_table, table[date_labels], table[["Previous Close"]]],
+        [table[["Symbol"] + today_columns], green_table, red_table, table[date_labels], table[["Previous Close"]]],
         axis=1,
     )
 
-    return table, ["Near Distance"] + today_columns + green_columns + date_labels, errors
+    return table, ["Near Distance"] + today_columns + green_columns + red_columns + date_labels, errors
 
 
 # Map every manually entered symbol to its index and calculate its % change
@@ -526,15 +545,26 @@ if not date_columns:
     st.error("No completed daily market data was returned. Please try refreshing shortly.")
     st.stop()
 
-# One selector controls which Green low is used for every symbol.
+# Green.1 and Red.1 each cycle through their five ranked reference prices.
 green_columns = [f"Green.{number}" for number in range(1, 6)]
-distance_source = st.radio(
-    "Near Distance from",
-    options=green_columns,
-    index=0,
-    key="sixthsense_near_distance_source",
-    horizontal=True,
-)
+red_columns = [f"Red.{number}" for number in range(1, 6)]
+st.session_state.setdefault("sixthsense_green_sequence", 0)
+st.session_state.setdefault("sixthsense_red_sequence", 0)
+selector_green, selector_red = st.columns(2)
+with selector_green:
+    if st.button(f"Green.{st.session_state.sixthsense_green_sequence + 1}", key="sixthsense_green_sequence_button", type="primary", use_container_width=True):
+        st.session_state.sixthsense_green_sequence = (st.session_state.sixthsense_green_sequence + 1) % 5
+        st.session_state.sixthsense_active_zone = "green"
+        st.rerun()
+with selector_red:
+    if st.button(f"Red.{st.session_state.sixthsense_red_sequence + 1}", key="sixthsense_red_sequence_button", type="primary", use_container_width=True):
+        st.session_state.sixthsense_red_sequence = (st.session_state.sixthsense_red_sequence + 1) % 5
+        st.session_state.sixthsense_active_zone = "red"
+        st.rerun()
+active_zone = st.session_state.get("sixthsense_active_zone", "green")
+distance_source = (green_columns if active_zone == "green" else red_columns)[
+    st.session_state[f"sixthsense_{active_zone}_sequence"]
+]
 
 
 
@@ -756,18 +786,31 @@ for index_name in INDEX_ORDER:
         import json
 
         # Keep the internal colour flag for rendering, but never display it as a table column.
+        historical_columns = list(date_columns)
         headers = [column for column in index_table.columns if column != "__symbol_colour"]
+        headers.insert(headers.index("Green.5") + 1, "More")
         header_html = "".join(
-            '<th class="selected-green" data-col="' + str(i) + '">' + html_lib.escape(str(column)) + ' <span class="sort-mark"></span></th>'
-            if column == distance_source
-            else '<th data-col="' + str(i) + '">' + html_lib.escape(str(column)) + ' <span class="sort-mark"></span></th>'
+            '<th class="more-toggle" data-more-toggle="1">More</th>'
+            if column == "More"
+            else (
+                '<th class="historical-col" data-col="' + str(i) + '">' + html_lib.escape(str(column)) + ' <span class="sort-mark"></span></th>'
+                if column in historical_columns
+                else (
+                    '<th class="selected-' + active_zone + '" data-col="' + str(i) + '">' + html_lib.escape(str(column)) + ' <span class="sort-mark"></span></th>'
+                    if column == distance_source
+                    else '<th data-col="' + str(i) + '">' + html_lib.escape(str(column)) + ' <span class="sort-mark"></span></th>'
+                )
+            )
             for i, column in enumerate(headers)
         )
 
-        body_rows = []
+        body_rows = [];
         for _, data_row in index_table.iterrows():
             cells = []
             for column in headers:
+                if column == "More":
+                    cells.append('<td class="more-toggle-cell"></td>')
+                    continue
                 value = data_row[column]
                 if pd.isna(value):
                     display_value = ""
@@ -800,7 +843,9 @@ for index_name in INDEX_ORDER:
                     number = float(value)
                     display_value = f"{number:.2f}"
                     sort_value = str(number)
-                cell_class = "green-value" if column in green_columns else ""
+                cell_class = "green-value" if column in green_columns else ("red-value" if column in red_columns else "")
+                if column in historical_columns:
+                    cell_class += " historical-col"
                 if column == "Symbol":
                     symbol_colour = data_row.get("__symbol_colour", "")
                     cell_class = (cell_class + " " + symbol_colour).strip()
@@ -824,8 +869,14 @@ for index_name in INDEX_ORDER:
           tbody tr:hover td { background: #f8fafc; }
           thead th.selected-green { color: #16803c !important; font-weight: 800 !important; background: #e8f5ec; }
           tbody td.green-value { color: #16803c !important; font-weight: 700 !important; }
+          tbody td.red-value { color: #c0182b !important; font-weight: 700 !important; }
+          thead th.selected-red { color: #c0182b !important; font-weight: 800 !important; background: #ffe5e8; }
+          .historical-col { display: none; }
+          .more-toggle { color: #2563eb !important; font-weight: 800 !important; cursor: pointer; text-align: center !important; }
+          .more-toggle-cell { text-align: center !important; }
           tbody td.index-green { color: #16803c !important; font-weight: 800 !important; }
           tbody td.combined-blue { color: #2563eb !important; font-weight: 800 !important; }
+          thead th.selected-green { color: #16803c !important; font-weight: 800 !important; background: #e8f5ec; }
           .sort-mark { color: #64748b; font-size: 10px; }
         </style>
         <div class="table-wrap">
@@ -841,7 +892,18 @@ for index_name in INDEX_ORDER:
             const tbody = table.querySelector("tbody");
             let activeColumn = -1;
             let ascending = true;
+            let historicalVisible = false;
             headers.forEach((header) => {
+              if (header.dataset.moreToggle === "1") {
+                header.addEventListener("click", () => {
+                  historicalVisible = !historicalVisible;
+                  table.querySelectorAll(".historical-col").forEach((cell) => {
+                    cell.style.display = historicalVisible ? "table-cell" : "none";
+                  });
+                  header.textContent = historicalVisible ? "Less" : "More";
+                });
+                return;
+              }
               header.addEventListener("click", () => {
                 const column = Number(header.dataset.col);
                 ascending = column === activeColumn ? !ascending : true;
