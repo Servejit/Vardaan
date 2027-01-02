@@ -443,11 +443,11 @@ for index_name in INDEX_ORDER:
             columns=["Previous Close"], errors="ignore"
         )
         index_table = index_table[
-            ["Symbol", "H2L%", "O2L%", "O2H%", "L2H%", "% Chg", "Bottom Positions", "Near Distance"]
+            ["Symbol", "L2H%", "H2L%", "O2L%", "O2H%", "% Chg", "Bottom Positions", "Near Distance"]
             + [
                 column for column in index_table.columns
                 if column not in (
-                    "Symbol", "H2L%", "O2L%", "O2H%", "L2H%", "% Chg",
+                    "Symbol", "L2H%", "H2L%", "O2L%", "O2H%", "% Chg",
                     "Bottom Positions", "Near Distance"
                 )
             ]
