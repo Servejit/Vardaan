@@ -214,7 +214,7 @@ def fetch_last_20_lows(symbols, refresh_key):
     # Fetch today's intraday candles separately for current price and OHLC.
     # Five-minute bars provide the latest available traded price and today's
     # session Open, High and Low. If no bars exist today, these fields stay blank.
-    today_prices = pd.DataFrame(index=symbols, columns=["Live Price", "Open", "High", "Low"], dtype="float64")
+    today_prices = pd.DataFrame(index=symbols, columns=["Live Price", "Open", "High", "Low", "CPrice", "CPrice"], dtype="float64")
     try:
         intraday = yf.download(
             tickers=tickers,
@@ -258,6 +258,9 @@ def fetch_last_20_lows(symbols, refresh_key):
                     if bars.empty:
                         continue
                     today_prices.loc[symbol, "Live Price"] = bars["Close"].iloc[-1]
+                    # CPrice is populated only after the regular NSE session closes.
+                    if datetime.now(IST).strftime("%H%M") >= "1530":
+                        today_prices.loc[symbol, "CPrice"] = bars["Close"].iloc[-1]
                     today_prices.loc[symbol, "Open"] = bars["Open"].dropna().iloc[0] if bars["Open"].notna().any() else None
                     today_prices.loc[symbol, "High"] = bars["High"].max()
                     today_prices.loc[symbol, "Low"] = bars["Low"].min()
@@ -282,7 +285,7 @@ def fetch_last_20_lows(symbols, refresh_key):
 
     green_columns = [f"Green.{number}" for number in range(1, 6)]
     green_table = pd.DataFrame(green_rows, columns=green_columns)
-    today_columns = ["Live Price", "Open", "High", "Low"]
+    today_columns = ["Live Price", "Open", "High", "Low", "CPrice", "CPrice"]
     table = pd.concat(
         [table[["Symbol"] + today_columns], green_table, table[date_labels], table[["Previous Close"]]],
         axis=1,
@@ -444,7 +447,7 @@ if o2l_cn_filter_enabled:
     o2l_display_columns = [
         "Symbol", "L2H%", "H2L%", "O2L%", "O2H%",
         "O2L.Cn", "O2H.Cn", "% Chg", "Top Positions", "Near Distance",
-        "Live Price", "Open", "High", "Low",
+        "Live Price", "Open", "High", "Low", "CPrice",
     ] + [f"Green.{number}" for number in range(1, 6)] + list(date_columns) + [
         "Labelling", "Index", "Today O2L%",
     ]
