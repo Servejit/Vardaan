@@ -360,109 +360,6 @@ selected_green = st.radio(
 distance_source = selected_green
 
 
-# The controls are rendered inside the first index table's Button column.
-o2l_cn_filter_enabled = st.session_state.get("green_o2l_cn_filter_enabled", False)
-if o2l_cn_filter_enabled:
-    filter_col1, filter_col2 = st.columns(2)
-    with filter_col1:
-        o2l_labelling = st.selectbox(
-            "Labelling",
-            ["O2L.Cn", "Today O2L%", "Both"],
-            key="green_o2l_cn_labelling",
-        )
-    with filter_col2:
-        o2l_selection_filter = st.selectbox(
-            "Selection Filter",
-            ["All three indices"] + INDEX_ORDER,
-            key="green_o2l_cn_selection_filter",
-        )
-
-    combined_o2l_table = low_table.copy()
-    combined_o2l_table["Index"] = combined_o2l_table["Symbol"].map({
-        symbol: index_name
-        for index_name, index_symbols in stocks.items()
-        for symbol in index_symbols
-    })
-    combined_o2l_table["O2L.Cn"] = pd.to_numeric(
-        combined_o2l_table["O2L.Cn"], errors="coerce"
-    ).fillna(0)
-    combined_o2l_table["Today O2L%"] = (
-        (pd.to_numeric(combined_o2l_table["Low"], errors="coerce")
-         - pd.to_numeric(combined_o2l_table["Open"], errors="coerce"))
-        / pd.to_numeric(combined_o2l_table["Open"], errors="coerce").where(
-            pd.to_numeric(combined_o2l_table["Open"], errors="coerce") != 0
-        )
-    ) * 100
-
-    combined_o2l_table = combined_o2l_table[
-        (combined_o2l_table["O2L.Cn"] >= 3)
-        & (combined_o2l_table["Today O2L%"] < -1.5)
-    ].copy()
-    if o2l_selection_filter != "All three indices":
-        combined_o2l_table = combined_o2l_table[
-            combined_o2l_table["Index"] == o2l_selection_filter
-        ].copy()
-
-    # Keep the same key market and Green Zone columns as the index tables.
-    combined_live = pd.to_numeric(combined_o2l_table["Live Price"], errors="coerce")
-    combined_previous = pd.to_numeric(combined_o2l_table["Previous Close"], errors="coerce")
-    combined_o2l_table["% Chg"] = (
-        (combined_live - combined_previous)
-        / combined_previous.where(combined_previous != 0)
-    ) * 100
-    combined_o2l_table["Near Distance"] = combined_o2l_table.apply(
-        lambda row: (
-            f"{((float(row['Live Price']) - float(row[distance_source])) / float(row[distance_source]) * 100):.2f}% "
-            + ("above" if float(row["Live Price"]) >= float(row[distance_source]) else "below")
-        ) if pd.notna(row.get("Live Price")) and pd.notna(row.get(distance_source))
-             and float(row[distance_source]) != 0 else "",
-        axis=1,
-    )
-    # Build labels from plain Python values to avoid pandas apply returning
-    # a DataFrame when duplicate column labels exist in source data.
-    if o2l_labelling == "Both":
-        combined_o2l_table["Labelling"] = [
-            f"O2L.Cn {int(count)} · O2L% {value:.2f}%"
-            for count, value in zip(
-                combined_o2l_table["O2L.Cn"].tolist(),
-                combined_o2l_table["Today O2L%"].tolist(),
-            )
-        ]
-    elif o2l_labelling == "O2L.Cn":
-        combined_o2l_table["Labelling"] = [
-            f"O2L.Cn {int(count)}"
-            for count in combined_o2l_table["O2L.Cn"].tolist()
-        ]
-    else:
-        combined_o2l_table["Labelling"] = [
-            f"O2L% {value:.2f}%"
-            for value in combined_o2l_table["Today O2L%"].tolist()
-        ]
-    # Keep the full Green Zone detail set, including the 20 completed-session
-    # low-price columns, in the dedicated O2L.Cn dropdown.
-    o2l_display_columns = [
-        "Index", "Symbol", "Labelling", "O2L.Cn", "Today O2L%",
-        "Live Price", "Open", "High", "Low", "Near Distance",
-        "L2H%", "H2L%", "O2H.Cn", "% Chg",
-    ] + [f"Green.{number}" for number in range(1, 6)] + list(date_columns)
-    o2l_display_columns = list(dict.fromkeys(
-        column for column in o2l_display_columns if column in combined_o2l_table.columns
-    ))
-    with st.expander(
-        f"O2L.Cn · {len(combined_o2l_table)} qualifying stocks",
-        expanded=True,
-    ):
-        if combined_o2l_table.empty:
-            st.info("No stocks currently meet both O2L.Cn ≥ 3 and today's O2L% < -1.5%.")
-        else:
-            st.dataframe(
-                combined_o2l_table[o2l_display_columns],
-                hide_index=True,
-                use_container_width=True,
-                height=min(560, 42 + 35 * (len(combined_o2l_table) + 1)),
-            )
-
-
 
 
 def build_zone_excel(dataframe, zone):
@@ -846,6 +743,109 @@ for index_name in INDEX_ORDER:
             key="download_green_" + index_name.lower().replace(" ", "_"),
             use_container_width=True,
         )
+
+# The controls are rendered inside the first index table's Button column.
+o2l_cn_filter_enabled = st.session_state.get("green_o2l_cn_filter_enabled", False)
+if o2l_cn_filter_enabled:
+    filter_col1, filter_col2 = st.columns(2)
+    with filter_col1:
+        o2l_labelling = st.selectbox(
+            "Labelling",
+            ["O2L.Cn", "Today O2L%", "Both"],
+            key="green_o2l_cn_labelling",
+        )
+    with filter_col2:
+        o2l_selection_filter = st.selectbox(
+            "Selection Filter",
+            ["All three indices"] + INDEX_ORDER,
+            key="green_o2l_cn_selection_filter",
+        )
+
+    combined_o2l_table = low_table.copy()
+    combined_o2l_table["Index"] = combined_o2l_table["Symbol"].map({
+        symbol: index_name
+        for index_name, index_symbols in stocks.items()
+        for symbol in index_symbols
+    })
+    combined_o2l_table["O2L.Cn"] = pd.to_numeric(
+        combined_o2l_table["O2L.Cn"], errors="coerce"
+    ).fillna(0)
+    combined_o2l_table["Today O2L%"] = (
+        (pd.to_numeric(combined_o2l_table["Low"], errors="coerce")
+         - pd.to_numeric(combined_o2l_table["Open"], errors="coerce"))
+        / pd.to_numeric(combined_o2l_table["Open"], errors="coerce").where(
+            pd.to_numeric(combined_o2l_table["Open"], errors="coerce") != 0
+        )
+    ) * 100
+
+    combined_o2l_table = combined_o2l_table[
+        (combined_o2l_table["O2L.Cn"] >= 3)
+        & (combined_o2l_table["Today O2L%"] < -1.5)
+    ].copy()
+    if o2l_selection_filter != "All three indices":
+        combined_o2l_table = combined_o2l_table[
+            combined_o2l_table["Index"] == o2l_selection_filter
+        ].copy()
+
+    # Keep the same key market and Green Zone columns as the index tables.
+    combined_live = pd.to_numeric(combined_o2l_table["Live Price"], errors="coerce")
+    combined_previous = pd.to_numeric(combined_o2l_table["Previous Close"], errors="coerce")
+    combined_o2l_table["% Chg"] = (
+        (combined_live - combined_previous)
+        / combined_previous.where(combined_previous != 0)
+    ) * 100
+    combined_o2l_table["Near Distance"] = combined_o2l_table.apply(
+        lambda row: (
+            f"{((float(row['Live Price']) - float(row[distance_source])) / float(row[distance_source]) * 100):.2f}% "
+            + ("above" if float(row["Live Price"]) >= float(row[distance_source]) else "below")
+        ) if pd.notna(row.get("Live Price")) and pd.notna(row.get(distance_source))
+             and float(row[distance_source]) != 0 else "",
+        axis=1,
+    )
+    # Build labels from plain Python values to avoid pandas apply returning
+    # a DataFrame when duplicate column labels exist in source data.
+    if o2l_labelling == "Both":
+        combined_o2l_table["Labelling"] = [
+            f"O2L.Cn {int(count)} · O2L% {value:.2f}%"
+            for count, value in zip(
+                combined_o2l_table["O2L.Cn"].tolist(),
+                combined_o2l_table["Today O2L%"].tolist(),
+            )
+        ]
+    elif o2l_labelling == "O2L.Cn":
+        combined_o2l_table["Labelling"] = [
+            f"O2L.Cn {int(count)}"
+            for count in combined_o2l_table["O2L.Cn"].tolist()
+        ]
+    else:
+        combined_o2l_table["Labelling"] = [
+            f"O2L% {value:.2f}%"
+            for value in combined_o2l_table["Today O2L%"].tolist()
+        ]
+    # Keep the full Green Zone detail set, including the 20 completed-session
+    # low-price columns, in the dedicated O2L.Cn dropdown.
+    o2l_display_columns = [
+        "Index", "Symbol", "Labelling", "O2L.Cn", "Today O2L%",
+        "Live Price", "Open", "High", "Low", "Near Distance",
+        "L2H%", "H2L%", "O2H.Cn", "% Chg",
+    ] + [f"Green.{number}" for number in range(1, 6)] + list(date_columns)
+    o2l_display_columns = list(dict.fromkeys(
+        column for column in o2l_display_columns if column in combined_o2l_table.columns
+    ))
+    with st.expander(
+        f"O2L.Cn · {len(combined_o2l_table)} stocks",
+        expanded=True,
+    ):
+        if combined_o2l_table.empty:
+            st.info("No stocks currently meet both O2L.Cn ≥ 3 and today's O2L% < -1.5%.")
+        else:
+            st.dataframe(
+                combined_o2l_table[o2l_display_columns],
+                hide_index=True,
+                use_container_width=True,
+                height=min(560, 42 + 35 * (len(combined_o2l_table) + 1)),
+            )
+
 
 failed_symbols = [symbol for symbol in all_symbols if symbol in fetch_errors]
 if failed_symbols:
